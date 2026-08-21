@@ -20,7 +20,7 @@ export default function CategorizeScreen() {
   const [garments, setGarments] = useState<GarmentDraft[]>(draft.garments.length ? draft.garments : [emptyGarment()]);
 
   if (!resolvedImageUri) {
-    return <ScreenShell eyebrow="New FitCheck" title="Photo required" description="Add a photo before categorizing your outfit."><Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}><Text className="font-semibold text-primary-foreground">Add a photo</Text></Pressable></ScreenShell>;
+    return <ScreenShell eyebrow="New outfit" title="Photo required" description="Add a photo before categorizing your outfit."><Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}><Text className="font-semibold text-primary-foreground">Add a photo</Text></Pressable></ScreenShell>;
   }
 
   const updateGarment = (id: string, patch: Partial<GarmentDraft>) => setGarments((current) => current.map((garment) => (garment.id === id ? { ...garment, ...patch } : garment)));
@@ -68,7 +68,7 @@ export default function CategorizeScreen() {
         })}
 
         <Pressable accessibilityRole="button" accessibilityLabel="Add another garment" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => setGarments((current) => [...current, emptyGarment()])}><Text className="font-semibold text-foreground">Add another garment</Text></Pressable>
-        <Pressable accessibilityRole="button" className="items-center rounded-full bg-primary px-5 py-4" onPress={continueToPreview}><Text className="font-semibold text-primary-foreground">Preview FitCheck</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Preview outfit" className="items-center rounded-full bg-primary px-5 py-4" onPress={continueToPreview}><Text className="font-semibold text-primary-foreground">Preview outfit</Text></Pressable>
       </ScrollView>
     </ScreenShell>
   );

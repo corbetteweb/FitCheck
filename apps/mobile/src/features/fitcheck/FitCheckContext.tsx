@@ -69,7 +69,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         if (active && persisted) dispatch({ type: 'hydrate', state: { draft: persisted.draft, published: persisted.published } });
       })
       .catch(() => {
-        if (active) setStorageError('Saved FitCheck data could not be loaded.');
+        if (active) setStorageError('Saved outfit data could not be loaded.');
       })
       .finally(() => {
         if (active) setIsHydrated(true);
@@ -79,7 +79,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isHydrated) return;
-    saveFitCheckState(state).then(() => setStorageError(undefined)).catch(() => setStorageError('FitCheck changes could not be saved on this device.'));
+    saveFitCheckState(state).then(() => setStorageError(undefined)).catch(() => setStorageError('Outfit changes could not be saved on this device.'));
   }, [isHydrated, state]);
 
   const value = useMemo<FitCheckContextValue>(() => ({
@@ -91,7 +91,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
     resetDraft: () => dispatch({ type: 'resetDraft' }),
     getPublishedFitCheck: (id) => state.published.find((fit) => fit.id === id),
     publishDraft: async () => {
-      if (!state.draft.imageUri) throw new Error('A FitCheck photo is required.');
+      if (!state.draft.imageUri) throw new Error('An outfit photo is required.');
       const fitCheck: PublishedFitCheck = { id: `fit-${Date.now()}`, imageUri: state.draft.imageUri, garments: state.draft.garments, publishedAt: new Date().toISOString() };
       dispatch({ type: 'publish', fitCheck });
       dispatch({ type: 'resetDraft' });

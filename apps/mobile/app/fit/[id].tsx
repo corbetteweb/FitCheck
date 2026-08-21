@@ -6,12 +6,16 @@ import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { getPublishedFitCheck } = useFitCheck();
+  const { isHydrated, getPublishedFitCheck } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
+
+  if (!isHydrated) {
+    return <ScreenShell eyebrow="Portfolio" title="Loading outfit" description="Restoring this outfit from your saved portfolio." />;
+  }
 
   if (!fit) {
     return (
-      <ScreenShell eyebrow="Portfolio" title="FitCheck not found" description="This FitCheck is not available in the current portfolio session.">
+      <ScreenShell eyebrow="Portfolio" title="Outfit not found" description="This outfit is not available in the current portfolio.">
         <Pressable accessibilityRole="button" className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/portfolio')}>
           <Text className="font-semibold text-primary-foreground">Back to Portfolio</Text>
         </Pressable>
@@ -20,9 +24,9 @@ export default function FitDetailScreen() {
   }
 
   return (
-    <ScreenShell eyebrow="FitCheck" title="Fit details" description={`Published ${new Date(fit.publishedAt).toLocaleDateString()}`}>
+    <ScreenShell eyebrow="Outfit" title="Outfit details" description={`Published ${new Date(fit.publishedAt).toLocaleDateString()}`}>
       <View className="gap-4">
-        <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityLabel="Published FitCheck outfit" />
+        <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityLabel="Published outfit" />
         {fit.garments.map((garment, index) => (
           <View key={garment.id} className="gap-2 rounded-card border border-border bg-surface p-5">
             <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>
