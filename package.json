@@ -1,0 +1,15 @@
+{
+  "name": "fitcheck",
+  "private": true,
+  "scripts": {
+    "mobile": "npm --workspace @fitcheck/mobile run start",
+    "android": "npm --workspace @fitcheck/mobile run android",
+    "ios": "npm --workspace @fitcheck/mobile run ios",
+    "web": "npm --workspace @fitcheck/mobile run web",
+    "typecheck": "npm --workspace @fitcheck/mobile run typecheck"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

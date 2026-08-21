@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "FitCheck",
+    "slug": "fitcheck",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "fitcheck",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "io.atinuda.fitcheck"
+    },
+    "android": {
+      "package": "io.atinuda.fitcheck",
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
