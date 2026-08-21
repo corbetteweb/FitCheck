@@ -17,6 +17,8 @@
 - TypeScript
 - Expo Router
 - React Native Web
+- NativeWind for Tailwind-style utility classes across native and web
+- Tailwind Plus / Tailwind UI as a visual and component-reference source for the web experience, adapted into shared FitCheck primitives where appropriate
 
 ### API
 - Node.js + TypeScript
@@ -37,6 +39,83 @@
 - Provider abstraction for Apple/Google later
 - Server-authoritative authorization
 
+## Theming and design system
+
+FitCheck will use a Tailwind-inspired design system shared across Android, iOS, and web.
+
+### Strategy
+
+- Use **NativeWind** in the Expo/React Native application so Tailwind utility conventions work across native and web targets.
+- Treat **Tailwind Plus / Tailwind UI** as a source of high-quality patterns and visual references, especially for web layouts and interaction patterns.
+- Do not assume Tailwind Plus React/HTML components can be copied directly into React Native. Rebuild or adapt those patterns using FitCheck's shared React Native primitives.
+- Keep product-specific styling in FitCheck-owned design tokens so the product can evolve without becoming coupled to any third-party component library.
+
+### Core theme tokens
+
+The initial theme package should define semantic tokens rather than scattering raw values through screens:
+
+```text
+colors
+├── background
+├── surface
+├── surface-muted
+├── text
+├── text-muted
+├── border
+├── primary
+├── primary-foreground
+├── accent
+├── success
+├── warning
+└── danger
+
+spacing
+radius
+typography
+shadow
+motion
+breakpoints
+```
+
+Use semantic names such as `bg-surface`, `text-muted`, and `border-default` instead of tying application code directly to a specific palette shade.
+
+### Theme modes
+
+FitCheck should support:
+- Light mode
+- Dark mode
+- System preference
+
+The theme system should be token-driven so future branded themes or professional accounts can be introduced without rewriting components.
+
+### UI primitives
+
+The `packages/ui` package should start with accessible primitives such as:
+- Button
+- IconButton
+- Text
+- Heading
+- Input
+- TextArea
+- Avatar
+- Badge
+- Card
+- Chip / Tag
+- Divider
+- Modal / Sheet
+- Menu
+- Tabs
+- Toast
+- EmptyState
+- LoadingState
+- ErrorState
+
+Feature screens should compose these primitives rather than define independent visual systems.
+
+### Tailwind Plus licensing boundary
+
+Tailwind Plus assets/components should only be used in accordance with the license held for the project. FitCheck's repository should not become a redistributable Tailwind Plus component library. Product-specific implementations belong in the application/design-system layer and should be treated as part of the FitCheck end product.
+
 ## Proposed repository shape
 
 ```text
@@ -45,7 +124,8 @@ FitCheck/
 │   ├── mobile/            # Expo app + React Native Web
 │   └── api/               # Node/TypeScript API
 ├── packages/
-│   ├── ui/                # shared design-system primitives
+│   ├── ui/                # shared design-system primitives + NativeWind styles
+│   ├── theme/             # FitCheck semantic design tokens and theme modes
 │   ├── domain/            # shared domain types and validation
 │   ├── config/            # shared tooling/configuration
 │   └── api-client/        # typed API client
@@ -129,7 +209,10 @@ Before public launch:
 - Workspace setup
 - Expo application
 - navigation
-- design tokens and primitives
+- NativeWind setup
+- semantic theme tokens
+- light/dark/system theme switching
+- accessible design-system primitives
 - static screen shells
 
 ### Phase 2 — Core FitCheck loop
