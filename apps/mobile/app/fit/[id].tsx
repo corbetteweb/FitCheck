@@ -23,15 +23,17 @@ export default function FitDetailScreen() {
     <ScreenShell eyebrow="FitCheck" title="Fit details" description={`Published ${new Date(fit.publishedAt).toLocaleDateString()}`}>
       <View className="gap-4">
         <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityLabel="Published FitCheck outfit" />
-        {fit.garments.map((garment) => (
+        {fit.garments.map((garment, index) => (
           <View key={garment.id} className="gap-2 rounded-card border border-border bg-surface p-5">
-            <Text className="text-lg font-semibold text-foreground">{garment.productName || garment.category}</Text>
+            <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>
             <Text className="text-sm text-subtle">Category: {garment.category}</Text>
             {garment.customBrandName ? <Text className="text-sm text-subtle">Brand or maker: {garment.customBrandName}</Text> : null}
-            {garment.customRetailerName ? <Text className="text-sm text-subtle">Store: {garment.customRetailerName}</Text> : null}
+            {garment.customRetailerName ? <Text className="text-sm text-subtle">Store/source: {garment.customRetailerName}</Text> : null}
             {garment.color ? <Text className="text-sm text-subtle">Color: {garment.color}</Text> : null}
             {garment.material ? <Text className="text-sm text-subtle">Material: {garment.material}</Text> : null}
             {garment.styleTags ? <Text className="text-sm text-subtle">Style: {garment.styleTags}</Text> : null}
+            {garment.price ? <Text className="text-sm text-subtle">Price: {garment.price}</Text> : null}
+            {garment.sourceType ? <Text className="text-sm capitalize text-subtle">Ownership/source: {garment.sourceType}</Text> : null}
           </View>
         ))}
         <Pressable accessibilityRole="button" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.replace('/portfolio')}>
