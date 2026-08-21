@@ -6,12 +6,21 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 export default function PortfolioScreen() {
-  const { published } = useFitCheck();
+  const { isHydrated, published, storageError } = useFitCheck();
 
   return (
     <ScreenShell title="Portfolio" description="Your evolving style history: outfits, garments, rewears, favorites, and eventually personal style insights.">
       <View className="gap-3">
-        {published.length ? (
+        {storageError ? (
+          <View accessibilityRole="alert" className="rounded-card border border-border bg-surface p-4">
+            <Text className="font-semibold text-foreground">Storage warning</Text>
+            <Text className="mt-1 text-sm text-subtle">{storageError}</Text>
+          </View>
+        ) : null}
+
+        {!isHydrated ? (
+          <FeatureCard title="Loading your FitChecks" description="Restoring the FitChecks saved on this device." />
+        ) : published.length ? (
           published.map((fit) => {
             const garment = fit.garments[0];
             return (
