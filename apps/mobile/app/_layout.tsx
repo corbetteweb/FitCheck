@@ -3,9 +3,11 @@ import '../global.css';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { FitCheckProvider } from '@/features/fitcheck/FitCheckContext';
+
 export default function RootLayout() {
   return (
-    <>
+    <FitCheckProvider>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
@@ -13,7 +15,8 @@ export default function RootLayout() {
         <Stack.Screen name="review" />
         <Stack.Screen name="categorize" />
         <Stack.Screen name="post-preview" />
+        <Stack.Screen name="fit/[id]" />
       </Stack>
-    </>
+    </FitCheckProvider>
   );
 }
