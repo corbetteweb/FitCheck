@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { ScreenShell } from '@/components/ScreenShell';
+import { brand } from '@/config/brand';
 
 export default function CaptureScreen() {
   const [isPicking, setIsPicking] = useState(false);
@@ -22,8 +23,8 @@ export default function CaptureScreen() {
       if (!permission.granted) {
         setMessage(
           source === 'camera'
-            ? 'Camera access is needed to take a FitCheck. You can also choose a photo from your library.'
-            : 'Photo access is needed to choose a FitCheck from your library.',
+            ? `Camera access is needed to take an outfit photo in ${brand.name}. You can also choose a photo from your library.`
+            : `Photo access is needed to choose an outfit photo in ${brand.name}.`,
         );
         return;
       }
@@ -45,13 +46,13 @@ export default function CaptureScreen() {
 
   return (
     <ScreenShell
-      eyebrow="New FitCheck"
-      title="Show us the fit."
+      eyebrow="New outfit"
+      title="Capture your look."
       description="Take a new outfit photo or choose one you already love."
     >
       <View className="gap-3">
         <View className="aspect-[3/4] items-center justify-center rounded-card border border-dashed border-border bg-muted px-6">
-          <Text className="text-center text-lg font-semibold text-foreground">Ready for your FitCheck?</Text>
+          <Text className="text-center text-lg font-semibold text-foreground">Ready to capture your outfit?</Text>
           <Text className="mt-2 text-center text-sm leading-5 text-subtle">
             Use a clear, well-lit photo that shows the outfit you want to share.
           </Text>
@@ -85,7 +86,7 @@ export default function CaptureScreen() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cancel FitCheck"
+          accessibilityLabel="Cancel outfit capture"
           className="items-center px-5 py-3"
           onPress={() => router.back()}
         >
