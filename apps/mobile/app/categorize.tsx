@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ScreenShell } from '@/components/ScreenShell';
-import { brands, retailers, searchCatalog } from '@/features/catalog/catalog';
+import { brands, productsForGarment, retailers, searchCatalog, storeLocationsForRetailer } from '@/features/catalog/catalog';
 import { type GarmentDraft, useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 const categories = ['Top', 'Bottom', 'Dress', 'Shoes', 'Outerwear', 'Accessory'];
@@ -34,46 +34,38 @@ export default function CategorizeScreen() {
   return (
     <ScreenShell eyebrow="Step 3 of 4" title="What are you wearing?" description="Tag each garment. Choose a catalog match when one exists, or keep your own entry when it does not.">
       <ScrollView className="flex-1" contentContainerClassName="gap-5 pb-8" keyboardShouldPersistTaps="handled">
-        {garments.map((garment, index) => (
-          <View key={garment.id} className="gap-4 rounded-card border border-border bg-surface p-5">
-            <View className="flex-row items-center justify-between gap-3">
-              <Text className="text-lg font-semibold text-foreground">Garment {index + 1}</Text>
-              {garments.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove garment ${index + 1}`} onPress={() => removeGarment(garment.id)}><Text className="font-semibold text-danger">Remove</Text></Pressable> : null}
-            </View>
+        {garments.map((garment, index) => {
+          const productSuggestions = searchCatalog(productsForGarment(garment.brandId, garment.category), garment.productName || '');
+          const locationSuggestions = searchCatalog(storeLocationsForRetailer(garment.retailerId), garment.customStoreLocationName || '');
 
-            <View className="gap-2">
-              <Text className="font-semibold text-foreground">Category</Text>
-              <View className="flex-row flex-wrap gap-2">{categories.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: garment.category === option }} className={`rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option })}><Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{option}</Text></Pressable>)}</View>
-            </View>
+          return (
+            <View key={garment.id} className="gap-4 rounded-card border border-border bg-surface p-5">
+              <View className="flex-row items-center justify-between gap-3">
+                <Text className="text-lg font-semibold text-foreground">Garment {index + 1}</Text>
+                {garments.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove garment ${index + 1}`} onPress={() => removeGarment(garment.id)}><Text className="font-semibold text-danger">Remove</Text></Pressable> : null}
+              </View>
 
-            <CatalogField
-              label="Brand"
-              value={garment.customBrandName || ''}
-              placeholder="Search brands or enter your own"
-              suggestions={searchCatalog(brands, garment.customBrandName || '')}
-              onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined })}
-              onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name })}
-            />
-            <CatalogField
-              label="Store or retailer"
-              value={garment.customRetailerName || ''}
-              placeholder="Search stores or enter your own"
-              suggestions={searchCatalog(retailers, garment.customRetailerName || '')}
-              onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined })}
-              onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name })}
-            />
-            <Field label="Product or item name" value={garment.productName || ''} placeholder="e.g. Linen overshirt" onChangeText={(value) => updateGarment(garment.id, { productName: value || undefined })} />
-            <Field label="Color" value={garment.color || ''} placeholder="Optional" onChangeText={(value) => updateGarment(garment.id, { color: value || undefined })} />
-            <Field label="Material" value={garment.material || ''} placeholder="e.g. Cotton, leather, wool" onChangeText={(value) => updateGarment(garment.id, { material: value || undefined })} />
-            <Field label="Style tags" value={garment.styleTags || ''} placeholder="e.g. Goth, minimalist, vintage" onChangeText={(value) => updateGarment(garment.id, { styleTags: value || undefined })} />
-            <Field label="Price" value={garment.price || ''} placeholder="Optional" keyboardType="decimal-pad" onChangeText={(value) => updateGarment(garment.id, { price: value || undefined })} />
+              <View className="gap-2">
+                <Text className="font-semibold text-foreground">Category</Text>
+                <View className="flex-row flex-wrap gap-2">{categories.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: garment.category === option }} className={`rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option, productId: undefined, productName: undefined })}><Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{option}</Text></Pressable>)}</View>
+              </View>
 
-            <View className="gap-2">
-              <Text className="font-semibold text-foreground">Ownership / source</Text>
-              <View className="flex-row flex-wrap gap-2">{sourceTypes.map((sourceType) => <Pressable key={sourceType} accessibilityRole="button" accessibilityState={{ selected: garment.sourceType === sourceType }} className={`rounded-full border px-4 py-3 ${garment.sourceType === sourceType ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { sourceType })}><Text className={garment.sourceType === sourceType ? 'font-semibold capitalize text-primary-foreground' : 'font-semibold capitalize text-foreground'}>{sourceType}</Text></Pressable>)}</View>
+              <CatalogField label="Brand" value={garment.customBrandName || ''} placeholder="Search brands or enter your own" suggestions={searchCatalog(brands, garment.customBrandName || '')} onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined, productId: undefined })} onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name, productId: undefined, productName: undefined })} />
+              <CatalogField label="Store or retailer" value={garment.customRetailerName || ''} placeholder="Search stores or enter your own" suggestions={searchCatalog(retailers, garment.customRetailerName || '')} onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined, storeLocationId: undefined, customStoreLocationName: undefined })} onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name, storeLocationId: undefined, customStoreLocationName: undefined })} />
+              <CatalogField label="Store location" value={garment.customStoreLocationName || ''} placeholder="Online or a specific location" suggestions={locationSuggestions} onChangeText={(value) => updateGarment(garment.id, { storeLocationId: undefined, customStoreLocationName: value || undefined })} onSelect={(item) => updateGarment(garment.id, { storeLocationId: item.id, customStoreLocationName: item.name })} />
+              <CatalogField label="Product or item name" value={garment.productName || ''} placeholder="Search matching products or enter your own" suggestions={productSuggestions} onChangeText={(value) => updateGarment(garment.id, { productId: undefined, productName: value || undefined })} onSelect={(item) => updateGarment(garment.id, { productId: item.id, productName: item.name })} />
+              <Field label="Color" value={garment.color || ''} placeholder="Optional" onChangeText={(value) => updateGarment(garment.id, { color: value || undefined })} />
+              <Field label="Material" value={garment.material || ''} placeholder="e.g. Cotton, leather, wool" onChangeText={(value) => updateGarment(garment.id, { material: value || undefined })} />
+              <Field label="Style tags" value={garment.styleTags || ''} placeholder="e.g. Goth, minimalist, vintage" onChangeText={(value) => updateGarment(garment.id, { styleTags: value || undefined })} />
+              <Field label="Price" value={garment.price || ''} placeholder="Optional" keyboardType="decimal-pad" onChangeText={(value) => updateGarment(garment.id, { price: value || undefined })} />
+
+              <View className="gap-2">
+                <Text className="font-semibold text-foreground">Ownership / source</Text>
+                <View className="flex-row flex-wrap gap-2">{sourceTypes.map((sourceType) => <Pressable key={sourceType} accessibilityRole="button" accessibilityState={{ selected: garment.sourceType === sourceType }} className={`rounded-full border px-4 py-3 ${garment.sourceType === sourceType ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { sourceType })}><Text className={garment.sourceType === sourceType ? 'font-semibold capitalize text-primary-foreground' : 'font-semibold capitalize text-foreground'}>{sourceType}</Text></Pressable>)}</View>
+              </View>
             </View>
-          </View>
-        ))}
+          );
+        })}
 
         <Pressable accessibilityRole="button" accessibilityLabel="Add another garment" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => setGarments((current) => [...current, emptyGarment()])}><Text className="font-semibold text-foreground">Add another garment</Text></Pressable>
         <Pressable accessibilityRole="button" className="items-center rounded-full bg-primary px-5 py-4" onPress={continueToPreview}><Text className="font-semibold text-primary-foreground">Preview FitCheck</Text></Pressable>
