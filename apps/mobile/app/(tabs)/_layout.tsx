@@ -1,5 +1,5 @@
 import { Tabs, router } from 'expo-router';
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 
 function TabMark({ children }: { children: string }) {
   return <Text className="text-base font-semibold text-ink dark:text-ink-dark">{children}</Text>;
@@ -37,13 +37,7 @@ export default function TabLayout() {
         }}
         options={{
           title: 'FitCheck',
-          tabBarButton: (props) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Create a FitCheck"
-              {...props}
-            />
-          ),
+          tabBarAccessibilityLabel: 'Create a FitCheck',
           tabBarIcon: () => <TabMark>+</TabMark>,
         }}
       />
