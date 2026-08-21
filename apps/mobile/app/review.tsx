@@ -8,7 +8,7 @@ export default function ReviewScreen() {
 
   if (!imageUri) {
     return (
-      <ScreenShell eyebrow="New FitCheck" title="We lost that photo." description="Choose or take another photo to continue.">
+      <ScreenShell eyebrow="New outfit" title="We lost that photo." description="Choose or take another photo to continue.">
         <Pressable
           accessibilityRole="button"
           className="items-center rounded-full bg-primary px-5 py-4"
@@ -27,11 +27,11 @@ export default function ReviewScreen() {
           source={{ uri: imageUri }}
           resizeMode="cover"
           className="aspect-[3/4] w-full rounded-card bg-muted"
-          accessibilityLabel="Selected FitCheck outfit"
+          accessibilityLabel="Selected outfit"
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Use this FitCheck photo"
+          accessibilityLabel="Use this outfit photo"
           className="items-center rounded-full bg-primary px-5 py-4"
           onPress={() => router.push({ pathname: '/categorize', params: { imageUri } })}
         >
@@ -39,7 +39,7 @@ export default function ReviewScreen() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Retake or choose another FitCheck photo"
+          accessibilityLabel="Retake or choose another outfit photo"
           className="items-center rounded-full border border-border bg-surface px-5 py-4"
           onPress={() => router.replace('/capture')}
         >
