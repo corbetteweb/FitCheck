@@ -9,7 +9,6 @@ export default function PostPreviewScreen() {
   const { draft, publishDraft } = useFitCheck();
   const [isPublishing, setIsPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const garment = draft.garments[0];
 
   if (!draft.imageUri) {
     return (
@@ -36,13 +35,21 @@ export default function PostPreviewScreen() {
   };
 
   return (
-    <ScreenShell eyebrow="Step 4 of 4" title="Ready to share?" description="Review your FitCheck before publishing it to your portfolio.">
+    <ScreenShell eyebrow="Step 4 of 4" title="Ready to share?" description="Review your FitCheck and every tagged garment before publishing.">
       <View className="gap-4">
         <Image source={{ uri: draft.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityLabel="FitCheck post preview" />
-        <View className="gap-1 rounded-card border border-border bg-surface p-5">
-          <Text className="text-lg font-semibold text-foreground">{garment?.productName || garment?.category || 'Outfit'}</Text>
-          <Text className="text-sm text-subtle">{garment?.customBrandName ? `${garment.customBrandName} · ${garment.category}` : garment?.category || 'Garment details optional'}</Text>
-        </View>
+        {draft.garments.length ? draft.garments.map((garment, index) => (
+          <View key={garment.id} className="gap-1 rounded-card border border-border bg-surface p-5">
+            <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>
+            <Text className="text-sm text-subtle">{garment.customBrandName ? `${garment.customBrandName} · ${garment.category}` : garment.category}</Text>
+            {garment.customRetailerName ? <Text className="text-sm text-subtle">From {garment.customRetailerName}</Text> : null}
+            {garment.styleTags ? <Text className="text-sm text-subtle">{garment.styleTags}</Text> : null}
+          </View>
+        )) : (
+          <View className="rounded-card border border-border bg-surface p-5">
+            <Text className="text-sm text-subtle">No garment details added.</Text>
+          </View>
+        )}
         {error ? <Text accessibilityRole="alert" className="rounded-card bg-muted p-4 text-sm text-foreground">{error}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Publish FitCheck" accessibilityState={{ disabled: isPublishing }} disabled={isPublishing} className="items-center rounded-full bg-primary px-5 py-4" onPress={() => void publish()}>
           {isPublishing ? <ActivityIndicator /> : <Text className="font-semibold text-primary-foreground">Publish FitCheck</Text>}

@@ -9,6 +9,7 @@ export type GarmentDraft = {
   retailerId?: string;
   customRetailerName?: string;
   storeLocationId?: string;
+  customStoreLocationName?: string;
   productId?: string;
   productName?: string;
   color?: string;
