@@ -3,16 +3,14 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ScreenShell } from '@/components/ScreenShell';
+import { brands, retailers, searchCatalog } from '@/features/catalog/catalog';
 import { type GarmentDraft, useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 const categories = ['Top', 'Bottom', 'Dress', 'Shoes', 'Outerwear', 'Accessory'];
 const sourceTypes: GarmentDraft['sourceType'][] = ['owned', 'new', 'thrifted', 'borrowed'];
 
 function emptyGarment(): GarmentDraft {
-  return {
-    id: `garment-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    category: 'Top',
-  };
+  return { id: `garment-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, category: 'Top' };
 }
 
 export default function CategorizeScreen() {
@@ -22,23 +20,11 @@ export default function CategorizeScreen() {
   const [garments, setGarments] = useState<GarmentDraft[]>(draft.garments.length ? draft.garments : [emptyGarment()]);
 
   if (!resolvedImageUri) {
-    return (
-      <ScreenShell eyebrow="New FitCheck" title="Photo required" description="Add a photo before categorizing your outfit.">
-        <Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}>
-          <Text className="font-semibold text-primary-foreground">Add a photo</Text>
-        </Pressable>
-      </ScreenShell>
-    );
+    return <ScreenShell eyebrow="New FitCheck" title="Photo required" description="Add a photo before categorizing your outfit."><Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}><Text className="font-semibold text-primary-foreground">Add a photo</Text></Pressable></ScreenShell>;
   }
 
-  const updateGarment = (id: string, patch: Partial<GarmentDraft>) => {
-    setGarments((current) => current.map((garment) => (garment.id === id ? { ...garment, ...patch } : garment)));
-  };
-
-  const removeGarment = (id: string) => {
-    setGarments((current) => (current.length === 1 ? current : current.filter((garment) => garment.id !== id)));
-  };
-
+  const updateGarment = (id: string, patch: Partial<GarmentDraft>) => setGarments((current) => current.map((garment) => (garment.id === id ? { ...garment, ...patch } : garment)));
+  const removeGarment = (id: string) => setGarments((current) => (current.length === 1 ? current : current.filter((garment) => garment.id !== id)));
   const continueToPreview = () => {
     if (!draft.imageUri) setDraftImage(resolvedImageUri);
     setDraftGarments(garments);
@@ -46,32 +32,36 @@ export default function CategorizeScreen() {
   };
 
   return (
-    <ScreenShell eyebrow="Step 3 of 4" title="What are you wearing?" description="Tag each garment. Catalog-backed fields can replace these freeform values as canonical records are introduced.">
+    <ScreenShell eyebrow="Step 3 of 4" title="What are you wearing?" description="Tag each garment. Choose a catalog match when one exists, or keep your own entry when it does not.">
       <ScrollView className="flex-1" contentContainerClassName="gap-5 pb-8" keyboardShouldPersistTaps="handled">
         {garments.map((garment, index) => (
           <View key={garment.id} className="gap-4 rounded-card border border-border bg-surface p-5">
             <View className="flex-row items-center justify-between gap-3">
               <Text className="text-lg font-semibold text-foreground">Garment {index + 1}</Text>
-              {garments.length > 1 ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={`Remove garment ${index + 1}`} onPress={() => removeGarment(garment.id)}>
-                  <Text className="font-semibold text-danger">Remove</Text>
-                </Pressable>
-              ) : null}
+              {garments.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove garment ${index + 1}`} onPress={() => removeGarment(garment.id)}><Text className="font-semibold text-danger">Remove</Text></Pressable> : null}
             </View>
 
             <View className="gap-2">
               <Text className="font-semibold text-foreground">Category</Text>
-              <View className="flex-row flex-wrap gap-2">
-                {categories.map((option) => (
-                  <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: garment.category === option }} className={`rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option })}>
-                    <Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{option}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              <View className="flex-row flex-wrap gap-2">{categories.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: garment.category === option }} className={`rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option })}><Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{option}</Text></Pressable>)}</View>
             </View>
 
-            <Field label="Brand or maker" value={garment.customBrandName || ''} placeholder="Optional" onChangeText={(value) => updateGarment(garment.id, { customBrandName: value || undefined })} />
-            <Field label="Store or source" value={garment.customRetailerName || ''} placeholder="e.g. Nordstrom, local boutique" onChangeText={(value) => updateGarment(garment.id, { customRetailerName: value || undefined })} />
+            <CatalogField
+              label="Brand"
+              value={garment.customBrandName || ''}
+              placeholder="Search brands or enter your own"
+              suggestions={searchCatalog(brands, garment.customBrandName || '')}
+              onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined })}
+              onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name })}
+            />
+            <CatalogField
+              label="Store or retailer"
+              value={garment.customRetailerName || ''}
+              placeholder="Search stores or enter your own"
+              suggestions={searchCatalog(retailers, garment.customRetailerName || '')}
+              onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined })}
+              onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name })}
+            />
             <Field label="Product or item name" value={garment.productName || ''} placeholder="e.g. Linen overshirt" onChangeText={(value) => updateGarment(garment.id, { productName: value || undefined })} />
             <Field label="Color" value={garment.color || ''} placeholder="Optional" onChangeText={(value) => updateGarment(garment.id, { color: value || undefined })} />
             <Field label="Material" value={garment.material || ''} placeholder="e.g. Cotton, leather, wool" onChangeText={(value) => updateGarment(garment.id, { material: value || undefined })} />
@@ -80,41 +70,34 @@ export default function CategorizeScreen() {
 
             <View className="gap-2">
               <Text className="font-semibold text-foreground">Ownership / source</Text>
-              <View className="flex-row flex-wrap gap-2">
-                {sourceTypes.map((sourceType) => (
-                  <Pressable key={sourceType} accessibilityRole="button" accessibilityState={{ selected: garment.sourceType === sourceType }} className={`rounded-full border px-4 py-3 ${garment.sourceType === sourceType ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { sourceType })}>
-                    <Text className={garment.sourceType === sourceType ? 'font-semibold capitalize text-primary-foreground' : 'font-semibold capitalize text-foreground'}>{sourceType}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              <View className="flex-row flex-wrap gap-2">{sourceTypes.map((sourceType) => <Pressable key={sourceType} accessibilityRole="button" accessibilityState={{ selected: garment.sourceType === sourceType }} className={`rounded-full border px-4 py-3 ${garment.sourceType === sourceType ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { sourceType })}><Text className={garment.sourceType === sourceType ? 'font-semibold capitalize text-primary-foreground' : 'font-semibold capitalize text-foreground'}>{sourceType}</Text></Pressable>)}</View>
             </View>
           </View>
         ))}
 
-        <Pressable accessibilityRole="button" accessibilityLabel="Add another garment" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => setGarments((current) => [...current, emptyGarment()])}>
-          <Text className="font-semibold text-foreground">Add another garment</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" className="items-center rounded-full bg-primary px-5 py-4" onPress={continueToPreview}>
-          <Text className="font-semibold text-primary-foreground">Preview FitCheck</Text>
-        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Add another garment" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => setGarments((current) => [...current, emptyGarment()])}><Text className="font-semibold text-foreground">Add another garment</Text></Pressable>
+        <Pressable accessibilityRole="button" className="items-center rounded-full bg-primary px-5 py-4" onPress={continueToPreview}><Text className="font-semibold text-primary-foreground">Preview FitCheck</Text></Pressable>
       </ScrollView>
     </ScreenShell>
   );
 }
 
-type FieldProps = {
-  label: string;
-  value: string;
-  placeholder: string;
-  onChangeText: (value: string) => void;
-  keyboardType?: 'default' | 'decimal-pad';
-};
-
+type FieldProps = { label: string; value: string; placeholder: string; onChangeText: (value: string) => void; keyboardType?: 'default' | 'decimal-pad' };
 function Field({ label, value, placeholder, onChangeText, keyboardType = 'default' }: FieldProps) {
+  return <View className="gap-2"><Text className="font-semibold text-foreground">{label}</Text><TextInput accessibilityLabel={label} className="rounded-2xl border border-border bg-surface px-4 py-4 text-foreground" placeholder={placeholder} placeholderTextColor="#71717a" value={value} keyboardType={keyboardType} onChangeText={onChangeText} /></View>;
+}
+
+type CatalogItem = { id: string; name: string };
+type CatalogFieldProps = FieldProps & { suggestions: CatalogItem[]; onSelect: (item: CatalogItem) => void };
+function CatalogField({ label, value, placeholder, onChangeText, suggestions, onSelect }: CatalogFieldProps) {
   return (
     <View className="gap-2">
-      <Text className="font-semibold text-foreground">{label}</Text>
-      <TextInput accessibilityLabel={label} className="rounded-2xl border border-border bg-surface px-4 py-4 text-foreground" placeholder={placeholder} placeholderTextColor="#71717a" value={value} keyboardType={keyboardType} onChangeText={onChangeText} />
+      <Field label={label} value={value} placeholder={placeholder} onChangeText={onChangeText} />
+      {value.trim() && suggestions.length ? (
+        <View accessibilityRole="menu" className="overflow-hidden rounded-2xl border border-border bg-background">
+          {suggestions.map((item) => <Pressable key={item.id} accessibilityRole="menuitem" className="border-b border-border px-4 py-3 last:border-b-0" onPress={() => onSelect(item)}><Text className="font-semibold text-foreground">{item.name}</Text><Text className="text-xs text-subtle">Catalog match</Text></Pressable>)}
+        </View>
+      ) : value.trim() ? <Text className="text-xs text-subtle">No catalog match yet. Your entry will be kept as a custom value.</Text> : null}
     </View>
   );
 }
