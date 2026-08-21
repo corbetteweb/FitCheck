@@ -28,7 +28,8 @@ export default function FitDetailScreen() {
             <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>
             <Text className="text-sm text-subtle">Category: {garment.category}</Text>
             {garment.customBrandName ? <Text className="text-sm text-subtle">Brand or maker: {garment.customBrandName}</Text> : null}
-            {garment.customRetailerName ? <Text className="text-sm text-subtle">Store/source: {garment.customRetailerName}</Text> : null}
+            {garment.customRetailerName ? <Text className="text-sm text-subtle">Retailer: {garment.customRetailerName}</Text> : null}
+            {garment.customStoreLocationName ? <Text className="text-sm text-subtle">Store location: {garment.customStoreLocationName}</Text> : null}
             {garment.color ? <Text className="text-sm text-subtle">Color: {garment.color}</Text> : null}
             {garment.material ? <Text className="text-sm text-subtle">Material: {garment.material}</Text> : null}
             {garment.styleTags ? <Text className="text-sm text-subtle">Style: {garment.styleTags}</Text> : null}
