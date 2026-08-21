@@ -13,7 +13,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="create"
         listeners={{ tabPress: (event) => { event.preventDefault(); router.push('/capture'); } }}
-        options={{ title: 'FitCheck', tabBarAccessibilityLabel: 'Create a FitCheck', tabBarIcon: () => <TabMark>+</TabMark> }}
+        options={{ title: 'Create', tabBarAccessibilityLabel: 'Create an outfit post', tabBarIcon: () => <TabMark>+</TabMark> }}
       />
       <Tabs.Screen name="portfolio" options={{ title: 'Portfolio', tabBarIcon: () => <TabMark>P</TabMark> }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: () => <TabMark>Me</TabMark> }} />
