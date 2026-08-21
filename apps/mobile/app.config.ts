@@ -1,6 +1,12 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-import { brand } from './src/config/brand';
+// Expo evaluates this config in Node. Keep shared brand values data-only so
+// config loading does not depend on resolving TypeScript application modules.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const brand = require('./brand.config.json') as {
+  name: string;
+  permissions: { photos: string; camera: string };
+};
 
 const TECHNICAL_IDENTITY = {
   slug: 'fitcheck',
