@@ -10,6 +10,9 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="capture" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="review" />
+        <Stack.Screen name="categorize" />
+        <Stack.Screen name="post-preview" />
       </Stack>
     </>
   );
