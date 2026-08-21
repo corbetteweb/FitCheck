@@ -1,6 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Tabs, router } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Pressable, Text } from 'react-native';
+
+function TabMark({ children }: { children: string }) {
+  return <Text className="text-base font-semibold text-ink dark:text-ink-dark">{children}</Text>;
+}
 
 export default function TabLayout() {
   return (
@@ -14,14 +17,14 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={color} size={size} />,
+          tabBarIcon: () => <TabMark>H</TabMark>,
         }}
       />
       <Tabs.Screen
         name="discover"
         options={{
           title: 'Discover',
-          tabBarIcon: ({ color, size }) => <Ionicons name="search-outline" color={color} size={size} />,
+          tabBarIcon: () => <TabMark>D</TabMark>,
         }}
       />
       <Tabs.Screen
@@ -34,22 +37,28 @@ export default function TabLayout() {
         }}
         options={{
           title: 'FitCheck',
-          tabBarButton: (props) => <Pressable accessibilityRole="button" accessibilityLabel="Create a FitCheck" {...props} />,
-          tabBarIcon: ({ color, size }) => <Ionicons name="add-circle" color={color} size={size + 8} />,
+          tabBarButton: (props) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Create a FitCheck"
+              {...props}
+            />
+          ),
+          tabBarIcon: () => <TabMark>+</TabMark>,
         }}
       />
       <Tabs.Screen
         name="portfolio"
         options={{
           title: 'Portfolio',
-          tabBarIcon: ({ color, size }) => <Ionicons name="grid-outline" color={color} size={size} />,
+          tabBarIcon: () => <TabMark>P</TabMark>,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color} size={size} />,
+          tabBarIcon: () => <TabMark>Me</TabMark>,
         }}
       />
     </Tabs>
