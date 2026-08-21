@@ -15,45 +15,53 @@ const TECHNICAL_IDENTITY = {
   androidPackage: 'io.atinuda.fitcheck',
 } as const;
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
-  ...config,
-  name: brand.name,
-  slug: TECHNICAL_IDENTITY.slug,
-  version: '0.1.0',
-  orientation: 'portrait',
-  scheme: TECHNICAL_IDENTITY.scheme,
-  userInterfaceStyle: 'automatic',
-  newArchEnabled: true,
-  ios: {
-    ...config.ios,
-    supportsTablet: true,
-    bundleIdentifier: TECHNICAL_IDENTITY.bundleIdentifier,
-  },
-  android: {
-    ...config.android,
-    package: TECHNICAL_IDENTITY.androidPackage,
-    adaptiveIcon: {
-      ...config.android?.adaptiveIcon,
-      backgroundColor: '#ffffff',
+type ExpoConfigWithNewArchitecture = ExpoConfig & {
+  newArchEnabled?: boolean;
+};
+
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const appConfig: ExpoConfigWithNewArchitecture = {
+    ...config,
+    name: brand.name,
+    slug: TECHNICAL_IDENTITY.slug,
+    version: '0.1.0',
+    orientation: 'portrait',
+    scheme: TECHNICAL_IDENTITY.scheme,
+    userInterfaceStyle: 'automatic',
+    newArchEnabled: true,
+    ios: {
+      ...config.ios,
+      supportsTablet: true,
+      bundleIdentifier: TECHNICAL_IDENTITY.bundleIdentifier,
     },
-  },
-  web: {
-    ...config.web,
-    bundler: 'metro',
-    output: 'static',
-  },
-  plugins: [
-    'expo-router',
-    [
-      'expo-image-picker',
-      {
-        photosPermission: brand.permissions.photos,
-        cameraPermission: brand.permissions.camera,
+    android: {
+      ...config.android,
+      package: TECHNICAL_IDENTITY.androidPackage,
+      adaptiveIcon: {
+        ...config.android?.adaptiveIcon,
+        backgroundColor: '#ffffff',
       },
+    },
+    web: {
+      ...config.web,
+      bundler: 'metro',
+      output: 'static',
+    },
+    plugins: [
+      'expo-router',
+      [
+        'expo-image-picker',
+        {
+          photosPermission: brand.permissions.photos,
+          cameraPermission: brand.permissions.camera,
+        },
+      ],
     ],
-  ],
-  experiments: {
-    ...config.experiments,
-    typedRoutes: true,
-  },
-});
+    experiments: {
+      ...config.experiments,
+      typedRoutes: true,
+    },
+  };
+
+  return appConfig;
+};
