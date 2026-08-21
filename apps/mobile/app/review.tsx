@@ -1,6 +1,5 @@
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 
 import { ScreenShell } from '@/components/ScreenShell';
 
@@ -10,7 +9,11 @@ export default function ReviewScreen() {
   if (!imageUri) {
     return (
       <ScreenShell eyebrow="New FitCheck" title="We lost that photo." description="Choose or take another photo to continue.">
-        <Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}>
+        <Pressable
+          accessibilityRole="button"
+          className="items-center rounded-full bg-primary px-5 py-4"
+          onPress={() => router.replace('/capture')}
+        >
           <Text className="font-semibold text-primary-foreground">Choose another photo</Text>
         </Pressable>
       </ScreenShell>
@@ -20,7 +23,12 @@ export default function ReviewScreen() {
   return (
     <ScreenShell eyebrow="Step 2 of 4" title="How does it look?" description="Make sure the outfit is clear before adding garment details.">
       <View className="gap-3">
-        <Image source={{ uri: imageUri }} contentFit="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityLabel="Selected FitCheck outfit" />
+        <Image
+          source={{ uri: imageUri }}
+          resizeMode="cover"
+          className="aspect-[3/4] w-full rounded-card bg-muted"
+          accessibilityLabel="Selected FitCheck outfit"
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Use this FitCheck photo"
