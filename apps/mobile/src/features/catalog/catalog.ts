@@ -18,12 +18,26 @@ export type Retailer = {
   status: CatalogEntityStatus;
 };
 
+export type StoreLocation = {
+  id: string;
+  retailerId?: string;
+  name: string;
+  type: 'physical' | 'online' | 'popup' | 'thrift_market' | 'other';
+  city?: string;
+  region?: string;
+  countryCode?: string;
+  aliases: string[];
+  status: CatalogEntityStatus;
+};
+
 export type Product = {
   id: string;
   name: string;
+  aliases: string[];
   brandId?: string;
   makerId?: string;
   category?: string;
+  status: CatalogEntityStatus;
 };
 
 export const brands: Brand[] = [
@@ -46,7 +60,19 @@ export const retailers: Retailer[] = [
   { id: 'retailer-poshmark', name: 'Poshmark', slug: 'poshmark', aliases: [], status: 'verified' },
 ];
 
-export const products: Product[] = [];
+export const storeLocations: StoreLocation[] = [
+  { id: 'store-nordstrom-online', retailerId: 'retailer-nordstrom', name: 'Nordstrom.com', type: 'online', countryCode: 'US', aliases: ['Nordstrom online'], status: 'verified' },
+  { id: 'store-macys-online', retailerId: 'retailer-macys', name: 'Macys.com', type: 'online', countryCode: 'US', aliases: ["Macy's online"], status: 'verified' },
+  { id: 'store-target-online', retailerId: 'retailer-target', name: 'Target.com', type: 'online', countryCode: 'US', aliases: ['Target online'], status: 'verified' },
+  { id: 'store-thredup-online', retailerId: 'retailer-thredup', name: 'ThredUp', type: 'online', countryCode: 'US', aliases: ['thredUP online'], status: 'verified' },
+  { id: 'store-poshmark-online', retailerId: 'retailer-poshmark', name: 'Poshmark', type: 'online', countryCode: 'US', aliases: ['Poshmark marketplace'], status: 'verified' },
+];
+
+export const products: Product[] = [
+  { id: 'product-levis-501', name: "501 Original Fit Jeans", aliases: ['501 jeans', "Levi's 501"], brandId: 'brand-levis', category: 'Bottom', status: 'verified' },
+  { id: 'product-nike-af1', name: 'Air Force 1', aliases: ['AF1', 'Air Force One'], brandId: 'brand-nike', category: 'Shoes', status: 'verified' },
+  { id: 'product-adidas-samba', name: 'Samba OG', aliases: ['Samba'], brandId: 'brand-adidas', category: 'Shoes', status: 'verified' },
+];
 
 function normalize(value: string) {
   return value.trim().toLocaleLowerCase();
@@ -76,4 +102,20 @@ export function findRetailer(id?: string) {
 
 export function findMaker(id?: string) {
   return id ? makers.find((maker) => maker.id === id) : undefined;
+}
+
+export function findStoreLocation(id?: string) {
+  return id ? storeLocations.find((location) => location.id === id) : undefined;
+}
+
+export function findProduct(id?: string) {
+  return id ? products.find((product) => product.id === id) : undefined;
+}
+
+export function storeLocationsForRetailer(retailerId?: string) {
+  return retailerId ? storeLocations.filter((location) => location.retailerId === retailerId) : storeLocations;
+}
+
+export function productsForGarment(brandId?: string, category?: string) {
+  return products.filter((product) => (!brandId || product.brandId === brandId) && (!category || product.category === category));
 }
