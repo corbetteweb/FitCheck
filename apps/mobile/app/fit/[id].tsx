@@ -1,0 +1,43 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { Image, Pressable, Text, View } from 'react-native';
+
+import { ScreenShell } from '@/components/ScreenShell';
+import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+
+export default function FitDetailScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { getPublishedFitCheck } = useFitCheck();
+  const fit = id ? getPublishedFitCheck(id) : undefined;
+
+  if (!fit) {
+    return (
+      <ScreenShell eyebrow="Portfolio" title="FitCheck not found" description="This FitCheck is not available in the current portfolio session.">
+        <Pressable accessibilityRole="button" className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/portfolio')}>
+          <Text className="font-semibold text-primary-foreground">Back to Portfolio</Text>
+        </Pressable>
+      </ScreenShell>
+    );
+  }
+
+  return (
+    <ScreenShell eyebrow="FitCheck" title="Fit details" description={`Published ${new Date(fit.publishedAt).toLocaleDateString()}`}>
+      <View className="gap-4">
+        <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityLabel="Published FitCheck outfit" />
+        {fit.garments.map((garment) => (
+          <View key={garment.id} className="gap-2 rounded-card border border-border bg-surface p-5">
+            <Text className="text-lg font-semibold text-foreground">{garment.productName || garment.category}</Text>
+            <Text className="text-sm text-subtle">Category: {garment.category}</Text>
+            {garment.customBrandName ? <Text className="text-sm text-subtle">Brand or maker: {garment.customBrandName}</Text> : null}
+            {garment.customRetailerName ? <Text className="text-sm text-subtle">Store: {garment.customRetailerName}</Text> : null}
+            {garment.color ? <Text className="text-sm text-subtle">Color: {garment.color}</Text> : null}
+            {garment.material ? <Text className="text-sm text-subtle">Material: {garment.material}</Text> : null}
+            {garment.styleTags ? <Text className="text-sm text-subtle">Style: {garment.styleTags}</Text> : null}
+          </View>
+        ))}
+        <Pressable accessibilityRole="button" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.replace('/portfolio')}>
+          <Text className="font-semibold text-foreground">View Portfolio</Text>
+        </Pressable>
+      </View>
+    </ScreenShell>
+  );
+}
