@@ -1,0 +1,15 @@
+{
+  "name": "Wearence",
+  "shortName": "Wearence",
+  "tagline": "Fashion has a life.",
+  "home": {
+    "eyebrow": "Wearence",
+    "title": "Your style, in motion.",
+    "description": "A social feed for real outfits, useful feedback, and the pieces people actually choose to wear.",
+    "trendingDescription": "Discover outfits earning constructive reactions across Wearence."
+  },
+  "permissions": {
+    "photos": "Wearence uses your photos so you can choose an outfit to share.",
+    "camera": "Wearence uses your camera so you can capture an outfit to share."
+  }
+}
