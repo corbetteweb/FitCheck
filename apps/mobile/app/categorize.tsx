@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ScreenShell } from '@/components/ScreenShell';
 import { brands, productsForGarment, retailers, searchCatalog, storeLocationsForRetailer } from '@/features/catalog/catalog';
@@ -18,13 +18,23 @@ export default function CategorizeScreen() {
   const { draft, setDraftImage, setDraftGarments } = useFitCheck();
   const resolvedImageUri = draft.imageUri || imageUri;
   const [garments, setGarments] = useState<GarmentDraft[]>(draft.garments.length ? draft.garments : [emptyGarment()]);
+  const [selectedGarmentId, setSelectedGarmentId] = useState<string>(garments[0]?.id || '');
 
   if (!resolvedImageUri) {
     return <ScreenShell eyebrow="New outfit" title="Photo required" description="Add a photo before categorizing your outfit."><Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}><Text className="font-semibold text-primary-foreground">Add a photo</Text></Pressable></ScreenShell>;
   }
 
   const updateGarment = (id: string, patch: Partial<GarmentDraft>) => setGarments((current) => current.map((garment) => (garment.id === id ? { ...garment, ...patch } : garment)));
-  const removeGarment = (id: string) => setGarments((current) => (current.length === 1 ? current : current.filter((garment) => garment.id !== id)));
+  const removeGarment = (id: string) => setGarments((current) => {
+    if (current.length === 1) return current;
+    const next = current.filter((garment) => garment.id !== id);
+    if (selectedGarmentId === id) setSelectedGarmentId(next[0]?.id || '');
+    return next;
+  });
+  const tagSelectedGarment = (x: number, y: number) => {
+    if (!selectedGarmentId) return;
+    updateGarment(selectedGarmentId, { imageTag: { x, y } });
+  };
   const continueToPreview = () => {
     if (!draft.imageUri) setDraftImage(resolvedImageUri);
     setDraftGarments(garments);
@@ -34,14 +44,78 @@ export default function CategorizeScreen() {
   return (
     <ScreenShell eyebrow="Step 3 of 4" title="What are you wearing?" description="Tag each garment. Choose a catalog match when one exists, or keep your own entry when it does not.">
       <View className="gap-5">
+        <View className="gap-3">
+          <Text className="font-semibold text-foreground">Tag items in the photo</Text>
+          <Text className="text-sm leading-5 text-subtle">Select a garment below, then tap that item in the photo. Each numbered marker is linked to that garment's details.</Text>
+          <Pressable
+            accessibilityRole="imagebutton"
+            accessibilityLabel="Outfit photo. Tap to place the selected garment tag."
+            className="relative overflow-hidden rounded-card bg-muted"
+            onPress={(event) => {
+              const { locationX, locationY } = event.nativeEvent;
+              const { width, height } = event.currentTarget.measure ? { width: 0, height: 0 } : { width: 0, height: 0 };
+              void width; void height;
+            }}
+          >
+            <View
+              className="relative"
+              onLayout={(event) => {
+                // Layout dimensions are captured on the view for normalized marker placement.
+                const target = event.currentTarget as typeof event.currentTarget & { __tagLayout?: { width: number; height: number } };
+                target.__tagLayout = event.nativeEvent.layout;
+              }}
+              onTouchEnd={(event) => {
+                const target = event.currentTarget as typeof event.currentTarget & { __tagLayout?: { width: number; height: number } };
+                const layout = target.__tagLayout;
+                if (!layout?.width || !layout?.height) return;
+                tagSelectedGarment(
+                  Math.max(0, Math.min(1, event.nativeEvent.locationX / layout.width)),
+                  Math.max(0, Math.min(1, event.nativeEvent.locationY / layout.height)),
+                );
+              }}
+            >
+              <Image source={{ uri: resolvedImageUri }} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityLabel="Outfit being tagged" />
+              {garments.map((garment, index) => garment.imageTag ? (
+                <View
+                  key={`tag-${garment.id}`}
+                  pointerEvents="none"
+                  className={`absolute h-9 w-9 items-center justify-center rounded-full border-2 border-white ${selectedGarmentId === garment.id ? 'bg-primary' : 'bg-foreground'}`}
+                  style={{
+                    left: `${garment.imageTag.x * 100}%`,
+                    top: `${garment.imageTag.y * 100}%`,
+                    transform: [{ translateX: -18 }, { translateY: -18 }],
+                  }}
+                >
+                  <Text className="font-bold text-primary-foreground">{index + 1}</Text>
+                </View>
+              ) : null)}
+            </View>
+          </Pressable>
+          <View className="flex-row flex-wrap gap-2">
+            {garments.map((garment, index) => (
+              <Pressable
+                key={`selector-${garment.id}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedGarmentId === garment.id }}
+                className={`rounded-full border px-4 py-3 ${selectedGarmentId === garment.id ? 'border-primary bg-primary' : 'border-border bg-surface'}`}
+                onPress={() => setSelectedGarmentId(garment.id)}
+              >
+                <Text className={selectedGarmentId === garment.id ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>
+                  {index + 1}. {garment.productName || garment.category}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
         {garments.map((garment, index) => {
           const productSuggestions = searchCatalog(productsForGarment(garment.brandId, garment.category), garment.productName || '');
           const locationSuggestions = searchCatalog(storeLocationsForRetailer(garment.retailerId), garment.customStoreLocationName || '');
 
           return (
-            <View key={garment.id} className="gap-4 rounded-card border border-border bg-surface p-5">
+            <View key={garment.id} className={`gap-4 rounded-card border bg-surface p-5 ${selectedGarmentId === garment.id ? 'border-primary' : 'border-border'}`}>
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-lg font-semibold text-foreground">Garment {index + 1}</Text>
+                <Pressable accessibilityRole="button" onPress={() => setSelectedGarmentId(garment.id)}><Text className="text-lg font-semibold text-foreground">Garment {index + 1}{garment.imageTag ? ' · Tagged' : ' · Tap photo to tag'}</Text></Pressable>
                 {garments.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove garment ${index + 1}`} onPress={() => removeGarment(garment.id)}><Text className="font-semibold text-danger">Remove</Text></Pressable> : null}
               </View>
 
@@ -67,7 +141,11 @@ export default function CategorizeScreen() {
           );
         })}
 
-        <Pressable accessibilityRole="button" accessibilityLabel="Add another garment" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => setGarments((current) => [...current, emptyGarment()])}><Text className="font-semibold text-foreground">Add another garment</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Add another garment" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => {
+          const garment = emptyGarment();
+          setGarments((current) => [...current, garment]);
+          setSelectedGarmentId(garment.id);
+        }}><Text className="font-semibold text-foreground">Add another garment</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Preview outfit" className="items-center rounded-full bg-primary px-5 py-4" onPress={continueToPreview}><Text className="font-semibold text-primary-foreground">Preview outfit</Text></Pressable>
       </View>
     </ScreenShell>
