@@ -112,7 +112,15 @@ export default function CategorizeScreen() {
 
               <CatalogField label="Brand" value={garment.customBrandName || ''} placeholder="Search brands or enter your own" suggestions={searchCatalog(brands, garment.customBrandName || '')} onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined, productId: undefined })} onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name, productId: undefined, productName: undefined })} />
               <CatalogField label="Store or retailer" value={garment.customRetailerName || ''} placeholder="Search stores or enter your own" suggestions={searchCatalog(retailers, garment.customRetailerName || '')} onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined, storeLocationId: undefined, customStoreLocationName: undefined })} onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name, storeLocationId: undefined, customStoreLocationName: undefined })} />
-              <CatalogField label="Store location" value={garment.customStoreLocationName || ''} placeholder="Online or a specific location" suggestions={locationSuggestions} onChangeText={(value) => updateGarment(garment.id, { storeLocationId: undefined, customStoreLocationName: value || undefined })} onSelect={(item) => updateGarment(garment.id, { storeLocationId: item.id, customStoreLocationName: item.name })} />
+              <CatalogField
+                label="Store location"
+                value={garment.customStoreLocationName || ''}
+                placeholder="Start typing a city, store, or Online"
+                suggestions={locationSuggestions}
+                onChangeText={(value) => updateGarment(garment.id, { storeLocationId: undefined, customStoreLocationName: value || undefined })}
+                onSelect={(item) => updateGarment(garment.id, { storeLocationId: item.id, customStoreLocationName: item.name })}
+                suggestionDetail={(item) => item.type === 'online' ? 'Online store' : [item.city, item.region, item.countryCode].filter(Boolean).join(', ') || 'Store location'}
+              />
               <CatalogField label="Product or item name" value={garment.productName || ''} placeholder="Search matching products or enter your own" suggestions={productSuggestions} onChangeText={(value) => updateGarment(garment.id, { productId: undefined, productName: value || undefined })} onSelect={(item) => updateGarment(garment.id, { productId: item.id, productName: item.name })} />
               <Field label="Color" value={garment.color || ''} placeholder="Optional" onChangeText={(value) => updateGarment(garment.id, { color: value || undefined })} />
               <Field label="Material" value={garment.material || ''} placeholder="e.g. Cotton, leather, wool" onChangeText={(value) => updateGarment(garment.id, { material: value || undefined })} />
@@ -143,15 +151,15 @@ function Field({ label, value, placeholder, onChangeText, keyboardType = 'defaul
   return <View className="gap-2"><Text className="font-semibold text-foreground">{label}</Text><TextInput accessibilityLabel={label} className="rounded-2xl border border-border bg-surface px-4 py-4 text-foreground" placeholder={placeholder} placeholderTextColor="#71717a" value={value} keyboardType={keyboardType} onChangeText={onChangeText} /></View>;
 }
 
-type CatalogItem = { id: string; name: string };
-type CatalogFieldProps = FieldProps & { suggestions: CatalogItem[]; onSelect: (item: CatalogItem) => void };
-function CatalogField({ label, value, placeholder, onChangeText, suggestions, onSelect }: CatalogFieldProps) {
+type CatalogItem = { id: string; name: string; type?: string; city?: string; region?: string; countryCode?: string };
+type CatalogFieldProps = FieldProps & { suggestions: CatalogItem[]; onSelect: (item: CatalogItem) => void; suggestionDetail?: (item: CatalogItem) => string };
+function CatalogField({ label, value, placeholder, onChangeText, suggestions, onSelect, suggestionDetail }: CatalogFieldProps) {
   return (
     <View className="gap-2">
       <Field label={label} value={value} placeholder={placeholder} onChangeText={onChangeText} />
       {value.trim() && suggestions.length ? (
         <View accessibilityRole="menu" className="overflow-hidden rounded-2xl border border-border bg-background">
-          {suggestions.map((item) => <Pressable key={item.id} accessibilityRole="menuitem" className="border-b border-border px-4 py-3 last:border-b-0" onPress={() => onSelect(item)}><Text className="font-semibold text-foreground">{item.name}</Text><Text className="text-xs text-subtle">Catalog match</Text></Pressable>)}
+          {suggestions.map((item) => <Pressable key={item.id} accessibilityRole="menuitem" className="border-b border-border px-4 py-3 last:border-b-0" onPress={() => onSelect(item)}><Text className="font-semibold text-foreground">{item.name}</Text><Text className="text-xs text-subtle">{suggestionDetail?.(item) || 'Catalog match'}</Text></Pressable>)}
         </View>
       ) : value.trim() ? <Text className="text-xs text-subtle">No catalog match yet. Your entry will be kept as a custom value.</Text> : null}
     </View>
