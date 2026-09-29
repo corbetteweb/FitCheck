@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { ScreenShell } from '@/components/ScreenShell';
 import { brands, productsForGarment, retailers, searchCatalog, storeLocationsForRetailer } from '@/features/catalog/catalog';
@@ -33,7 +33,7 @@ export default function CategorizeScreen() {
 
   return (
     <ScreenShell eyebrow="Step 3 of 4" title="What are you wearing?" description="Tag each garment. Choose a catalog match when one exists, or keep your own entry when it does not.">
-      <ScrollView className="flex-1" contentContainerClassName="gap-5 pb-8" keyboardShouldPersistTaps="handled">
+      <View className="gap-5">
         {garments.map((garment, index) => {
           const productSuggestions = searchCatalog(productsForGarment(garment.brandId, garment.category), garment.productName || '');
           const locationSuggestions = searchCatalog(storeLocationsForRetailer(garment.retailerId), garment.customStoreLocationName || '');
@@ -69,7 +69,7 @@ export default function CategorizeScreen() {
 
         <Pressable accessibilityRole="button" accessibilityLabel="Add another garment" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => setGarments((current) => [...current, emptyGarment()])}><Text className="font-semibold text-foreground">Add another garment</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Preview outfit" className="items-center rounded-full bg-primary px-5 py-4" onPress={continueToPreview}><Text className="font-semibold text-primary-foreground">Preview outfit</Text></Pressable>
-      </ScrollView>
+      </View>
     </ScreenShell>
   );
 }
