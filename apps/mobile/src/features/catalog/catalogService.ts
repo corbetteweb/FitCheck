@@ -25,6 +25,8 @@ export type CatalogSearchResult = Brand | Retailer | StoreLocation | Product;
 
 const API_URL = process.env.EXPO_PUBLIC_CATALOG_API_URL?.replace(/\/$/, '');
 
+export const catalogSearchMode = API_URL ? 'remote-with-local-fallback' : 'local';
+
 function localSearch({ kind, query, retailerId, brandId, category, limit = 5 }: CatalogSearchParams): CatalogSearchResult[] {
   if (kind === 'brand') return searchCatalog(brands, query, limit);
   if (kind === 'retailer') return searchCatalog(retailers, query, limit);
