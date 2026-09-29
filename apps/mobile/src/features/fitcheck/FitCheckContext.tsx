@@ -5,6 +5,7 @@ import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
 export type GarmentDraft = {
   id: string;
   category: string;
+  imageTag?: { x: number; y: number };
   brandId?: string;
   customBrandName?: string;
   makerId?: string;
