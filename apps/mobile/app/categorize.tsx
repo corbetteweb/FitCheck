@@ -19,6 +19,7 @@ export default function CategorizeScreen() {
   const resolvedImageUri = draft.imageUri || imageUri;
   const [garments, setGarments] = useState<GarmentDraft[]>(draft.garments.length ? draft.garments : [emptyGarment()]);
   const [selectedGarmentId, setSelectedGarmentId] = useState<string>(garments[0]?.id || '');
+  const [imageLayout, setImageLayout] = useState({ width: 0, height: 0 });
 
   if (!resolvedImageUri) {
     return <ScreenShell eyebrow="New outfit" title="Photo required" description="Add a photo before categorizing your outfit."><Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}><Text className="font-semibold text-primary-foreground">Add a photo</Text></Pressable></ScreenShell>;
@@ -51,45 +52,30 @@ export default function CategorizeScreen() {
             accessibilityRole="imagebutton"
             accessibilityLabel="Outfit photo. Tap to place the selected garment tag."
             className="relative overflow-hidden rounded-card bg-muted"
+            onLayout={(event) => setImageLayout(event.nativeEvent.layout)}
             onPress={(event) => {
-              const { locationX, locationY } = event.nativeEvent;
-              const { width, height } = event.currentTarget.measure ? { width: 0, height: 0 } : { width: 0, height: 0 };
-              void width; void height;
+              if (!imageLayout.width || !imageLayout.height) return;
+              tagSelectedGarment(
+                Math.max(0, Math.min(1, event.nativeEvent.locationX / imageLayout.width)),
+                Math.max(0, Math.min(1, event.nativeEvent.locationY / imageLayout.height)),
+              );
             }}
           >
-            <View
-              className="relative"
-              onLayout={(event) => {
-                // Layout dimensions are captured on the view for normalized marker placement.
-                const target = event.currentTarget as typeof event.currentTarget & { __tagLayout?: { width: number; height: number } };
-                target.__tagLayout = event.nativeEvent.layout;
-              }}
-              onTouchEnd={(event) => {
-                const target = event.currentTarget as typeof event.currentTarget & { __tagLayout?: { width: number; height: number } };
-                const layout = target.__tagLayout;
-                if (!layout?.width || !layout?.height) return;
-                tagSelectedGarment(
-                  Math.max(0, Math.min(1, event.nativeEvent.locationX / layout.width)),
-                  Math.max(0, Math.min(1, event.nativeEvent.locationY / layout.height)),
-                );
-              }}
-            >
-              <Image source={{ uri: resolvedImageUri }} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityLabel="Outfit being tagged" />
-              {garments.map((garment, index) => garment.imageTag ? (
-                <View
-                  key={`tag-${garment.id}`}
-                  pointerEvents="none"
-                  className={`absolute h-9 w-9 items-center justify-center rounded-full border-2 border-white ${selectedGarmentId === garment.id ? 'bg-primary' : 'bg-foreground'}`}
-                  style={{
-                    left: `${garment.imageTag.x * 100}%`,
-                    top: `${garment.imageTag.y * 100}%`,
-                    transform: [{ translateX: -18 }, { translateY: -18 }],
-                  }}
-                >
-                  <Text className="font-bold text-primary-foreground">{index + 1}</Text>
-                </View>
-              ) : null)}
-            </View>
+            <Image source={{ uri: resolvedImageUri }} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityLabel="Outfit being tagged" />
+            {garments.map((garment, index) => garment.imageTag ? (
+              <View
+                key={`tag-${garment.id}`}
+                pointerEvents="none"
+                className={`absolute h-9 w-9 items-center justify-center rounded-full border-2 border-white ${selectedGarmentId === garment.id ? 'bg-primary' : 'bg-foreground'}`}
+                style={{
+                  left: garment.imageTag.x * imageLayout.width,
+                  top: garment.imageTag.y * imageLayout.height,
+                  transform: [{ translateX: -18 }, { translateY: -18 }],
+                }}
+              >
+                <Text className="font-bold text-primary-foreground">{index + 1}</Text>
+              </View>
+            ) : null)}
           </Pressable>
           <View className="flex-row flex-wrap gap-2">
             {garments.map((garment, index) => (
