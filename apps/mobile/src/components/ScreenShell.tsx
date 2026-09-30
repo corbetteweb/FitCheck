@@ -14,12 +14,12 @@ export function ScreenShell({ eyebrow, title, description, children }: ScreenShe
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView
         className="flex-1"
-        contentContainerClassName="mx-auto w-full max-w-3xl gap-6 px-5 py-8 pb-12"
+        contentContainerClassName="mx-auto w-full max-w-3xl gap-7 px-5 py-7 pb-14"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View className="gap-2">
-          {eyebrow ? <Text className="text-sm font-semibold uppercase tracking-widest text-accent">{eyebrow}</Text> : null}
+        <View className="gap-3 border-b border-border pb-5">
+          {eyebrow ? <Text className="text-xs font-bold uppercase tracking-widest text-accent">{eyebrow}</Text> : null}
           <Text accessibilityRole="header" className="text-4xl font-bold tracking-tight text-foreground">{title}</Text>
           <Text className="max-w-2xl text-base leading-6 text-subtle">{description}</Text>
         </View>
