@@ -15,6 +15,10 @@ const TECHNICAL_IDENTITY = {
   androidPackage: 'io.atinuda.fitcheck',
 } as const;
 
+const BRAND_ASSETS = {
+  appIcon: './assets/branding/wearence-app-icon-solid.png',
+} as const;
+
 type ExpoConfigWithNewArchitecture = ExpoConfig & {
   newArchEnabled?: boolean;
 };
@@ -27,19 +31,23 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     version: '0.1.0',
     orientation: 'portrait',
     scheme: TECHNICAL_IDENTITY.scheme,
+    icon: BRAND_ASSETS.appIcon,
     userInterfaceStyle: 'automatic',
     newArchEnabled: true,
     ios: {
       ...config.ios,
       supportsTablet: true,
       bundleIdentifier: TECHNICAL_IDENTITY.bundleIdentifier,
+      icon: BRAND_ASSETS.appIcon,
     },
     android: {
       ...config.android,
       package: TECHNICAL_IDENTITY.androidPackage,
+      icon: BRAND_ASSETS.appIcon,
       adaptiveIcon: {
         ...config.android?.adaptiveIcon,
-        backgroundColor: '#ffffff',
+        foregroundImage: BRAND_ASSETS.appIcon,
+        backgroundColor: '#F7F2E9',
       },
     },
     web: {
