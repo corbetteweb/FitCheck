@@ -7,12 +7,12 @@ import {
   canReleaseCommercialInsight,
   canTransitionModerationCase,
   contentPolicyDecision,
-  moderationPriority,
-} from '../src/safety/policy.ts';
+  priorityFor,
+} from '../src/index.ts';
 
-test('age gate separates child, teen, and adult defaults', () => {
+test('age gate separates under-minimum, teen, and adult', () => {
   assert.deepEqual(ageGateForAge(12), {
-    ageBand: 'child',
+    ageBand: 'under_minimum',
     independentAccountAllowed: false,
     requiresGuardian: true,
     restrictedSocialFeatures: true,
@@ -53,8 +53,10 @@ test('moderation workflow only allows declared state transitions', () => {
   assert.equal(canTransitionModerationCase('received', 'triaged'), true);
   assert.equal(canTransitionModerationCase('received', 'closed'), false);
   assert.equal(canTransitionModerationCase('closed', 'under_review'), true, 'appeal/correction can reopen a case');
-  assert.equal(moderationPriority('child_safety'), 'critical');
-  assert.equal(moderationPriority('sexual_content'), 'high');
+  assert.equal(priorityFor('child_safety'), 'urgent');
+  assert.equal(priorityFor('threats'), 'urgent');
+  assert.equal(priorityFor('sexual_content'), 'high');
+  assert.equal(priorityFor('spam_scam'), 'normal');
 });
 
 test('commercial insight release requires aggregation, de-identification, and deletion handling', () => {
@@ -73,4 +75,16 @@ test('commercial insight release requires aggregation, de-identification, and de
     cohortThresholdSatisfied: true,
     deletionSuppressionApplied: true,
   }), false);
+});
+
+test('one age rule: birthdays count exactly, and each band has its own defaults', async () => {
+  const { ageBand, safetyDefaultsFor, ageGate } = await import('../src/index.ts');
+  const now = new Date('2026-10-03T12:00:00Z');
+  assert.equal(ageBand('2013-10-03', now), 'teen', '13 today');
+  assert.equal(ageBand('2013-10-04', now), 'under_minimum', '13 tomorrow');
+  assert.equal(ageBand('2008-10-03', now), 'adult', '18 today');
+  assert.equal(safetyDefaultsFor('under_minimum').contact, 'none');
+  assert.equal(safetyDefaultsFor('teen').profileVisibility, 'private');
+  assert.equal(safetyDefaultsFor('adult').profileVisibility, 'public');
+  assert.equal(ageGate('under_minimum').independentAccountAllowed, false, 'no self sign-up under the minimum age');
 });
