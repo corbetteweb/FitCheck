@@ -53,6 +53,80 @@ export type Product = {
   status: CatalogEntityStatus;
 };
 
+export type FiberFamily = 'natural' | 'regenerated' | 'synthetic';
+export type FiberSource = 'plant' | 'animal' | 'cellulose' | 'petrochemical' | 'other';
+
+export type CareGuidance = {
+  wash?: string;
+  drying?: string;
+  ironing?: string;
+  storage?: string;
+  stain?: string;
+  repair?: string;
+  longevity?: string;
+  environmental?: string;
+};
+
+export type MaterialSource = {
+  label: string;
+  url: string;
+  authority: 'regulator' | 'standards' | 'university' | 'industry_authority' | 'manufacturer';
+};
+
+export type MaterialFiber = {
+  id: string;
+  name: string;
+  aliases: string[];
+  family: FiberFamily;
+  source: FiberSource;
+  subtypeOf?: string;
+  properties: {
+    absorbency?: string;
+    elasticity?: string;
+    wrinkleResistance?: string;
+    heatSensitivity?: string;
+    abrasionSensitivity?: string;
+    pillingTendency?: string;
+    odorCharacteristics?: string;
+  };
+  guidance: CareGuidance;
+  sources: MaterialSource[];
+};
+
+export type FabricConstruction = {
+  id: string;
+  name: string;
+  aliases: string[];
+  description: string;
+  /** A construction is not a fiber identity: e.g. satin can be silk, polyester, or another fiber. */
+  fiberIndependent: boolean;
+};
+
+export type ManufacturerCareLabel = {
+  wash?: string;
+  temperature?: string;
+  cycle?: string;
+  bleach?: string;
+  tumbleDry?: string;
+  naturalDrying?: string;
+  iron?: string;
+  professionalCleaning?: string;
+  warnings?: string[];
+  evidenceImageRef?: string;
+  sourceAuthority?: string;
+};
+
+export type GarmentMaterialComposition = {
+  materialId: string;
+  percentage?: number;
+};
+
+export type GarmentMaterialsProfile = {
+  composition: GarmentMaterialComposition[];
+  constructionId?: string;
+  manufacturerCare?: ManufacturerCareLabel;
+};
+
 export type CatalogSearchKind = 'brand' | 'retailer' | 'location' | 'product';
 
 export type CatalogSearchParams = {
