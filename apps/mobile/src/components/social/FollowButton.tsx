@@ -1,0 +1,42 @@
+import { Pressable, Text } from 'react-native';
+
+import type { CreatorProfile } from '@/features/social/creators';
+import { useSocial } from '@/features/social/SocialContext';
+
+type FollowButtonProps = { creator: CreatorProfile; compact?: boolean };
+
+const LABELS = {
+  none: { public: 'Follow', private: 'Request to follow' },
+  active: 'Following',
+  pending: 'Requested',
+} as const;
+
+export function FollowButton({ creator, compact = false }: FollowButtonProps) {
+  const { statusFor, follow, unfollow, isHydrated } = useSocial();
+  const status = statusFor(creator.id);
+  const isFollowing = status !== 'none';
+  const label = status === 'none' ? LABELS.none[creator.visibility] : LABELS[status];
+  const hint = status === 'active'
+    ? `Double tap to unfollow ${creator.displayName}`
+    : status === 'pending'
+      ? `Follow request sent. Double tap to withdraw it.`
+      : creator.visibility === 'private'
+        ? `${creator.displayName}'s profile is private. They will need to approve your request.`
+        : undefined;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${creator.displayName}`}
+      accessibilityHint={hint}
+      accessibilityState={{ selected: isFollowing, disabled: !isHydrated }}
+      disabled={!isHydrated}
+      className={`min-h-11 items-center justify-center rounded-full border ${compact ? 'px-4 py-2' : 'px-5 py-3'} ${isFollowing ? 'border-border bg-surface' : 'border-primary bg-primary'}`}
+      onPress={() => (isFollowing ? unfollow(creator.id) : follow(creator))}
+    >
+      <Text className={`font-semibold ${isFollowing ? 'text-foreground' : 'text-primary-foreground'}`}>
+        {isFollowing ? `✓ ${label}` : label}
+      </Text>
+    </Pressable>
+  );
+}
