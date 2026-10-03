@@ -1,24 +1,19 @@
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+
 import { FeatureCard } from '@/components/FeatureCard';
 import { ScreenShell } from '@/components/ScreenShell';
+import { CreatorRow } from '@/components/social/CreatorRow';
 import { brand } from '@/config/brand';
-import { Text, View } from 'react-native';
-
-const demoLooks = [
-  {
-    person: 'Maya · Boston',
-    title: 'Vintage layers for a cool evening',
-    description: 'Thrifted wool blazer · repaired denim · leather loafers',
-    reaction: 'Great reuse · 24',
-  },
-  {
-    person: 'Andre · Providence',
-    title: 'Workwear that gets better with age',
-    description: 'Canvas chore coat · heavyweight tee · selvedge denim',
-    reaction: 'Great fit · 18',
-  },
-];
+import { creators } from '@/features/social/creators';
+import { useSocial } from '@/features/social/SocialContext';
 
 export default function HomeScreen() {
+  const { followingIds, statusFor } = useSocial();
+  const followed = creators.filter((creator) => followingIds.includes(creator.id));
+  const feed = followed.flatMap((creator) => creator.looks.map((look) => ({ creator, look })));
+  const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none');
+
   return (
     <ScreenShell
       eyebrow={brand.home.eyebrow}
@@ -28,14 +23,28 @@ export default function HomeScreen() {
       <View className="gap-5">
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Following</Text>
-          {demoLooks.map((look) => (
+          {feed.length ? feed.map(({ creator, look }) => (
+            <Pressable
+              key={look.id}
+              accessibilityRole="link"
+              accessibilityLabel={`${look.title}, by ${creator.displayName}. View profile.`}
+              onPress={() => router.push({ pathname: '/creator/[id]', params: { id: creator.id } })}
+            >
+              <FeatureCard title={look.title} description={`${creator.displayName} · ${creator.location}\n${look.description}\n${look.reaction}`} />
+            </Pressable>
+          )) : (
             <FeatureCard
-              key={look.person}
-              title={look.title}
-              description={`${look.person}\n${look.description}\n${look.reaction}`}
+              title={followed.length ? 'No new outfits yet' : 'Follow creators to fill your feed'}
+              description={followed.length ? 'Outfits from people you follow will appear here.' : 'Follow people whose style interests you and their outfits will show up here.'}
             />
-          ))}
+          )}
         </View>
+        {suggestions.length ? (
+          <View className="gap-3">
+            <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Creators to follow</Text>
+            {suggestions.map((creator) => <CreatorRow key={creator.id} creator={creator} />)}
+          </View>
+        ) : null}
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Trending now</Text>
           <FeatureCard title="Repair, then rewear" description="See how the community is extending the life of denim, knitwear, shoes, and bags." />

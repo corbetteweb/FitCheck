@@ -12,9 +12,10 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "export:web": "expo export --platform web",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test",
     "doctor": "expo-doctor",
-    "build:android:preview": "npx eas-cli@latest build --platform android --profile preview"
+    "build:android:preview": "npx eas-cli@latest build --platform android --profile preview",
+    "test": "node --test"
   },
   "dependencies": {
     "@fitcheck/catalog": "*",
