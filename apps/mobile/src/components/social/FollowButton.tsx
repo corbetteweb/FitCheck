@@ -12,7 +12,8 @@ const LABELS = {
 } as const;
 
 export function FollowButton({ creator, compact = false }: FollowButtonProps) {
-  const { statusFor, follow, unfollow, isHydrated } = useSocial();
+  const { statusFor, follow, unfollow, isHydrated, isBlocked } = useSocial();
+  if (isBlocked(creator.id)) return null;
   const status = statusFor(creator.id);
   const isFollowing = status !== 'none';
   const label = status === 'none' ? LABELS.none[creator.visibility] : LABELS[status];

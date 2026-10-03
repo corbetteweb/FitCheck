@@ -4,6 +4,8 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import type { Post } from '@/features/feed/posts';
 import type { RankingSignals } from '@/features/feed/ranking';
 import { type StyleTag, styleTagLabel } from '@/features/feed/styleTags';
+import { useReports } from '@/features/safety/ReportsContext';
+import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 
 import * as P from './personalization';
@@ -104,7 +106,17 @@ export function usePreferences() {
 
 /** Everything the feed ranking needs from follows and personalization. */
 export function useRankingSignals(): RankingSignals {
-  const { followingIds } = useSocial();
+  const { followingIds, isBlocked } = useSocial();
   const { styleInterests, tagFeedback, mutedTags, hiddenPostIds } = usePreferences();
-  return useMemo(() => ({ interests: styleInterests, followingIds, tagFeedback, mutedTags, hiddenPostIds }), [followingIds, hiddenPostIds, mutedTags, styleInterests, tagFeedback]);
+  const { reportedPostIds } = useReports();
+  const excludedCreatorIds = creators.filter((creator) => isBlocked(creator.id)).map((creator) => creator.id);
+  const excludedKey = excludedCreatorIds.join();
+  return useMemo(() => ({
+    interests: styleInterests,
+    followingIds,
+    tagFeedback,
+    mutedTags,
+    hiddenPostIds: [...hiddenPostIds, ...reportedPostIds],
+    excludedCreatorIds: excludedKey ? excludedKey.split(',') : [],
+  }), [excludedKey, followingIds, hiddenPostIds, mutedTags, reportedPostIds, styleInterests, tagFeedback]);
 }

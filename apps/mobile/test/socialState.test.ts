@@ -34,3 +34,10 @@ test('ignores unreadable or unknown stored data', () => {
   assert.equal(parseSocialState('{oops'), null);
   assert.equal(parseSocialState(JSON.stringify({ version: 99, follows: [] })), null);
 });
+
+test('v2 installs migrate to v3 with no blocks', () => {
+  const v2 = JSON.stringify({ version: 2, defaultsApplied: true, follows: [] });
+  assert.deepEqual(parseSocialState(v2), { follows: [], defaultsApplied: true, blocks: [] });
+  const v3 = parseSocialState(serializeSocialState({ follows: [], defaultsApplied: true, blocks: [{ blockerUserId: 'me', blockedUserId: 'x', createdAt: '2026-10-03T00:00:00.000Z' }] }));
+  assert.equal(v3?.blocks.length, 1);
+});
