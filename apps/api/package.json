@@ -13,10 +13,13 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@fitcheck/catalog": "*"
+    "@fitcheck/catalog": "*",
+    "@fitcheck/verification": "*",
+    "nodemailer": "^10.0.13"
   },
   "devDependencies": {
     "@types/node": ">=22",
+    "@types/nodemailer": "^8.0.2",
     "typescript": "~6.0.3"
   }
 }

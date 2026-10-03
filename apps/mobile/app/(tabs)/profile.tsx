@@ -3,6 +3,9 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { CreatorRow } from '@/components/social/CreatorRow';
 import { needsSetup, ROLE_INFO, ROLE_STATUS_LABELS } from '@/features/account/account';
 import { VERIFICATION_STATUS_LABELS } from '@/features/account/verification';
+import { fetchApplication } from '@/features/account/verificationService';
+import { CodeEntry } from '@/components/account/CodeEntry';
+import { useState } from 'react';
 import { useAccount } from '@/features/account/AccountContext';
 import { styleTagLabel } from '@/features/feed/styleTags';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
@@ -17,6 +20,23 @@ export default function ProfileScreen() {
   const requested = creators.filter((creator) => statusFor(creator.id) === 'pending');
   const { styleInterests } = usePreferences();
   const account = useAccount();
+  const [checking, setChecking] = useState<string>();
+  const [checkMessage, setCheckMessage] = useState<string>();
+  const checkStatus = async (role: (typeof account.roles)[number]) => {
+    const verification = role.verification;
+    if (!verification?.applicationId || !verification.applicantToken) return;
+    setChecking(role.role);
+    setCheckMessage(undefined);
+    try {
+      const view = await fetchApplication(verification.applicationId, verification.applicantToken);
+      account.syncApplication(role.role, view);
+      setCheckMessage(`${ROLE_INFO[role.role].label}: ${VERIFICATION_STATUS_LABELS[view.status]}.`);
+    } catch {
+      setCheckMessage('Could not check right now. Try again in a moment.');
+    } finally {
+      setChecking(undefined);
+    }
+  };
 
   return (
     <ScreenShell title="Your style" description="A living record of what you wear, keep, care for, repair, and make your own.">
@@ -38,6 +58,14 @@ export default function ProfileScreen() {
                   <Text className="text-sm font-semibold text-foreground">{membership.status === 'verified' ? '✓ ' : ''}{status}</Text>
                 </View>
                 {membership.verification && membership.status !== 'verified' ? <Text className="text-xs leading-5 text-subtle">{membership.verification.reason}</Text> : null}
+                {membership.status === 'pending_verification' && membership.verification?.status === 'awaiting_code' && membership.verification.applicationId && membership.verification.applicantToken ? (
+                  <CodeEntry role={membership.role} applicationId={membership.verification.applicationId} applicantToken={membership.verification.applicantToken} workEmail={membership.verification.workEmail} />
+                ) : null}
+                {membership.status === 'pending_verification' && membership.verification?.status === 'pending_review' && membership.verification.applicationId ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Check for updates on ${label}`} accessibilityState={{ busy: checking === membership.role }} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => void checkStatus(membership)}>
+                    <Text className="text-sm font-semibold text-foreground">{checking === membership.role ? 'Checking…' : 'Check for updates'}</Text>
+                  </Pressable>
+                ) : null}
                 {action ? (
                   <Pressable accessibilityRole="button" accessibilityLabel={`${action} for ${label}`} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => router.push({ pathname: '/role-setup/[role]', params: { role: membership.role } })}>
                     <Text className="text-sm font-semibold text-foreground">{action}</Text>
@@ -46,6 +74,7 @@ export default function ProfileScreen() {
               </View>
             );
           })}
+          {checkMessage ? <Text role="status" accessibilityLiveRegion="polite" className="text-sm text-foreground">{checkMessage}</Text> : null}
           {account.roles.some((membership) => membership.status === 'pending_verification') ? (
             <Text className="text-xs leading-5 text-subtle">Roles waiting for verification have no badge or professional tools yet.</Text>
           ) : null}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  ADULT_DEFAULTS, ageBand, needsSetup, submitRoleSetup, canUseRoleTools, chooseRoles, isSignupPaused, newAccount, parseAccount, parseBirthDate,
+  ADULT_DEFAULTS, ageBand, applyServerApplication, needsSetup, submitRoleSetup, canUseRoleTools, chooseRoles, isSignupPaused, newAccount, parseAccount, parseBirthDate,
   serializeAccount, setBirthDate, TEEN_DEFAULTS,
 } from '../src/features/account/account.ts';
 
@@ -76,4 +76,21 @@ test('role setup opens one verification request per role and supports reapplying
   state = submitRoleSetup(state, { role: 'brand', organizationId: 'brand-koio', website: 'koio.com', jobTitle: 'Founder', workEmail: 'me@koio.com', evidenceLinks: [] }, now).state;
   assert.equal(brand().status, 'pending_verification', 'rejected roles can reapply');
   assert.deepEqual(parseAccount(serializeAccount(state), now), state);
+});
+
+test('server decisions update the role: approved verifies, rejected allows reapplying', () => {
+  let state = chooseRoles(setBirthDate(newAccount(now), '1990-05-05', now), ['maker'], now);
+  state = submitRoleSetup(state, { role: 'maker', makes: ['Shoes'], materials: [], website: 'cobbler.co', portfolioLinks: [] }, now).state;
+  state = applyServerApplication(state, 'maker', { id: 'app_1', status: 'pending_review', method: 'manual', reason: 'Our team will review.' }, 'token-1', now);
+  let maker = state.roles.find((m) => m.role === 'maker')!;
+  assert.equal(maker.verification?.applicationId, 'app_1');
+  assert.equal(maker.verification?.applicantToken, 'token-1');
+  assert.equal(maker.status, 'pending_verification');
+  state = applyServerApplication(state, 'maker', { id: 'app_1', status: 'rejected', method: 'manual', reason: 'Add a link to your own shop.' }, undefined, now);
+  maker = state.roles.find((m) => m.role === 'maker')!;
+  assert.equal(maker.status, 'rejected');
+  assert.equal(maker.verification?.reason, 'Add a link to your own shop.');
+  assert.equal(maker.verification?.applicantToken, 'token-1', 'token kept for later status checks');
+  state = applyServerApplication(state, 'maker', { id: 'app_1', status: 'approved', method: 'manual', reason: 'Approved by our team.' }, undefined, now);
+  assert.equal(state.roles.find((m) => m.role === 'maker')!.status, 'verified');
 });

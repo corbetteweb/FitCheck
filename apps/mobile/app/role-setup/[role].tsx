@@ -2,12 +2,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { CodeEntry } from '@/components/account/CodeEntry';
+import { ErrorNotice } from '@/components/ErrorNotice';
 import { ChipMultiSelect, FieldError, LinksField, RadioChoice, TextField } from '@/components/forms/FormControls';
 import { ScreenShell } from '@/components/ScreenShell';
 import { ROLE_INFO, type Role } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';
 import type { MakerSetup, OrganizationSetup, RoleSetup, StylistSetup } from '@/features/account/roleSetup';
 import { VERIFICATION_STATUS_LABELS } from '@/features/account/verification';
+import { submitApplication, verificationApiEnabled } from '@/features/account/verificationService';
+import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { findBrand, findRetailer } from '@/features/catalog/catalog';
 import { useCatalogSearch } from '@/features/catalog/useCatalogSearch';
 import { STYLE_TAGS, type StyleTag } from '@/features/feed/styleTags';
@@ -82,6 +86,8 @@ export default function RoleSetupScreen() {
   const [setup, setSetup] = useState<RoleSetup | undefined>(() => (role ? initialSetup(role, membership?.setup) : undefined));
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<AppError>();
 
   if (!role || !membership || !setup || !ROLE_INFO[role]?.requiresVerification) {
     return (
@@ -97,21 +103,45 @@ export default function RoleSetupScreen() {
   const update = (patch: Partial<RoleSetup>) => setSetup((current) => ({ ...current, ...patch } as RoleSetup));
   const done = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
+  /** Send the saved application to the verification API, when one is configured. */
+  const send = async (toSend: RoleSetup) => {
+    if (!verificationApiEnabled || !role) return;
+    setSending(true);
+    setSendError(undefined);
+    try {
+      const { application, applicantToken } = await submitApplication(toSend);
+      account.syncApplication(role, application, applicantToken);
+    } catch (caught) {
+      setSendError(toAppError(caught));
+    } finally {
+      setSending(false);
+    }
+  };
+
   if (submitted && membership.verification) {
     const verification = membership.verification;
+    const live = Boolean(verification.applicationId);
     return (
-      <ScreenShell eyebrow={info.label} title="Application saved" description={verification.reason}>
+      <ScreenShell eyebrow={info.label} title={verification.status === 'approved' ? 'Verified' : 'Application saved'} description={verification.reason}>
         <View className="gap-4">
           <View accessible accessibilityLabel={`Status: ${VERIFICATION_STATUS_LABELS[verification.status]}`} className="gap-1 rounded-card border border-border bg-surface p-4">
             <Text className="text-xs font-bold uppercase tracking-widest text-foreground">Status</Text>
             <Text role="status" accessibilityLiveRegion="polite" className="font-semibold text-foreground">{VERIFICATION_STATUS_LABELS[verification.status]}</Text>
           </View>
-          <Text className="text-sm leading-5 text-subtle">
-            {verification.status === 'awaiting_code'
-              ? `We will send a one-time code to ${verification.workEmail}. Email codes are not live yet, so your application is saved and will move ahead as soon as they are.`
-              : 'Our team will review your application and links. You will see the outcome here in Profile.'}
-            {' '}Until then, {info.label.toLowerCase()} tools and badges stay off.
-          </Text>
+          {sending ? <Text role="status" className="text-sm text-subtle">Sending your application…</Text> : null}
+          {sendError ? <ErrorNotice {...describeAppError(sendError, { action: 'send your application', reassurance: 'Your answers are saved on this device.' })} onRetry={() => void send(setup)} isRetrying={sending} /> : null}
+          {live && verification.status === 'awaiting_code' && verification.applicantToken ? (
+            <CodeEntry role={role} applicationId={verification.applicationId!} applicantToken={verification.applicantToken} workEmail={verification.workEmail} />
+          ) : verification.status === 'approved' ? (
+            <Text accessibilityLiveRegion="polite" className="text-base font-semibold leading-6 text-foreground">Confirmed. Your {info.label.toLowerCase()} role is verified, and its tools and badge are now on.</Text>
+          ) : (
+            <Text className="text-sm leading-5 text-subtle">
+              {verification.status === 'awaiting_code'
+                ? `We will send a one-time code to ${verification.workEmail}. Email codes are not live yet, so your application is saved and will move ahead as soon as they are.`
+                : 'Our team will review your application and links. You will see the outcome here in Profile.'}
+              {' '}Until then, {info.label.toLowerCase()} tools and badges stay off.
+            </Text>
+          )}
           <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-4" onPress={done}>
             <Text className="font-semibold text-primary-foreground">Done</Text>
           </Pressable>
@@ -123,7 +153,10 @@ export default function RoleSetupScreen() {
   const submit = () => {
     const result = account.submitRoleSetup(setup);
     setErrors(result ?? {});
-    if (!result) setSubmitted(true);
+    if (!result) {
+      setSubmitted(true);
+      void send(setup);
+    }
   };
   const errorCount = Object.values(errors).filter(Boolean).length;
 
