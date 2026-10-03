@@ -1,17 +1,21 @@
-import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { FeatureCard } from '@/components/FeatureCard';
+import { PostCard } from '@/components/PostCard';
 import { ScreenShell } from '@/components/ScreenShell';
 import { CreatorRow } from '@/components/social/CreatorRow';
 import { brand } from '@/config/brand';
+import { byNewest, editorialPosts, posts } from '@/features/feed/posts';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 
+const EDITORS_PICKS = 3;
+
 export default function HomeScreen() {
-  const { followingIds, statusFor } = useSocial();
-  const followed = creators.filter((creator) => followingIds.includes(creator.id));
-  const feed = followed.flatMap((creator) => creator.looks.map((look) => ({ creator, look })));
+  const { followingIds, statusFor, isHydrated } = useSocial();
+  const feed = posts.filter((post) => followingIds.includes(post.creatorId)).sort(byNewest);
+  // Never leave Home empty: without followed posts, show the editors' latest picks instead.
+  const picks = feed.length ? [] : editorialPosts().sort(byNewest).slice(0, EDITORS_PICKS);
   const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none');
 
   return (
@@ -22,21 +26,14 @@ export default function HomeScreen() {
     >
       <View className="gap-5">
         <View className="gap-3">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Following</Text>
-          {feed.length ? feed.map(({ creator, look }) => (
-            <Pressable
-              key={look.id}
-              accessibilityRole="link"
-              accessibilityLabel={`${look.title}, by ${creator.displayName}. View profile.`}
-              onPress={() => router.push({ pathname: '/creator/[id]', params: { id: creator.id } })}
-            >
-              <FeatureCard title={look.title} description={`${creator.displayName} · ${creator.location}\n${look.description}\n${look.reaction}`} />
-            </Pressable>
-          )) : (
-            <FeatureCard
-              title={followed.length ? 'No new outfits yet' : 'Follow creators to fill your feed'}
-              description={followed.length ? 'Outfits from people you follow will appear here.' : 'Follow people whose style interests you and their outfits will show up here.'}
-            />
+          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">{feed.length || !isHydrated ? 'Following' : "Editors' picks"}</Text>
+          {!isHydrated ? (
+            <FeatureCard title="Loading your feed" description="Restoring who you follow on this device." />
+          ) : feed.length ? feed.map((post) => <PostCard key={post.id} post={post} />) : (
+            <>
+              <Text className="text-sm leading-5 text-subtle">You are not following anyone with posts yet, so here is the latest from the {brand.name} editors. Follow creators below to make this feed your own.</Text>
+              {picks.map((post) => <PostCard key={post.id} post={post} />)}
+            </>
           )}
         </View>
         {suggestions.length ? (

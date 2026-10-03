@@ -1,24 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { CURRENT_USER_ID, type CreatorProfile } from './creators';
-import { follow as addFollow, type FollowGraph, followerCount, followingCount, followingIds, type RelationshipStatus, relationshipStatus, unfollow as removeFollow } from './followGraph';
+import { CURRENT_USER_ID, type CreatorProfile, defaultFollowCreators } from './creators';
+import { follow as addFollow, followerCount, followingCount, followingIds, type RelationshipStatus, relationshipStatus, unfollow as removeFollow } from './followGraph';
+import { applyDefaultFollows, EMPTY_SOCIAL_STATE, parseSocialState, serializeSocialState, type SocialState } from './socialState';
 
 const STORAGE_KEY = '@fitcheck/social-state';
-const STORAGE_VERSION = 1;
-
-type PersistedSocialState = { version: typeof STORAGE_VERSION; follows: FollowGraph };
-
-async function loadFollows(): Promise<FollowGraph | null> {
-  const serialized = await AsyncStorage.getItem(STORAGE_KEY);
-  if (!serialized) return null;
-  try {
-    const parsed = JSON.parse(serialized) as Partial<PersistedSocialState>;
-    return parsed.version === STORAGE_VERSION && Array.isArray(parsed.follows) ? parsed.follows : null;
-  } catch {
-    return null;
-  }
-}
 
 type SocialContextValue = {
   isHydrated: boolean;
@@ -36,16 +23,18 @@ type SocialContextValue = {
 const SocialContext = createContext<SocialContextValue | null>(null);
 
 export function SocialProvider({ children }: { children: ReactNode }) {
-  const [follows, setFollows] = useState<FollowGraph>([]);
+  const [state, setState] = useState<SocialState>(EMPTY_SOCIAL_STATE);
+  const { follows } = state;
   const [isHydrated, setIsHydrated] = useState(false);
   const [storageError, setStorageError] = useState<string>();
 
   useEffect(() => {
     let active = true;
-    loadFollows()
-      .then((persisted) => {
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((serialized) => {
         if (!active) return;
-        if (persisted) setFollows(persisted);
+        // New members start by following the official editorial account so Home is never empty.
+        setState(applyDefaultFollows(parseSocialState(serialized) ?? EMPTY_SOCIAL_STATE, CURRENT_USER_ID, defaultFollowCreators()));
         setIsHydrated(true);
       })
       // Stay unhydrated so a failed read is never followed by a save that erases follows.
@@ -55,14 +44,13 @@ export function SocialProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isHydrated) return;
-    const payload: PersistedSocialState = { version: STORAGE_VERSION, follows };
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+    AsyncStorage.setItem(STORAGE_KEY, serializeSocialState(state))
       .then(() => setStorageError(undefined))
       .catch(() => setStorageError('Your latest follow changes could not be saved on this device.'));
-  }, [follows, isHydrated]);
+  }, [isHydrated, state]);
 
-  const follow = useCallback((creator: CreatorProfile) => setFollows((graph) => addFollow(graph, CURRENT_USER_ID, creator)), []);
-  const unfollow = useCallback((creatorId: string) => setFollows((graph) => removeFollow(graph, CURRENT_USER_ID, creatorId)), []);
+  const follow = useCallback((creator: CreatorProfile) => setState((current) => ({ ...current, follows: addFollow(current.follows, CURRENT_USER_ID, creator) })), []);
+  const unfollow = useCallback((creatorId: string) => setState((current) => ({ ...current, follows: removeFollow(current.follows, CURRENT_USER_ID, creatorId) })), []);
 
   const value = useMemo<SocialContextValue>(() => ({
     isHydrated,
