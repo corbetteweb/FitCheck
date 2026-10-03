@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
+import { ChangeNotice } from '@/components/ChangeNotice';
 import { FeatureCard } from '@/components/FeatureCard';
 import { PostCard } from '@/components/PostCard';
 import { ScreenShell } from '@/components/ScreenShell';
@@ -8,7 +9,7 @@ import { CreatorRow } from '@/components/social/CreatorRow';
 import { brand } from '@/config/brand';
 import { byNewest, editorialPosts, posts } from '@/features/feed/posts';
 import { describeReason, rankPosts } from '@/features/feed/ranking';
-import { usePreferences } from '@/features/preferences/PreferencesContext';
+import { usePreferences, useRankingSignals } from '@/features/preferences/PreferencesContext';
 import { creators, findCreator } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 
@@ -16,12 +17,12 @@ const EDITORS_PICKS = 3;
 
 export default function HomeScreen() {
   const { followingIds, statusFor, isHydrated } = useSocial();
-  const { styleInterests, interestsPromptDone, dismissInterestsPrompt, isHydrated: preferencesHydrated } = usePreferences();
-  const signals = { interests: styleInterests, followingIds };
+  const { interestsPromptDone, dismissInterestsPrompt, isHydrated: preferencesHydrated } = usePreferences();
+  const signals = useRankingSignals();
   const feed = rankPosts(posts.filter((post) => followingIds.includes(post.creatorId)), signals);
   // Never leave Home empty: without followed posts, show the editors' picks instead.
   const picks = feed.length ? [] : rankPosts(editorialPosts().sort(byNewest), signals).slice(0, EDITORS_PICKS);
-  const reasonFor = (item: (typeof feed)[number]) => (styleInterests.length ? describeReason(item.reason, findCreator(item.post.creatorId)?.displayName) : undefined);
+  const reasonFor = (item: (typeof feed)[number]) => describeReason(item.reason, findCreator(item.post.creatorId)?.displayName);
   const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none');
 
   return (
@@ -31,6 +32,7 @@ export default function HomeScreen() {
       description={brand.home.description}
     >
       <View className="gap-5">
+        <ChangeNotice />
         {preferencesHydrated && !interestsPromptDone ? (
           <View className="gap-3 rounded-card border border-border bg-surface p-5">
             <Text accessibilityRole="header" className="text-lg font-semibold text-foreground">Make Home yours</Text>
@@ -49,10 +51,10 @@ export default function HomeScreen() {
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">{feed.length || !isHydrated ? 'Following' : "Editors' picks"}</Text>
           {!isHydrated ? (
             <FeatureCard title="Loading your feed" description="Restoring who you follow on this device." />
-          ) : feed.length ? feed.map((item) => <PostCard key={item.post.id} post={item.post} reason={reasonFor(item)} />) : (
+          ) : feed.length ? feed.map((item) => <PostCard key={item.post.id} post={item.post} reason={reasonFor(item)} showFeedback />) : (
             <>
               <Text className="text-sm leading-5 text-subtle">You are not following anyone with posts yet, so here is the latest from the {brand.name} editors. Follow creators below to make this feed your own.</Text>
-              {picks.map((item) => <PostCard key={item.post.id} post={item.post} reason={reasonFor(item)} />)}
+              {picks.map((item) => <PostCard key={item.post.id} post={item.post} reason={reasonFor(item)} showFeedback />)}
             </>
           )}
         </View>

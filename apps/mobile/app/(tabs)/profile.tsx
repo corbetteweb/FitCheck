@@ -29,6 +29,9 @@ export default function ProfileScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Edit style interests" className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/interests')}>
             <Text className="font-semibold text-foreground">Edit style interests</Text>
           </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Personalization settings" className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/personalization')}>
+            <Text className="font-semibold text-foreground">Personalization settings</Text>
+          </Pressable>
         </View>
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">
