@@ -1,78 +1,97 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 
-import { STYLE_TAGS, type StyleTag } from '@/features/feed/styleTags';
+import type { Post } from '@/features/feed/posts';
+import type { RankingSignals } from '@/features/feed/ranking';
+import { type StyleTag, styleTagLabel } from '@/features/feed/styleTags';
+import { useSocial } from '@/features/social/SocialContext';
+
+import * as P from './personalization';
 
 const STORAGE_KEY = '@fitcheck/preferences';
-const STORAGE_VERSION = 1;
 
-export type Preferences = {
-  /** Declared by the member; never inferred from behaviour. */
-  styleInterests: StyleTag[];
-  /** The Home prompt to pick interests was answered or dismissed. */
-  interestsPromptDone: boolean;
-};
+/** The most recent feedback action, kept so it can be undone. */
+export type LastChange = { message: string; previous: P.Personalization };
 
-const DEFAULT_PREFERENCES: Preferences = { styleInterests: [], interestsPromptDone: false };
-
-function parsePreferences(serialized: string | null): Preferences {
-  if (!serialized) return DEFAULT_PREFERENCES;
-  try {
-    const parsed = JSON.parse(serialized) as { version?: number; styleInterests?: unknown; interestsPromptDone?: unknown };
-    if (parsed.version !== STORAGE_VERSION) return DEFAULT_PREFERENCES;
-    const interests = Array.isArray(parsed.styleInterests)
-      ? parsed.styleInterests.filter((tag): tag is StyleTag => typeof tag === 'string' && tag in STYLE_TAGS)
-      : [];
-    return { styleInterests: interests, interestsPromptDone: parsed.interestsPromptDone === true };
-  } catch {
-    return DEFAULT_PREFERENCES;
-  }
-}
-
-type PreferencesContextValue = Preferences & {
+type PreferencesContextValue = P.Personalization & {
   isHydrated: boolean;
   storageError?: string;
+  lastChange?: LastChange;
   setStyleInterests: (interests: StyleTag[]) => void;
   dismissInterestsPrompt: () => void;
+  showMoreLike: (post: Post) => void;
+  showLessLike: (post: Post) => void;
+  markNotInterested: (post: Post) => void;
+  muteTag: (tag: StyleTag) => void;
+  unmuteTag: (tag: StyleTag) => void;
+  clearTagFeedback: (tag?: StyleTag) => void;
+  restoreHiddenPosts: () => void;
+  resetPersonalization: () => void;
+  undoLastChange: () => void;
+  dismissLastChange: () => void;
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
+function tagList(post: Post) {
+  return post.styleTags.map(styleTagLabel).join(' and ');
+}
+
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES);
+  const [state, setState] = useState<P.Personalization>(P.DEFAULT_PERSONALIZATION);
   const [isHydrated, setIsHydrated] = useState(false);
   const [storageError, setStorageError] = useState<string>();
+  const [lastChange, setLastChange] = useState<LastChange>();
 
   useEffect(() => {
     let active = true;
     AsyncStorage.getItem(STORAGE_KEY)
       .then((serialized) => {
         if (!active) return;
-        setPreferences(parsePreferences(serialized));
+        setState(P.parsePersonalization(serialized));
         setIsHydrated(true);
       })
       // Stay unhydrated so a failed read is never followed by a save that erases preferences.
-      .catch(() => { if (active) setStorageError('Your style interests could not be loaded on this device.'); });
+      .catch(() => { if (active) setStorageError('Your personalization settings could not be loaded on this device.'); });
     return () => { active = false; };
   }, []);
 
   useEffect(() => {
     if (!isHydrated) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, ...preferences }))
+    AsyncStorage.setItem(STORAGE_KEY, P.serializePersonalization(state))
       .then(() => setStorageError(undefined))
-      .catch(() => setStorageError('Your style interests could not be saved on this device.'));
-  }, [isHydrated, preferences]);
+      .catch(() => setStorageError('Your personalization settings could not be saved on this device.'));
+  }, [isHydrated, state]);
 
-  const setStyleInterests = useCallback((interests: StyleTag[]) => setPreferences((current) => ({ ...current, styleInterests: interests, interestsPromptDone: true })), []);
-  const dismissInterestsPrompt = useCallback(() => setPreferences((current) => ({ ...current, interestsPromptDone: true })), []);
-
-  const value = useMemo<PreferencesContextValue>(() => ({
-    ...preferences,
+  const value = useMemo<PreferencesContextValue>(() => {
+    /** Apply a change and remember the previous state so it can be undone. */
+    const change = (update: (current: P.Personalization) => P.Personalization, message: string) => {
+      setLastChange({ message, previous: state });
+      setState(update(state));
+    };
+    return {
+    ...state,
     isHydrated,
     storageError,
-    setStyleInterests,
-    dismissInterestsPrompt,
-  }), [dismissInterestsPrompt, isHydrated, preferences, setStyleInterests, storageError]);
+    lastChange,
+    setStyleInterests: (interests) => setState((current) => ({ ...current, styleInterests: interests, interestsPromptDone: true })),
+    dismissInterestsPrompt: () => setState((current) => ({ ...current, interestsPromptDone: true })),
+    showMoreLike: (post) => change((current) => P.showMoreLike(current, post), `Got it. You'll see more ${tagList(post)}.`),
+    showLessLike: (post) => change((current) => P.showLessLike(current, post), `Got it. You'll see less ${tagList(post)}.`),
+    markNotInterested: (post) => change((current) => P.markNotInterested(current, post), `Hidden "${post.title}" from your feeds.`),
+    muteTag: (tag) => change((current) => P.muteTag(current, tag), `Muted ${styleTagLabel(tag)}. Posts in this style are hidden, except from people you follow.`),
+    unmuteTag: (tag) => change((current) => P.unmuteTag(current, tag), `Unmuted ${styleTagLabel(tag)}.`),
+    clearTagFeedback: (tag) => change((current) => P.clearTagFeedback(current, tag), tag ? `Cleared feedback for ${styleTagLabel(tag)}.` : 'Cleared all more and less feedback.'),
+    restoreHiddenPosts: () => change(P.restoreHiddenPosts, 'Hidden posts will show again.'),
+    resetPersonalization: () => change(P.resetPersonalization, 'Personalization reset. Your feed is ordered by who you follow and what is new.'),
+    undoLastChange: () => {
+      if (!lastChange) return;
+      setState(lastChange.previous);
+      setLastChange(undefined);
+    },
+    dismissLastChange: () => setLastChange(undefined),
+    };
+  }, [isHydrated, lastChange, state, storageError]);
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }
@@ -81,4 +100,11 @@ export function usePreferences() {
   const value = useContext(PreferencesContext);
   if (!value) throw new Error('usePreferences must be used inside PreferencesProvider.');
   return value;
+}
+
+/** Everything the feed ranking needs from follows and personalization. */
+export function useRankingSignals(): RankingSignals {
+  const { followingIds } = useSocial();
+  const { styleInterests, tagFeedback, mutedTags, hiddenPostIds } = usePreferences();
+  return useMemo(() => ({ interests: styleInterests, followingIds, tagFeedback, mutedTags, hiddenPostIds }), [followingIds, hiddenPostIds, mutedTags, styleInterests, tagFeedback]);
 }

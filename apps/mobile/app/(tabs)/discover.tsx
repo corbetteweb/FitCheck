@@ -1,29 +1,26 @@
+import { ChangeNotice } from '@/components/ChangeNotice';
 import { FeatureCard } from '@/components/FeatureCard';
 import { PostCard } from '@/components/PostCard';
 import { ScreenShell } from '@/components/ScreenShell';
 import { brand } from '@/config/brand';
 import { byNewest, editorialPosts, type EditorialKind } from '@/features/feed/posts';
 import { describeReason, rankPosts } from '@/features/feed/ranking';
-import { usePreferences } from '@/features/preferences/PreferencesContext';
-import { useSocial } from '@/features/social/SocialContext';
+import { useRankingSignals } from '@/features/preferences/PreferencesContext';
 import { Text, View } from 'react-native';
 
 const DISCOVER_KINDS: EditorialKind[] = ['collection', 'spotlight', 'garment_story', 'gallery'];
 
 export default function DiscoverScreen() {
-  const { styleInterests } = usePreferences();
-  const { followingIds } = useSocial();
-  const editorial = rankPosts(
-    editorialPosts().filter((post) => (DISCOVER_KINDS as string[]).includes(post.kind)).sort(byNewest),
-    { interests: styleInterests, followingIds },
-  );
+  const signals = useRankingSignals();
+  const editorial = rankPosts(editorialPosts().filter((post) => (DISCOVER_KINDS as string[]).includes(post.kind)).sort(byNewest), signals);
 
   return (
     <ScreenShell title="Discover" description="Explore style through people, garments, materials, craft, care, and the stories behind what we wear.">
       <View className="gap-5">
+        <ChangeNotice />
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">From the {brand.name} editors</Text>
-          {editorial.map((item) => <PostCard key={item.post.id} post={item.post} reason={styleInterests.length ? describeReason(item.reason, 'Wearence Editorial') : undefined} />)}
+          {editorial.map((item) => <PostCard key={item.post.id} post={item.post} reason={describeReason(item.reason, 'Wearence Editorial')} showFeedback />)}
         </View>
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Explore</Text>

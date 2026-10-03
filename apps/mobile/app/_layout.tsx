@@ -22,6 +22,7 @@ export default function RootLayout() {
             <Stack.Screen name="fit/[id]" />
             <Stack.Screen name="creator/[id]" />
             <Stack.Screen name="interests" />
+          <Stack.Screen name="personalization" />
           </Stack>
         </PreferencesProvider>
       </SocialProvider>
