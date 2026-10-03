@@ -1,3 +1,6 @@
+import { type RoleSetup, validateRoleSetup, verificationInputFor } from './roleSetup.ts';
+import { chooseVerification, type VerificationRequest } from './verification.ts';
+
 /**
  * Account basics for onboarding: date of birth and age band, roles and their verification
  * state, and the safety defaults that follow from age. See docs/persona-onboarding.md.
@@ -26,6 +29,10 @@ export type RoleMembership = {
   status: RoleStatus;
   /** Catalog brand or retailer, for brand and retailer roles (set during role setup). */
   organizationId?: string;
+  /** Answers from the role's setup form. */
+  setup?: RoleSetup;
+  /** The current application; resubmitting replaces it, so there is one per role. */
+  verification?: VerificationRequest;
   requestedAt: string;
   decidedAt?: string;
 };
@@ -130,6 +137,33 @@ export function chooseRoles(state: AccountState, roles: Role[], now = new Date()
 /** Professional or business tools are available only to verified (or non-gated) roles. */
 export function canUseRoleTools(membership: RoleMembership) {
   return membership.status === 'verified' || (membership.status === 'active' && !ROLE_INFO[membership.role].requiresVerification);
+}
+
+/** A gated role still waiting for its setup form. */
+export function needsSetup(membership: RoleMembership) {
+  return ROLE_INFO[membership.role].requiresVerification && !membership.setup && membership.status !== 'verified';
+}
+
+/**
+ * Save a role's setup and open (or replace) its verification request. Verified roles keep
+ * their status; a rejected role reapplies and becomes pending again.
+ */
+export function submitRoleSetup(state: AccountState, setup: RoleSetup, now = new Date()): { state: AccountState; errors?: Record<string, string | undefined> } {
+  const errors = validateRoleSetup(setup);
+  if (Object.keys(errors).length) return { state, errors };
+  const membership = state.roles.find((item) => item.role === setup.role);
+  if (!membership) return { state, errors: { role: 'Add this role before setting it up.' } };
+  const verification = membership.status === 'verified' ? membership.verification : chooseVerification(verificationInputFor(setup), now);
+  const updated: RoleMembership = {
+    ...membership,
+    setup,
+    verification,
+    organizationId: setup.role === 'brand' || setup.role === 'retailer' ? setup.organizationId : undefined,
+    status: membership.status === 'verified' ? 'verified' : 'pending_verification',
+  };
+  if (!updated.organizationId) delete updated.organizationId;
+  if (!updated.verification) delete updated.verification;
+  return { state: { ...state, roles: state.roles.map((item) => (item.role === setup.role ? updated : item)) } };
 }
 
 export const ROLE_STATUS_LABELS: Record<RoleStatus, string> = {

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 
 import * as A from './account';
+import type { RoleSetup } from './roleSetup';
 
 const STORAGE_KEY = '@fitcheck/account';
 
@@ -13,6 +14,8 @@ type AccountContextValue = A.AccountState & {
   setBirthDate: (birthDate: string) => A.AgeBand;
   chooseRoles: (roles: A.Role[]) => void;
   completeOnboarding: () => void;
+  /** Returns field errors, or undefined when the setup was saved. */
+  submitRoleSetup: (setup: RoleSetup) => Record<string, string | undefined> | undefined;
 };
 
 const AccountContext = createContext<AccountContextValue | null>(null);
@@ -54,6 +57,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     },
     chooseRoles: (roles) => setState((current) => A.chooseRoles(current, roles)),
     completeOnboarding: () => setState((current) => A.completeOnboarding(current)),
+    submitRoleSetup: (setup) => {
+      const result = A.submitRoleSetup(state, setup);
+      if (result.errors) return result.errors;
+      setState(result.state);
+      return undefined;
+    },
   }), [isHydrated, state, storageError]);
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
