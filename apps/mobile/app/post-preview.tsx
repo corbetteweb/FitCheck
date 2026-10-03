@@ -41,7 +41,7 @@ export default function PostPreviewScreen() {
   return (
     <ScreenShell eyebrow="Step 4 of 4" title="Ready to share?" description="Review your outfit and every tagged garment before publishing.">
       <View className="gap-4">
-        <Image source={{ uri: draft.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityLabel="Outfit post preview" />
+        <Image source={{ uri: draft.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityRole="image" accessibilityLabel="Outfit post preview" />
         {draft.garments.length ? draft.garments.map((garment, index) => (
           <View key={garment.id} className="gap-1 rounded-card border border-border bg-surface p-5">
             <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>
@@ -61,10 +61,10 @@ export default function PostPreviewScreen() {
             isRetrying={isPublishing}
           />
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Publish outfit" accessibilityState={{ disabled: isPublishing }} disabled={isPublishing} className="items-center rounded-full bg-primary px-5 py-4" onPress={() => void publish()}>
-          {isPublishing ? <ActivityIndicator /> : <Text className="font-semibold text-primary-foreground">Publish outfit</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel={isPublishing ? 'Publishing outfit' : 'Publish outfit'} accessibilityState={{ disabled: isPublishing, busy: isPublishing }} disabled={isPublishing} className="items-center rounded-full bg-primary px-5 py-4" onPress={() => void publish()}>
+          {isPublishing ? <ActivityIndicator accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : <Text className="font-semibold text-primary-foreground">Publish outfit</Text>}
         </Pressable>
-        <Pressable accessibilityRole="button" disabled={isPublishing} className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Edit garment details" accessibilityState={{ disabled: isPublishing }} disabled={isPublishing} className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.back()}>
           <Text className="font-semibold text-foreground">Edit garment details</Text>
         </Pressable>
       </View>

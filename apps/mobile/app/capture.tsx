@@ -91,17 +91,19 @@ export default function CaptureScreen() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Take an outfit photo"
+          accessibilityLabel={isPicking ? 'Opening camera or photos' : 'Take an outfit photo'}
+          accessibilityState={{ disabled: isPicking, busy: isPicking }}
           className="items-center rounded-full bg-primary px-5 py-4"
           disabled={isPicking}
           onPress={() => void choosePhoto('camera')}
         >
-          {isPicking ? <ActivityIndicator /> : <Text className="font-semibold text-primary-foreground">Take photo</Text>}
+          {isPicking ? <ActivityIndicator accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : <Text className="font-semibold text-primary-foreground">Take photo</Text>}
         </Pressable>
 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Choose an outfit photo from library"
+          accessibilityState={{ disabled: isPicking }}
           className="items-center rounded-full border border-border bg-surface px-5 py-4"
           disabled={isPicking}
           onPress={() => void choosePhoto('library')}

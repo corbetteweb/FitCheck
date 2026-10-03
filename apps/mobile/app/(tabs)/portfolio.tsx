@@ -36,7 +36,7 @@ export default function PortfolioScreen() {
             const garment = fit.garments[0];
             return (
               <Pressable key={fit.id} accessibilityRole="button" accessibilityLabel={`View ${garment?.productName || garment?.category || 'outfit'} details`} className="overflow-hidden rounded-card border border-border bg-surface" onPress={() => router.push({ pathname: '/fit/[id]', params: { id: fit.id } })}>
-                <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full bg-muted" accessibilityLabel="Published outfit" />
+                <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
                 <View className="gap-1 p-5">
                   <Text className="text-lg font-semibold text-foreground">{garment?.productName || garment?.category || 'Outfit'}</Text>
                   <Text className="text-sm text-subtle">{garment?.customBrandName ? `${garment.customBrandName} · ${garment.category}` : garment?.category || new Date(fit.publishedAt).toLocaleDateString()}</Text>

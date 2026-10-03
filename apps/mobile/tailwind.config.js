@@ -12,6 +12,7 @@ module.exports = {
         foreground: 'rgb(var(--color-foreground) / <alpha-value>)',
         subtle: 'rgb(var(--color-subtle) / <alpha-value>)',
         border: 'rgb(var(--color-border) / <alpha-value>)',
+        'control-border': 'rgb(var(--color-control-border) / <alpha-value>)',
         primary: 'rgb(var(--color-primary) / <alpha-value>)',
         'primary-foreground': 'rgb(var(--color-primary-foreground) / <alpha-value>)',
         accent: 'rgb(var(--color-accent) / <alpha-value>)',

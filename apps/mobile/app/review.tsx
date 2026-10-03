@@ -27,7 +27,7 @@ export default function ReviewScreen() {
           source={{ uri: imageUri }}
           resizeMode="cover"
           className="aspect-[3/4] w-full rounded-card bg-muted"
-          accessibilityLabel="Selected outfit"
+          accessibilityRole="image" accessibilityLabel="Selected outfit"
         />
         <Pressable
           accessibilityRole="button"
