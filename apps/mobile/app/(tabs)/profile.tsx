@@ -1,14 +1,18 @@
 import { FeatureCard } from '@/components/FeatureCard';
 import { ScreenShell } from '@/components/ScreenShell';
 import { CreatorRow } from '@/components/social/CreatorRow';
+import { styleTagLabel } from '@/features/feed/styleTags';
+import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 
 export default function ProfileScreen() {
   const { followingIds, myFollowingCount, statusFor, storageError } = useSocial();
   const followed = creators.filter((creator) => followingIds.includes(creator.id));
   const requested = creators.filter((creator) => statusFor(creator.id) === 'pending');
+  const { styleInterests } = usePreferences();
 
   return (
     <ScreenShell title="Your style" description="A living record of what you wear, keep, care for, repair, and make your own.">
@@ -16,6 +20,15 @@ export default function ProfileScreen() {
         <View className="gap-1">
           <Text className="text-2xl font-bold text-foreground">Demo profile</Text>
           <Text className="text-sm text-subtle">Worcester, Massachusetts · Style enthusiast</Text>
+        </View>
+        <View className="gap-3">
+          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Style interests</Text>
+          <Text className="text-sm leading-5 text-subtle">
+            {styleInterests.length ? styleInterests.map(styleTagLabel).join(' · ') : 'None chosen yet. Your feed is ordered by who you follow and what is new.'}
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit style interests" className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/interests')}>
+            <Text className="font-semibold text-foreground">Edit style interests</Text>
+          </Pressable>
         </View>
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">

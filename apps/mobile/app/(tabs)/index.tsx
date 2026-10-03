@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 
 import { FeatureCard } from '@/components/FeatureCard';
 import { PostCard } from '@/components/PostCard';
@@ -6,16 +7,21 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { CreatorRow } from '@/components/social/CreatorRow';
 import { brand } from '@/config/brand';
 import { byNewest, editorialPosts, posts } from '@/features/feed/posts';
-import { creators } from '@/features/social/creators';
+import { describeReason, rankPosts } from '@/features/feed/ranking';
+import { usePreferences } from '@/features/preferences/PreferencesContext';
+import { creators, findCreator } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 
 const EDITORS_PICKS = 3;
 
 export default function HomeScreen() {
   const { followingIds, statusFor, isHydrated } = useSocial();
-  const feed = posts.filter((post) => followingIds.includes(post.creatorId)).sort(byNewest);
-  // Never leave Home empty: without followed posts, show the editors' latest picks instead.
-  const picks = feed.length ? [] : editorialPosts().sort(byNewest).slice(0, EDITORS_PICKS);
+  const { styleInterests, interestsPromptDone, dismissInterestsPrompt, isHydrated: preferencesHydrated } = usePreferences();
+  const signals = { interests: styleInterests, followingIds };
+  const feed = rankPosts(posts.filter((post) => followingIds.includes(post.creatorId)), signals);
+  // Never leave Home empty: without followed posts, show the editors' picks instead.
+  const picks = feed.length ? [] : rankPosts(editorialPosts().sort(byNewest), signals).slice(0, EDITORS_PICKS);
+  const reasonFor = (item: (typeof feed)[number]) => (styleInterests.length ? describeReason(item.reason, findCreator(item.post.creatorId)?.displayName) : undefined);
   const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none');
 
   return (
@@ -25,14 +31,28 @@ export default function HomeScreen() {
       description={brand.home.description}
     >
       <View className="gap-5">
+        {preferencesHydrated && !interestsPromptDone ? (
+          <View className="gap-3 rounded-card border border-border bg-surface p-5">
+            <Text accessibilityRole="header" className="text-lg font-semibold text-foreground">Make Home yours</Text>
+            <Text className="text-sm leading-5 text-subtle">Tell us which styles you like and we will show those first. You will still see something different now and then.</Text>
+            <View className="flex-row flex-wrap gap-2">
+              <Pressable accessibilityRole="button" accessibilityLabel="Choose style interests" className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3" onPress={() => router.push('/interests')}>
+                <Text className="font-semibold text-primary-foreground">Choose styles</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Not now, dismiss style interests prompt" className="min-h-11 items-center justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={dismissInterestsPrompt}>
+                <Text className="font-semibold text-foreground">Not now</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">{feed.length || !isHydrated ? 'Following' : "Editors' picks"}</Text>
           {!isHydrated ? (
             <FeatureCard title="Loading your feed" description="Restoring who you follow on this device." />
-          ) : feed.length ? feed.map((post) => <PostCard key={post.id} post={post} />) : (
+          ) : feed.length ? feed.map((item) => <PostCard key={item.post.id} post={item.post} reason={reasonFor(item)} />) : (
             <>
               <Text className="text-sm leading-5 text-subtle">You are not following anyone with posts yet, so here is the latest from the {brand.name} editors. Follow creators below to make this feed your own.</Text>
-              {picks.map((post) => <PostCard key={post.id} post={post} />)}
+              {picks.map((item) => <PostCard key={item.post.id} post={item.post} reason={reasonFor(item)} />)}
             </>
           )}
         </View>
