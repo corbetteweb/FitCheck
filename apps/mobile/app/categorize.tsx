@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ScreenShell } from '@/components/ScreenShell';
-import { brands, productsForGarment, retailers, searchCatalog, storeLocationsForRetailer } from '@/features/catalog/catalog';
+import type { CatalogSearchParams } from '@/features/catalog/catalogService';
+import { useCatalogSearch } from '@/features/catalog/useCatalogSearch';
 import { type GarmentDraft, useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 const categories = ['Top', 'Bottom', 'Dress', 'Shoes', 'Outerwear', 'Accessory'];
@@ -95,9 +96,6 @@ export default function CategorizeScreen() {
         </View>
 
         {garments.map((garment, index) => {
-          const productSuggestions = searchCatalog(productsForGarment(garment.brandId, garment.category), garment.productName || '');
-          const locationSuggestions = searchCatalog(storeLocationsForRetailer(garment.retailerId), garment.customStoreLocationName || '');
-
           return (
             <View key={garment.id} className={`gap-4 rounded-card border bg-surface p-5 ${selectedGarmentId === garment.id ? 'border-primary' : 'border-border'}`}>
               <View className="flex-row items-center justify-between gap-3">
@@ -110,18 +108,18 @@ export default function CategorizeScreen() {
                 <View className="flex-row flex-wrap gap-2">{categories.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: garment.category === option }} className={`rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option, productId: undefined, productName: undefined })}><Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{option}</Text></Pressable>)}</View>
               </View>
 
-              <CatalogField label="Brand" value={garment.customBrandName || ''} placeholder="Search brands or enter your own" suggestions={searchCatalog(brands, garment.customBrandName || '')} onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined, productId: undefined })} onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name, productId: undefined, productName: undefined })} />
-              <CatalogField label="Store or retailer" value={garment.customRetailerName || ''} placeholder="Search stores or enter your own" suggestions={searchCatalog(retailers, garment.customRetailerName || '')} onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined, storeLocationId: undefined, customStoreLocationName: undefined })} onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name, storeLocationId: undefined, customStoreLocationName: undefined })} />
+              <CatalogField label="Brand" value={garment.customBrandName || ''} placeholder="Search brands or enter your own" search={{ kind: 'brand', query: garment.customBrandName || '', category: garment.category, retailerId: garment.retailerId }} onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined, productId: undefined })} onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name, productId: undefined, productName: undefined })} />
+              <CatalogField label="Store or retailer" value={garment.customRetailerName || ''} placeholder="Search stores or enter your own" search={{ kind: 'retailer', query: garment.customRetailerName || '', brandId: garment.brandId }} onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined, storeLocationId: undefined, customStoreLocationName: undefined })} onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name, storeLocationId: undefined, customStoreLocationName: undefined })} />
               <CatalogField
                 label="Store location"
                 value={garment.customStoreLocationName || ''}
                 placeholder="Start typing a city, store, or Online"
-                suggestions={locationSuggestions}
+                search={{ kind: 'location', query: garment.customStoreLocationName || '', retailerId: garment.retailerId }}
                 onChangeText={(value) => updateGarment(garment.id, { storeLocationId: undefined, customStoreLocationName: value || undefined })}
                 onSelect={(item) => updateGarment(garment.id, { storeLocationId: item.id, customStoreLocationName: item.name })}
                 suggestionDetail={(item) => item.type === 'online' ? 'Online store' : [item.city, item.region, item.countryCode].filter(Boolean).join(', ') || 'Store location'}
               />
-              <CatalogField label="Product or item name" value={garment.productName || ''} placeholder="Search matching products or enter your own" suggestions={productSuggestions} onChangeText={(value) => updateGarment(garment.id, { productId: undefined, productName: value || undefined })} onSelect={(item) => updateGarment(garment.id, { productId: item.id, productName: item.name })} />
+              <CatalogField label="Product or item name" value={garment.productName || ''} placeholder="Search matching products or enter your own" search={{ kind: 'product', query: garment.productName || '', brandId: garment.brandId, category: garment.category }} onChangeText={(value) => updateGarment(garment.id, { productId: undefined, productName: value || undefined })} onSelect={(item) => updateGarment(garment.id, { productId: item.id, productName: item.name })} />
               <Field label="Color" value={garment.color || ''} placeholder="Optional" onChangeText={(value) => updateGarment(garment.id, { color: value || undefined })} />
               <Field label="Material" value={garment.material || ''} placeholder="e.g. Cotton, leather, wool" onChangeText={(value) => updateGarment(garment.id, { material: value || undefined })} />
               <Field label="Style tags" value={garment.styleTags || ''} placeholder="e.g. Goth, minimalist, vintage" onChangeText={(value) => updateGarment(garment.id, { styleTags: value || undefined })} />
@@ -152,8 +150,9 @@ function Field({ label, value, placeholder, onChangeText, keyboardType = 'defaul
 }
 
 type CatalogItem = { id: string; name: string; type?: string; city?: string; region?: string; countryCode?: string };
-type CatalogFieldProps = FieldProps & { suggestions: CatalogItem[]; onSelect: (item: CatalogItem) => void; suggestionDetail?: (item: CatalogItem) => string };
-function CatalogField({ label, value, placeholder, onChangeText, suggestions, onSelect, suggestionDetail }: CatalogFieldProps) {
+type CatalogFieldProps = FieldProps & { search: CatalogSearchParams; onSelect: (item: CatalogItem) => void; suggestionDetail?: (item: CatalogItem) => string };
+function CatalogField({ label, value, placeholder, onChangeText, search, onSelect, suggestionDetail }: CatalogFieldProps) {
+  const suggestions: CatalogItem[] = useCatalogSearch(search);
   return (
     <View className="gap-2">
       <Field label={label} value={value} placeholder={placeholder} onChangeText={onChangeText} />

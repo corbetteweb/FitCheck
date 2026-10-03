@@ -6,7 +6,9 @@
     "android": "npm --workspace @fitcheck/mobile run android",
     "ios": "npm --workspace @fitcheck/mobile run ios",
     "web": "npm --workspace @fitcheck/mobile run web",
-    "typecheck": "npm --workspace @fitcheck/mobile run typecheck"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "api": "npm --workspace @fitcheck/api run dev",
+    "test": "npm test --workspaces --if-present"
   },
   "workspaces": [
     "apps/*",
