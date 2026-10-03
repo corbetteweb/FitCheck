@@ -2,8 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
+import { GuideCard } from '@/components/knowledge/GuideCard';
 import { ScreenShell } from '@/components/ScreenShell';
 import { describeAppError } from '@/features/errors/appError';
+import { materialsInText } from '@/features/knowledge/graph';
+import { guidesForTaggedGarment } from '@/features/knowledge/garmentGuides';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 export default function FitDetailScreen() {
@@ -47,6 +50,7 @@ export default function FitDetailScreen() {
             {garment.styleTags ? <Text className="text-sm text-subtle">Style: {garment.styleTags}</Text> : null}
             {garment.price ? <Text className="text-sm text-subtle">Price: {garment.price}</Text> : null}
             {garment.sourceType ? <Text className="text-sm capitalize text-subtle">Ownership/source: {garment.sourceType}</Text> : null}
+            <GarmentKnowledge garment={garment} />
           </View>
         ))}
         <Pressable accessibilityRole="button" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.replace('/portfolio')}>
@@ -54,5 +58,31 @@ export default function FitDetailScreen() {
         </Pressable>
       </View>
     </ScreenShell>
+  );
+}
+
+const GUIDES_PER_GARMENT = 3;
+
+/** Links a tagged garment into the knowledge graph: its materials and the most relevant guides. */
+function GarmentKnowledge({ garment }: { garment: Parameters<typeof guidesForTaggedGarment>[0] }) {
+  const matched = materialsInText(garment.material);
+  const garmentGuides = guidesForTaggedGarment(garment).slice(0, GUIDES_PER_GARMENT);
+  if (!garmentGuides.length) return null;
+  const name = (garment.productName || garment.category).toLowerCase();
+
+  return (
+    <View className="mt-2 gap-2 border-t border-border pt-3">
+      <Text accessibilityRole="header" className="font-semibold text-foreground">Care & repair</Text>
+      {matched.length ? (
+        <View className="flex-row flex-wrap gap-2">
+          {matched.map((material) => (
+            <Pressable key={material.id} accessibilityRole="link" accessibilityLabel={`About ${material.name}`} className="min-h-11 justify-center rounded-full border border-control-border bg-background px-4 py-2" onPress={() => router.push({ pathname: '/knowledge/material/[id]', params: { id: material.id } })}>
+              <Text className="text-sm font-semibold text-foreground">{material.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {garmentGuides.map((guide) => <GuideCard key={guide.id} guide={guide} context={`For your ${name}`} />)}
+    </View>
   );
 }
