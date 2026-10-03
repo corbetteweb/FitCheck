@@ -31,5 +31,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Test
+        run: npm test
+
       - name: Export web build
         run: npm run --workspace @fitcheck/mobile export:web

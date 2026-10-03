@@ -1,0 +1,97 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+
+import { type CatalogSearchKind, findCatalogEntity, MAX_SEARCH_LIMIT, searchCatalogEntities } from '@fitcheck/catalog';
+
+const SEARCH_KINDS: CatalogSearchKind[] = ['brand', 'retailer', 'location', 'product'];
+const MAX_QUERY_LENGTH = 100;
+
+export type ApiOptions = {
+  /** Origins allowed to call the API from a browser; '*' allows any. */
+  corsOrigins?: string[];
+};
+
+function isSearchKind(value: string | null): value is CatalogSearchKind {
+  return SEARCH_KINDS.includes(value as CatalogSearchKind);
+}
+
+function optionalParam(params: URLSearchParams, name: string) {
+  const value = params.get(name)?.trim();
+  return value ? value.slice(0, MAX_QUERY_LENGTH) : undefined;
+}
+
+function sendJson(response: ServerResponse, status: number, body: unknown) {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': status === 200 ? 'public, max-age=60' : 'no-store' });
+  response.end(JSON.stringify(body));
+}
+
+function sendError(response: ServerResponse, status: number, code: string, message: string) {
+  sendJson(response, status, { error: { code, message } });
+}
+
+function applyCors(request: IncomingMessage, response: ServerResponse, corsOrigins: string[]) {
+  const origin = request.headers.origin;
+  if (!origin) return;
+  if (corsOrigins.includes('*')) response.setHeader('Access-Control-Allow-Origin', '*');
+  else if (corsOrigins.includes(origin)) {
+    response.setHeader('Access-Control-Allow-Origin', origin);
+    response.setHeader('Vary', 'Origin');
+  }
+}
+
+function handleSearch(params: URLSearchParams, response: ServerResponse) {
+  const kind = params.get('kind');
+  if (!isSearchKind(kind)) return sendError(response, 400, 'invalid_kind', `kind must be one of: ${SEARCH_KINDS.join(', ')}`);
+
+  const rawLimit = params.get('limit');
+  const limit = rawLimit === null ? 5 : Number(rawLimit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SEARCH_LIMIT) {
+    return sendError(response, 400, 'invalid_limit', `limit must be an integer from 1 to ${MAX_SEARCH_LIMIT}`);
+  }
+
+  const results = searchCatalogEntities({
+    kind,
+    query: (params.get('q') || '').slice(0, MAX_QUERY_LENGTH),
+    retailerId: optionalParam(params, 'retailerId'),
+    brandId: optionalParam(params, 'brandId'),
+    category: optionalParam(params, 'category'),
+    limit,
+  });
+  return sendJson(response, 200, { kind, results });
+}
+
+export function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [] }: ApiOptions = {}) {
+  applyCors(request, response, corsOrigins);
+
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '600' });
+    return response.end();
+  }
+  if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Only GET is supported.');
+
+  const url = new URL(request.url || '/', 'http://localhost');
+  if (url.pathname === '/health') return sendJson(response, 200, { status: 'ok' });
+  if (url.pathname === '/catalog/search') return handleSearch(url.searchParams, response);
+
+  // /catalog/:kind/:id resolves a stored catalog id (e.g. from a saved garment) to its record.
+  const lookup = url.pathname.match(/^\/catalog\/([a-z]+)\/([a-z0-9-]+)$/);
+  if (lookup) {
+    const [, kind, id] = lookup;
+    if (!isSearchKind(kind)) return sendError(response, 404, 'not_found', 'Unknown catalog kind.');
+    const entity = findCatalogEntity(kind, id);
+    return entity ? sendJson(response, 200, { kind, result: entity }) : sendError(response, 404, 'not_found', 'Catalog entry not found.');
+  }
+
+  return sendError(response, 404, 'not_found', 'Route not found.');
+}
+
+export function createApiServer(options: ApiOptions = {}): Server {
+  return createServer((request, response) => {
+    try {
+      handleRequest(request, response, options);
+    } catch (error) {
+      console.error(error);
+      if (!response.headersSent) sendError(response, 500, 'internal_error', 'Something went wrong.');
+      else response.end();
+    }
+  });
+}

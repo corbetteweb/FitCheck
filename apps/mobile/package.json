@@ -17,6 +17,7 @@
     "build:android:preview": "npx eas-cli@latest build --platform android --profile preview"
   },
   "dependencies": {
+    "@fitcheck/catalog": "*",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "expo": "~57.0.26",
     "expo-image-picker": "~57.0.20",
