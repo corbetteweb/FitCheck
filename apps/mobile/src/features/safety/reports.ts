@@ -2,25 +2,12 @@
  * Reports, matching the Report record in docs/data-model.md, with severity so child-safety
  * and imminent-harm reports are reviewed first.
  */
+import { PRIORITY_ORDER, priorityFor, type ReportPriority, type ReportReason } from '@fitcheck/safety';
+
+// Reasons and priorities are shared with the API through @fitcheck/safety.
+export { priorityFor, REPORT_REASONS, type ReportPriority, type ReportReason } from '@fitcheck/safety';
+
 export type ReportTargetType = 'user' | 'post' | 'comment' | 'message';
-
-export type ReportReason =
-  | 'child_safety' | 'threats' | 'sexual_content' | 'harassment' | 'hate'
-  | 'impersonation' | 'privacy' | 'spam_scam' | 'other';
-
-export type ReportPriority = 'urgent' | 'high' | 'normal';
-
-export const REPORT_REASONS: { reason: ReportReason; label: string; description: string; priority: ReportPriority }[] = [
-  { reason: 'child_safety', label: 'Child safety', description: 'Content that sexualises, endangers or exploits a minor.', priority: 'urgent' },
-  { reason: 'threats', label: 'Threats or someone in danger', description: 'Threats of violence, self-harm, or someone at immediate risk.', priority: 'urgent' },
-  { reason: 'sexual_content', label: 'Nudity or sexual content', description: 'Sexual or explicit images or text.', priority: 'high' },
-  { reason: 'harassment', label: 'Harassment or bullying', description: 'Targeting, insulting or intimidating someone.', priority: 'high' },
-  { reason: 'hate', label: 'Hate', description: 'Attacks on people for who they are.', priority: 'high' },
-  { reason: 'impersonation', label: 'Impersonation', description: 'Pretending to be someone else or a brand.', priority: 'normal' },
-  { reason: 'privacy', label: 'Privacy violation', description: "Sharing someone's private information or images without consent.", priority: 'high' },
-  { reason: 'spam_scam', label: 'Spam or scam', description: 'Fake offers, misleading links or repetitive content.', priority: 'normal' },
-  { reason: 'other', label: 'Something else', description: 'Anything else that breaks the community guidelines.', priority: 'normal' },
-];
 
 export const MAX_REPORT_DETAILS = 1000;
 
@@ -50,10 +37,6 @@ export type Report = {
   evidence: { title?: string; text?: string };
 };
 
-export function priorityFor(reason: ReportReason): ReportPriority {
-  return REPORT_REASONS.find((item) => item.reason === reason)?.priority ?? 'normal';
-}
-
 export function createReport(input: { reporterUserId: string; target: ReportTarget; reason: ReportReason; details?: string; evidence?: Report['evidence']; now?: Date; id?: string }): Report {
   const details = input.details?.trim().slice(0, MAX_REPORT_DETAILS) || undefined;
   const now = input.now ?? new Date();
@@ -71,8 +54,6 @@ export function createReport(input: { reporterUserId: string; target: ReportTarg
     evidence: input.evidence ?? {},
   };
 }
-
-const PRIORITY_ORDER: Record<ReportPriority, number> = { urgent: 0, high: 1, normal: 2 };
 
 /** Review order for moderators: urgent first, then high, then oldest first within each. */
 export function reviewQueue(reports: Report[]) {

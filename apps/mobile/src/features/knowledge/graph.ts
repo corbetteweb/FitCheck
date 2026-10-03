@@ -6,6 +6,8 @@
  * Guidance is deliberately general. Garment care labels and specialists take precedence, and
  * guides say so where it matters.
  */
+import { materialFibers, type MaterialFiber } from '@fitcheck/catalog';
+
 export type GarmentCategory = 'Top' | 'Bottom' | 'Dress' | 'Shoes' | 'Outerwear' | 'Accessory';
 
 export type MaterialFamily = 'plant' | 'animal' | 'leather' | 'synthetic' | 'regenerated' | 'eyewear';
@@ -22,6 +24,8 @@ export type Material = {
   /** Decorative swatch for visual cards; meaning is always carried by text. */
   swatch: string;
   relatedMaterialIds: string[];
+  /** Sourced fibre records in @fitcheck/catalog (properties and citations); empty when none apply. */
+  fiberIds: string[];
 };
 
 export type GuideTopic =
@@ -65,20 +69,20 @@ export const FAMILY_LABELS: Record<MaterialFamily, string> = {
 };
 
 export const materials: Material[] = [
-  { id: 'cotton', name: 'Cotton', aliases: ['cotton', 'organic cotton', 'pima', 'supima', 'oxford cloth', 'poplin', 'jersey', 'canvas', 'twill', 'chambray', 'corduroy'], family: 'plant', summary: 'A soft, breathable plant fibre that takes dye well and is easy to wash.', ageing: 'Softens with washing; can shrink in heat and fade in sun.', swatch: '#E9E1D3', relatedMaterialIds: ['denim', 'linen'] },
-  { id: 'denim', name: 'Denim', aliases: ['denim', 'selvedge', 'selvage', 'raw denim', 'jean', 'jeans'], family: 'plant', summary: 'A sturdy cotton twill, usually indigo-dyed warp with a white weft.', ageing: 'Fades where it creases and rubs, recording how it is worn.', swatch: '#2F4A6D', relatedMaterialIds: ['cotton'] },
-  { id: 'linen', name: 'Linen', aliases: ['linen', 'flax'], family: 'plant', summary: 'A strong, cool fibre from the flax plant, ideal for heat.', ageing: 'Wrinkles easily and becomes softer and more supple with every wash.', swatch: '#D8CDB4', relatedMaterialIds: ['cotton'] },
-  { id: 'hemp', name: 'Hemp', aliases: ['hemp'], family: 'plant', summary: 'A durable bast fibre similar to linen, grown with little water.', ageing: 'Starts stiff and softens considerably over years of wear.', swatch: '#B9AE8E', relatedMaterialIds: ['linen'] },
-  { id: 'wool', name: 'Wool', aliases: ['wool', 'merino', 'lambswool', 'tweed', 'flannel', 'worsted', 'boiled wool', 'shetland', 'woollen', 'woolen', 'wools'], family: 'animal', summary: 'A warm, elastic fibre that regulates temperature and resists odour.', ageing: 'Lasts decades with airing and brushing; heat and agitation can felt and shrink it.', swatch: '#8C7B6B', relatedMaterialIds: ['cashmere'] },
-  { id: 'cashmere', name: 'Cashmere', aliases: ['cashmere'], family: 'animal', summary: 'A very soft, fine fibre from cashmere goats.', ageing: 'Pills in friction areas; careful de-pilling keeps it looking new for years.', swatch: '#C9B8A6', relatedMaterialIds: ['wool'] },
-  { id: 'silk', name: 'Silk', aliases: ['silk', 'satin', 'charmeuse', 'crepe de chine'], family: 'animal', summary: 'A smooth, lustrous protein fibre, light yet strong.', ageing: 'Weakened by sunlight, sweat and harsh detergents; water can spot some silks.', swatch: '#E8D8C3', relatedMaterialIds: ['viscose'] },
-  { id: 'leather', name: 'Leather', aliases: ['leather', 'full grain', 'full-grain', 'calfskin', 'cowhide', 'shell cordovan', 'cordovan', 'patent leather'], family: 'leather', summary: 'Tanned animal hide; strong, mouldable and repairable.', ageing: 'Develops patina and moulds to the wearer; dries and cracks without conditioning.', swatch: '#7A4A2E', relatedMaterialIds: ['suede'] },
-  { id: 'suede', name: 'Suede', aliases: ['suede', 'nubuck'], family: 'leather', summary: 'Leather with a brushed, napped surface.', ageing: 'Marks and absorbs water easily; regular brushing restores the nap.', swatch: '#A47551', relatedMaterialIds: ['leather'] },
-  { id: 'polyester', name: 'Polyester', aliases: ['polyester', 'poly', 'recycled polyester', 'fleece'], family: 'synthetic', summary: 'A durable, quick-drying synthetic made from petroleum or recycled plastic.', ageing: 'Holds shape and colour; can pill and hold odours, and sheds microfibres in the wash.', swatch: '#9AA5B1', relatedMaterialIds: ['nylon'] },
-  { id: 'nylon', name: 'Nylon', aliases: ['nylon', 'polyamide', 'ripstop'], family: 'synthetic', summary: 'A strong, abrasion-resistant synthetic used in outerwear and hosiery.', ageing: 'Very tough but melts under a hot iron; tears can be patched.', swatch: '#6E7B85', relatedMaterialIds: ['polyester'] },
-  { id: 'viscose', name: 'Viscose / rayon', aliases: ['viscose', 'rayon', 'modal', 'lyocell', 'tencel', 'cupro'], family: 'regenerated', summary: 'Fibres regenerated from wood cellulose, with a soft drape.', ageing: 'Weaker when wet and prone to shrinking; gentle washing keeps its shape.', swatch: '#CFC2D6', relatedMaterialIds: ['silk', 'cotton'] },
-  { id: 'acetate', name: 'Acetate', aliases: ['acetate', 'cellulose acetate', 'zyl'], family: 'eyewear', summary: 'A plant-based plastic used for frames, with deep, layered colour.', ageing: 'Can be warmed and adjusted by an optician; heat in cars can warp it.', swatch: '#5B3A29', relatedMaterialIds: ['frame-metal'] },
-  { id: 'frame-metal', name: 'Titanium & metal frames', aliases: ['titanium', 'beta titanium', 'stainless steel', 'metal frame', 'monel'], family: 'eyewear', summary: 'Light, strong frames; titanium is hypoallergenic and corrosion-resistant.', ageing: 'Hinges and nose pads wear first and are usually replaceable.', swatch: '#A8A9AD', relatedMaterialIds: ['acetate'] },
+  { id: 'cotton', name: 'Cotton', aliases: ['cotton', 'organic cotton', 'pima', 'supima', 'oxford cloth', 'poplin', 'jersey', 'canvas', 'twill', 'chambray', 'corduroy'], family: 'plant', summary: 'A soft, breathable plant fibre that takes dye well and is easy to wash.', ageing: 'Softens with washing; can shrink in heat and fade in sun.', swatch: '#E9E1D3', relatedMaterialIds: ['denim', 'linen'], fiberIds: ['material-cotton'] },
+  { id: 'denim', name: 'Denim', aliases: ['denim', 'selvedge', 'selvage', 'raw denim', 'jean', 'jeans'], family: 'plant', summary: 'A sturdy cotton twill, usually indigo-dyed warp with a white weft.', ageing: 'Fades where it creases and rubs, recording how it is worn.', swatch: '#2F4A6D', relatedMaterialIds: ['cotton'], fiberIds: ['material-cotton'] },
+  { id: 'linen', name: 'Linen', aliases: ['linen', 'flax'], family: 'plant', summary: 'A strong, cool fibre from the flax plant, ideal for heat.', ageing: 'Wrinkles easily and becomes softer and more supple with every wash.', swatch: '#D8CDB4', relatedMaterialIds: ['cotton'], fiberIds: ['material-linen'] },
+  { id: 'hemp', name: 'Hemp', aliases: ['hemp'], family: 'plant', summary: 'A durable bast fibre similar to linen, grown with little water.', ageing: 'Starts stiff and softens considerably over years of wear.', swatch: '#B9AE8E', relatedMaterialIds: ['linen'], fiberIds: [] },
+  { id: 'wool', name: 'Wool', aliases: ['wool', 'merino', 'lambswool', 'tweed', 'flannel', 'worsted', 'boiled wool', 'shetland', 'woollen', 'woolen', 'wools'], family: 'animal', summary: 'A warm, elastic fibre that regulates temperature and resists odour.', ageing: 'Lasts decades with airing and brushing; heat and agitation can felt and shrink it.', swatch: '#8C7B6B', relatedMaterialIds: ['cashmere'], fiberIds: ['material-wool', 'material-merino-wool'] },
+  { id: 'cashmere', name: 'Cashmere', aliases: ['cashmere'], family: 'animal', summary: 'A very soft, fine fibre from cashmere goats.', ageing: 'Pills in friction areas; careful de-pilling keeps it looking new for years.', swatch: '#C9B8A6', relatedMaterialIds: ['wool'], fiberIds: [] },
+  { id: 'silk', name: 'Silk', aliases: ['silk', 'satin', 'charmeuse', 'crepe de chine'], family: 'animal', summary: 'A smooth, lustrous protein fibre, light yet strong.', ageing: 'Weakened by sunlight, sweat and harsh detergents; water can spot some silks.', swatch: '#E8D8C3', relatedMaterialIds: ['viscose'], fiberIds: ['material-silk'] },
+  { id: 'leather', name: 'Leather', aliases: ['leather', 'full grain', 'full-grain', 'calfskin', 'cowhide', 'shell cordovan', 'cordovan', 'patent leather'], family: 'leather', summary: 'Tanned animal hide; strong, mouldable and repairable.', ageing: 'Develops patina and moulds to the wearer; dries and cracks without conditioning.', swatch: '#7A4A2E', relatedMaterialIds: ['suede'], fiberIds: [] },
+  { id: 'suede', name: 'Suede', aliases: ['suede', 'nubuck'], family: 'leather', summary: 'Leather with a brushed, napped surface.', ageing: 'Marks and absorbs water easily; regular brushing restores the nap.', swatch: '#A47551', relatedMaterialIds: ['leather'], fiberIds: [] },
+  { id: 'polyester', name: 'Polyester', aliases: ['polyester', 'poly', 'recycled polyester', 'fleece'], family: 'synthetic', summary: 'A durable, quick-drying synthetic made from petroleum or recycled plastic.', ageing: 'Holds shape and colour; can pill and hold odours, and sheds microfibres in the wash.', swatch: '#9AA5B1', relatedMaterialIds: ['nylon'], fiberIds: ['material-polyester'] },
+  { id: 'nylon', name: 'Nylon', aliases: ['nylon', 'polyamide', 'ripstop'], family: 'synthetic', summary: 'A strong, abrasion-resistant synthetic used in outerwear and hosiery.', ageing: 'Very tough but melts under a hot iron; tears can be patched.', swatch: '#6E7B85', relatedMaterialIds: ['polyester'], fiberIds: ['material-nylon'] },
+  { id: 'viscose', name: 'Viscose / rayon', aliases: ['viscose', 'rayon', 'modal', 'lyocell', 'tencel', 'cupro'], family: 'regenerated', summary: 'Fibres regenerated from wood cellulose, with a soft drape.', ageing: 'Weaker when wet and prone to shrinking; gentle washing keeps its shape.', swatch: '#CFC2D6', relatedMaterialIds: ['silk', 'cotton'], fiberIds: ['material-viscose', 'material-modal', 'material-lyocell'] },
+  { id: 'acetate', name: 'Acetate', aliases: ['acetate', 'cellulose acetate', 'zyl'], family: 'eyewear', summary: 'A plant-based plastic used for frames, with deep, layered colour.', ageing: 'Can be warmed and adjusted by an optician; heat in cars can warp it.', swatch: '#5B3A29', relatedMaterialIds: ['frame-metal'], fiberIds: [] },
+  { id: 'frame-metal', name: 'Titanium & metal frames', aliases: ['titanium', 'beta titanium', 'stainless steel', 'metal frame', 'monel'], family: 'eyewear', summary: 'Light, strong frames; titanium is hypoallergenic and corrosion-resistant.', ageing: 'Hinges and nose pads wear first and are usually replaceable.', swatch: '#A8A9AD', relatedMaterialIds: ['acetate'], fiberIds: [] },
 ];
 
 export const guides: Guide[] = [
@@ -111,6 +115,13 @@ const guideById = new Map(guides.map((guide) => [guide.id, guide]));
 
 export function findMaterial(id?: string) {
   return id ? materialById.get(id) : undefined;
+}
+
+const fiberById = new Map(materialFibers.map((fiber) => [fiber.id, fiber]));
+
+/** The sourced fibre records behind a material, for properties and citations. */
+export function fibersForMaterial(material: Material): MaterialFiber[] {
+  return material.fiberIds.map((id) => fiberById.get(id)).filter((fiber): fiber is MaterialFiber => Boolean(fiber));
 }
 
 export function findGuide(id?: string) {

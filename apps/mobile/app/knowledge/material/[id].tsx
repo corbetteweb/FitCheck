@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { GuideCard } from '@/components/knowledge/GuideCard';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
-import { FAMILY_LABELS, findMaterial, guidesForMaterial } from '@/features/knowledge/graph';
+import { FAMILY_LABELS, fibersForMaterial, findMaterial, guidesForMaterial } from '@/features/knowledge/graph';
 
 export default function MaterialScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -21,6 +21,10 @@ export default function MaterialScreen() {
   }
 
   const related = material.relatedMaterialIds.map(findMaterial).filter((item) => item !== undefined);
+  const fibers = fibersForMaterial(material);
+  const sources = [...new Map(fibers.flatMap((fiber) => fiber.sources).map((source) => [source.url, source])).values()];
+  const facts = fibers.flatMap((fiber) => Object.entries(fiber.properties).filter(([, value]) => value).map(([key, value]) => ({ fiber: fiber.name, key, value: value as string })));
+  const FACT_LABELS: Record<string, string> = { absorbency: 'Absorbency', elasticity: 'Elasticity', wrinkleResistance: 'Wrinkle resistance', heatSensitivity: 'Heat sensitivity', abrasionSensitivity: 'Abrasion', pillingTendency: 'Pilling', odorCharacteristics: 'Odour' };
 
   return (
     <ScreenShell eyebrow={FAMILY_LABELS[material.family]} title={material.name} description={material.summary}>
@@ -30,6 +34,16 @@ export default function MaterialScreen() {
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">How it ages</Text>
           <Text className="text-base leading-6 text-foreground">{material.ageing}</Text>
         </View>
+        {facts.length ? (
+          <View className="gap-2">
+            <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Fibre facts</Text>
+            {facts.map((fact) => (
+              <Text key={`${fact.fiber}-${fact.key}`} className="text-sm leading-5 text-foreground">
+                <Text className="font-semibold">{fibers.length > 1 ? `${fact.fiber} · ` : ''}{FACT_LABELS[fact.key] ?? fact.key}:</Text> {fact.value}
+              </Text>
+            ))}
+          </View>
+        ) : null}
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Care, repair and longevity</Text>
           {guidesForMaterial(material.id).map((guide) => <GuideCard key={guide.id} guide={guide} />)}
@@ -38,6 +52,16 @@ export default function MaterialScreen() {
           <View className="gap-3">
             <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Related materials</Text>
             <View className="flex-row flex-wrap gap-3">{related.map((item) => <MaterialTile key={item.id} material={item} />)}</View>
+          </View>
+        ) : null}
+        {sources.length ? (
+          <View className="gap-2">
+            <Text accessibilityRole="header" className="font-semibold text-foreground">Sources</Text>
+            {sources.map((source) => (
+              <Pressable key={source.url} accessibilityRole="link" accessibilityLabel={`${source.label} (opens in browser)`} className="min-h-11 justify-center" onPress={() => void Linking.openURL(source.url)}>
+                <Text className="text-sm text-foreground underline">{source.label}</Text>
+              </Pressable>
+            ))}
           </View>
         ) : null}
         <Text className="text-xs leading-5 text-subtle">General guidance only. Follow the garment's care label, and ask a specialist about valuable or delicate pieces.</Text>

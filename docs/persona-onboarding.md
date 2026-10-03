@@ -136,7 +136,7 @@ It also pulls in the neutral age screen from **Define age-gating and minor prote
 ```text
 Account
   birthDate            (private; drives ageBand)
-  ageBand              under13 | teen | adult (derived; not stored client-side long-term)
+  ageBand              under_minimum | teen | adult (derived; not stored client-side long-term)
 
 RoleMembership
   userId, role         enthusiast | stylist | maker | brand | retailer

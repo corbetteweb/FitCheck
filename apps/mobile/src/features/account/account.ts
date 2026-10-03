@@ -1,3 +1,5 @@
+import { ADULT_DEFAULTS, ADULT_AGE, type AgeBand, ageBand, ageOn, MINIMUM_AGE, safetyDefaultsFor, type SafetyDefaults, TEEN_DEFAULTS } from '@fitcheck/safety';
+
 import { type RoleSetup, validateRoleSetup, verificationInputFor } from './roleSetup.ts';
 import { chooseVerification, type VerificationRequest } from './verification.ts';
 
@@ -7,10 +9,8 @@ import { chooseVerification, type VerificationRequest } from './verification.ts'
  */
 export type Role = 'enthusiast' | 'stylist' | 'maker' | 'brand' | 'retailer';
 export type RoleStatus = 'active' | 'pending_verification' | 'verified' | 'rejected' | 'revoked';
-export type AgeBand = 'under_minimum' | 'teen' | 'adult';
-
-export const MINIMUM_AGE = 13;
-export const ADULT_AGE = 18;
+// Age rules and safety defaults come from @fitcheck/safety; re-exported for existing callers.
+export { ADULT_AGE, ADULT_DEFAULTS, type AgeBand, ageBand, ageOn, MINIMUM_AGE, type SafetyDefaults, TEEN_DEFAULTS };
 /** After an under-minimum answer, sign-up on this device pauses for this long. */
 export const SIGNUP_PAUSE_MS = 24 * 60 * 60 * 1000;
 
@@ -37,14 +37,6 @@ export type RoleMembership = {
   decidedAt?: string;
 };
 
-export type SafetyDefaults = {
-  profileVisibility: 'public' | 'private';
-  suggestToAdults: boolean;
-  /** Who may contact this member once messaging exists; checked alongside canInteract. */
-  contact: 'everyone' | 'mutual_follows';
-  promotedContent: boolean;
-};
-
 export type AccountState = {
   /** ISO date (YYYY-MM-DD). Private: never displayed, only used to derive the age band. */
   birthDate?: string;
@@ -54,9 +46,6 @@ export type AccountState = {
   /** Set after an under-minimum answer; nothing else about that attempt is kept. */
   signupPausedUntil?: string;
 };
-
-export const ADULT_DEFAULTS: SafetyDefaults = { profileVisibility: 'public', suggestToAdults: true, contact: 'everyone', promotedContent: true };
-export const TEEN_DEFAULTS: SafetyDefaults = { profileVisibility: 'private', suggestToAdults: false, contact: 'mutual_follows', promotedContent: false };
 
 export function newAccount(now = new Date()): AccountState {
   // Until an age is known, the safer defaults apply.
@@ -78,19 +67,6 @@ export function parseBirthDate(day: string, month: string, year: string, now = n
   return { birthDate: date.toISOString().slice(0, 10) };
 }
 
-export function ageOn(birthDate: string, now = new Date()) {
-  const [y, m, d] = birthDate.split('-').map(Number);
-  let age = now.getUTCFullYear() - y;
-  if (now.getUTCMonth() + 1 < m || (now.getUTCMonth() + 1 === m && now.getUTCDate() < d)) age -= 1;
-  return age;
-}
-
-export function ageBand(birthDate: string, now = new Date(), minimumAge = MINIMUM_AGE): AgeBand {
-  const age = ageOn(birthDate, now);
-  if (age < minimumAge) return 'under_minimum';
-  return age < ADULT_AGE ? 'teen' : 'adult';
-}
-
 /** Roles a member of this age band may request. Teens are enthusiasts only at launch. */
 export function allowedRoles(band: AgeBand): Role[] {
   return band === 'adult' ? ROLES : band === 'teen' ? ['enthusiast'] : [];
@@ -110,7 +86,7 @@ export function setBirthDate(state: AccountState, birthDate: string, now = new D
   return {
     ...rest,
     birthDate,
-    safety: band === 'adult' ? ADULT_DEFAULTS : TEEN_DEFAULTS,
+    safety: safetyDefaultsFor(band),
     roles: state.roles.filter((membership) => allowed.includes(membership.role)),
   };
 }

@@ -1,7 +1,8 @@
 # Blocking and reporting
 
 These are the product rules behind the block and report features. The records match `Block` and
-`Report` in `docs/data-model.md`. The logic lives in `apps/mobile/src/features/safety`.
+`Report` in `docs/data-model.md`. The logic lives in `apps/mobile/src/features/safety`. Report reasons and priorities come from
+the shared `@fitcheck/safety` package (`packages/safety`), so the app and API agree.
 
 ## Blocking
 

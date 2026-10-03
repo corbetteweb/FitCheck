@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { findMaterial, guides, guidesForGarment, materials, materialsInText, TOPIC_LABELS, type GuideTopic } from '../src/features/knowledge/graph.ts';
+import { materialFibers } from '@fitcheck/catalog';
+
+import { fibersForMaterial, findMaterial, guides, guidesForGarment, materials, materialsInText, TOPIC_LABELS, type GuideTopic } from '../src/features/knowledge/graph.ts';
 
 test('graph links are valid and every material has guidance', () => {
   const ids = new Set(materials.map((material) => material.id));
@@ -40,4 +42,12 @@ test('a garment leads to material, specialty and category guidance, most specifi
   const sweater = guidesForGarment({ category: 'Top', material: 'cashmere' }).map((guide) => guide.id);
   assert.deepEqual(sweater.slice(0, 2), ['wash-wool-by-hand', 'remove-pills']);
   assert.equal(new Set(sweater).size, sweater.length, 'no duplicates');
+});
+
+test('materials link to the sourced fibre records, and every link resolves', () => {
+  const fiberIds = new Set(materialFibers.map((fiber) => fiber.id));
+  for (const material of materials) for (const id of material.fiberIds) assert.ok(fiberIds.has(id), `${material.id} -> ${id}`);
+  const wool = fibersForMaterial(findMaterial('wool')!);
+  assert.deepEqual(wool.map((fiber) => fiber.id), ['material-wool', 'material-merino-wool']);
+  assert.ok(wool.every((fiber) => fiber.sources.length > 0), 'linked fibres carry citations');
 });

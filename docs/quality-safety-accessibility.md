@@ -45,7 +45,7 @@ Teen protections:
 
 Higher-risk capabilities must not rely solely on a self-declared age where stronger assurance is warranted.
 
-Implementation: `apps/api/src/safety/policy.ts` defines age-band decisions, child-account creation guards, and child defaults.
+Implementation: `packages/safety` (`@fitcheck/safety`, shared by the app and API) defines age-band decisions, child-account creation guards, and child defaults.
 
 ## 3. Parent-created child accounts and parental authority
 
@@ -86,7 +86,7 @@ Prohibited:
 
 Context matters. Ordinary non-sexual fashion presentation, standard swimwear, athletic wear, editorial/artistic fashion, and lingerie are not automatically sexual content. Moderation uses the presentation, pose, framing, caption, audience, and other contextual signals. Borderline content may be held for review.
 
-Implementation: `contentPolicyDecision` in `apps/api/src/safety/policy.ts` separates ordinary fashion contexts from prohibited sexual content and automatically escalates sexualized/exploitative minor content.
+Implementation: `contentPolicyDecision` in `packages/safety` (`@fitcheck/safety`, shared by the app and API) separates ordinary fashion contexts from prohibited sexual content and automatically escalates sexualized/exploitative minor content.
 
 Platform references:
 - Apple App Review Guidelines, User-Generated Content: https://developer.apple.com/app-store/review/guidelines/
@@ -151,7 +151,7 @@ Every action records:
 - enforcement action
 - appeal/correction history
 
-Implementation: `apps/api/src/safety/policy.ts` defines states, valid transitions, enforcement vocabulary, and severity prioritization.
+Implementation: `packages/safety` (`@fitcheck/safety`, shared by the app and API) defines states, valid transitions, enforcement vocabulary, and severity prioritization.
 
 ## 7. Privacy-preserving trend analytics
 
