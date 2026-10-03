@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ScreenShell } from '@/components/ScreenShell';
@@ -15,12 +15,32 @@ function emptyGarment(): GarmentDraft {
 }
 
 export default function CategorizeScreen() {
+  const { isHydrated } = useFitCheck();
+  // The form seeds itself from the saved draft, so wait until that draft has loaded.
+  if (!isHydrated) return <ScreenShell eyebrow="Step 3 of 4" title="Loading your outfit" description="Restoring your saved outfit details." />;
+  return <CategorizeForm />;
+}
+
+function CategorizeForm() {
   const { imageUri } = useLocalSearchParams<{ imageUri?: string }>();
   const { draft, setDraftImage, setDraftGarments } = useFitCheck();
-  const resolvedImageUri = draft.imageUri || imageUri;
-  const [garments, setGarments] = useState<GarmentDraft[]>(draft.garments.length ? draft.garments : [emptyGarment()]);
+  // A photo passed in starts a new outfit; without one we are resuming the saved draft.
+  const isNewPhoto = Boolean(imageUri && imageUri !== draft.imageUri);
+  const resolvedImageUri = imageUri || draft.imageUri;
+  const [garments, setGarments] = useState<GarmentDraft[]>(!isNewPhoto && draft.garments.length ? draft.garments : [emptyGarment()]);
   const [selectedGarmentId, setSelectedGarmentId] = useState<string>(garments[0]?.id || '');
   const [imageLayout, setImageLayout] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    if (isNewPhoto && imageUri) setDraftImage(imageUri);
+    // Only on arrival: later renders see the draft image already updated.
+  }, []);
+
+  // Autosave garment details so closing the app or losing the screen never loses them.
+  useEffect(() => {
+    const timer = setTimeout(() => setDraftGarments(garments), 300);
+    return () => clearTimeout(timer);
+  }, [garments, setDraftGarments]);
 
   if (!resolvedImageUri) {
     return <ScreenShell eyebrow="New outfit" title="Photo required" description="Add a photo before categorizing your outfit."><Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}><Text className="font-semibold text-primary-foreground">Add a photo</Text></Pressable></ScreenShell>;
@@ -38,7 +58,7 @@ export default function CategorizeScreen() {
     updateGarment(selectedGarmentId, { imageTag: { x, y } });
   };
   const continueToPreview = () => {
-    if (!draft.imageUri) setDraftImage(resolvedImageUri);
+    if (draft.imageUri !== resolvedImageUri) setDraftImage(resolvedImageUri);
     setDraftGarments(garments);
     router.push('/post-preview');
   };

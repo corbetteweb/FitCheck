@@ -1,25 +1,36 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 
+import { ErrorNotice } from '@/components/ErrorNotice';
 import { FeatureCard } from '@/components/FeatureCard';
 import { ScreenShell } from '@/components/ScreenShell';
+import { describeAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 export default function PortfolioScreen() {
-  const { isHydrated, published, storageError } = useFitCheck();
+  const { isHydrated, published, storageError, retryStorage } = useFitCheck();
+  const [isRetrying, setIsRetrying] = useState(false);
+  const retry = () => {
+    setIsRetrying(true);
+    void retryStorage().finally(() => setIsRetrying(false));
+  };
 
   return (
     <ScreenShell title="Portfolio" description="Your evolving style history: outfits, garments, rewears, favorites, and eventually personal style insights.">
       <View className="gap-3">
         {storageError ? (
-          <View accessibilityRole="alert" className="rounded-card border border-border bg-surface p-4">
-            <Text className="font-semibold text-foreground">Storage warning</Text>
-            <Text className="mt-1 text-sm text-subtle">{storageError}</Text>
-          </View>
+          <ErrorNotice
+            {...describeAppError(storageError.error, storageError.operation === 'load'
+              ? { action: 'load your saved outfits', reassurance: 'They are still on this device; nothing has been overwritten.' }
+              : { action: 'save your latest changes', reassurance: 'Keep the app open and try again.' })}
+            onRetry={retry}
+            isRetrying={isRetrying}
+          />
         ) : null}
 
         {!isHydrated ? (
-          <FeatureCard title="Loading your outfits" description="Restoring the outfits saved on this device." />
+          storageError ? null : <FeatureCard title="Loading your outfits" description="Restoring the outfits saved on this device." />
         ) : published.length ? (
           published.map((fit) => {
             const garment = fit.garments[0];

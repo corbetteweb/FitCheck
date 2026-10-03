@@ -2,13 +2,17 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 
+import { ErrorNotice } from '@/components/ErrorNotice';
 import { ScreenShell } from '@/components/ScreenShell';
+import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { useNetworkStatus } from '@/features/network/useNetworkStatus';
 
 export default function PostPreviewScreen() {
   const { draft, publishDraft } = useFitCheck();
   const [isPublishing, setIsPublishing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
+  const { isOffline } = useNetworkStatus();
 
   if (!draft.imageUri) {
     return (
@@ -27,8 +31,8 @@ export default function PostPreviewScreen() {
     try {
       const fitCheck = await publishDraft();
       router.replace({ pathname: '/fit/[id]', params: { id: fitCheck.id } });
-    } catch {
-      setError('We could not publish your outfit. Your draft is still here, so you can try again.');
+    } catch (caught) {
+      setError(toAppError(caught, { isOffline }));
     } finally {
       setIsPublishing(false);
     }
@@ -50,7 +54,13 @@ export default function PostPreviewScreen() {
             <Text className="text-sm text-subtle">No garment details added.</Text>
           </View>
         )}
-        {error ? <Text accessibilityRole="alert" className="rounded-card bg-muted p-4 text-sm text-foreground">{error}</Text> : null}
+        {error ? (
+          <ErrorNotice
+            {...describeAppError(error, { action: 'publish your outfit', reassurance: 'Your draft and garment details are still saved, so nothing is lost.' })}
+            onRetry={() => void publish()}
+            isRetrying={isPublishing}
+          />
+        ) : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Publish outfit" accessibilityState={{ disabled: isPublishing }} disabled={isPublishing} className="items-center rounded-full bg-primary px-5 py-4" onPress={() => void publish()}>
           {isPublishing ? <ActivityIndicator /> : <Text className="font-semibold text-primary-foreground">Publish outfit</Text>}
         </Pressable>

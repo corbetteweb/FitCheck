@@ -1,16 +1,24 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, Text, View } from 'react-native';
 
+import { ErrorNotice } from '@/components/ErrorNotice';
 import { ScreenShell } from '@/components/ScreenShell';
+import { describeAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { isHydrated, getPublishedFitCheck } = useFitCheck();
+  const { isHydrated, getPublishedFitCheck, storageError, retryStorage } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
 
   if (!isHydrated) {
-    return <ScreenShell eyebrow="Portfolio" title="Loading outfit" description="Restoring this outfit from your saved portfolio." />;
+    return (
+      <ScreenShell eyebrow="Portfolio" title="Loading outfit" description="Restoring this outfit from your saved portfolio.">
+        {storageError?.operation === 'load' ? (
+          <ErrorNotice {...describeAppError(storageError.error, { action: 'load your saved outfits', reassurance: 'They are still on this device.' })} onRetry={() => void retryStorage()} />
+        ) : null}
+      </ScreenShell>
+    );
   }
 
   if (!fit) {

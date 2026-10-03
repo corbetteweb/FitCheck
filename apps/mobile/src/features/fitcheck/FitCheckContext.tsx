@@ -1,4 +1,6 @@
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useReducer, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
+
+import { AppError, toAppError } from '@/features/errors/appError';
 
 import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
 
@@ -38,8 +40,8 @@ const initialState: State = { draft: { garments: [] }, published: [] };
 function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'hydrate': return action.state;
-    case 'setImage': return { ...state, draft: { ...state.draft, imageUri: action.imageUri } };
-    case 'setGarments': return { ...state, draft: { ...state.draft, garments: action.garments } };
+    case 'setImage': return action.imageUri === state.draft.imageUri ? state : { ...state, draft: { ...state.draft, imageUri: action.imageUri } };
+    case 'setGarments': return action.garments === state.draft.garments ? state : { ...state, draft: { ...state.draft, garments: action.garments } };
     case 'resetDraft': return { ...state, draft: { garments: [] } };
     case 'publish': return { ...state, published: [action.fitCheck, ...state.published] };
     default: return state;
@@ -48,7 +50,9 @@ function reducer(state: State, action: Action): State {
 
 type FitCheckContextValue = State & {
   isHydrated: boolean;
-  storageError?: string;
+  /** Set when loading or saving on this device failed; `retryStorage` repeats that operation. */
+  storageError?: StorageError;
+  retryStorage: () => Promise<void>;
   setDraftImage: (imageUri: string) => void;
   setDraftGarments: (garments: GarmentDraft[]) => void;
   publishDraft: () => Promise<PublishedFitCheck>;
@@ -56,49 +60,78 @@ type FitCheckContextValue = State & {
   getPublishedFitCheck: (id: string) => PublishedFitCheck | undefined;
 };
 
+export type StorageError = { operation: 'load' | 'save'; error: AppError };
+
 const FitCheckContext = createContext<FitCheckContextValue | null>(null);
 
 export function FitCheckProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [isHydrated, setIsHydrated] = useState(false);
-  const [storageError, setStorageError] = useState<string>();
+  const [storageError, setStorageError] = useState<StorageError>();
 
-  useEffect(() => {
-    let active = true;
-    loadFitCheckState()
-      .then((persisted) => {
-        if (active && persisted) dispatch({ type: 'hydrate', state: { draft: persisted.draft, published: persisted.published } });
-      })
-      .catch(() => {
-        if (active) setStorageError('Saved outfit data could not be loaded.');
-      })
-      .finally(() => {
-        if (active) setIsHydrated(true);
-      });
-    return () => { active = false; };
+  const load = useCallback(async () => {
+    try {
+      const persisted = await loadFitCheckState();
+      if (persisted) dispatch({ type: 'hydrate', state: { draft: persisted.draft, published: persisted.published } });
+      setStorageError(undefined);
+      setIsHydrated(true);
+    } catch (error) {
+      // Stay unhydrated: autosaving now would overwrite the saved outfits we failed to read.
+      setStorageError({ operation: 'load', error: toAppError(error, { fallback: 'storage' }) });
+    }
+  }, []);
+
+  const save = useCallback(async (next: State) => {
+    try {
+      await saveFitCheckState(next);
+      setStorageError(undefined);
+    } catch (error) {
+      setStorageError({ operation: 'save', error: toAppError(error, { fallback: 'storage' }) });
+    }
   }, []);
 
   useEffect(() => {
-    if (!isHydrated) return;
-    saveFitCheckState(state).then(() => setStorageError(undefined)).catch(() => setStorageError('Outfit changes could not be saved on this device.'));
-  }, [isHydrated, state]);
+    void load();
+  }, [load]);
+
+  // Stable identities so screens can autosave from effects without re-running them every render.
+  const setDraftImage = useCallback((imageUri: string) => dispatch({ type: 'setImage', imageUri }), []);
+  const setDraftGarments = useCallback((garments: GarmentDraft[]) => dispatch({ type: 'setGarments', garments }), []);
+  const resetDraft = useCallback(() => dispatch({ type: 'resetDraft' }), []);
+
+  useEffect(() => {
+    if (isHydrated) void save(state);
+  }, [isHydrated, save, state]);
 
   const value = useMemo<FitCheckContextValue>(() => ({
     ...state,
     isHydrated,
     storageError,
-    setDraftImage: (imageUri) => dispatch({ type: 'setImage', imageUri }),
-    setDraftGarments: (garments) => dispatch({ type: 'setGarments', garments }),
-    resetDraft: () => dispatch({ type: 'resetDraft' }),
+    retryStorage: () => (storageError?.operation === 'load' ? load() : save(state)),
+    setDraftImage,
+    setDraftGarments,
+    resetDraft,
     getPublishedFitCheck: (id) => state.published.find((fit) => fit.id === id),
     publishDraft: async () => {
-      if (!state.draft.imageUri) throw new Error('An outfit photo is required.');
+      if (!state.draft.imageUri) {
+        throw new AppError('validation', 'Add an outfit photo before publishing.', { fields: { imageUri: 'An outfit photo is required.' } });
+      }
+      if (!isHydrated) {
+        // Saving now would replace outfits that are still on the device but not yet loaded.
+        throw new AppError('storage', 'Saved outfits have not finished loading.');
+      }
       const fitCheck: PublishedFitCheck = { id: `fit-${Date.now()}`, imageUri: state.draft.imageUri, garments: state.draft.garments, publishedAt: new Date().toISOString() };
+      // Persist before committing so a failed save leaves the draft untouched for a retry.
+      try {
+        await saveFitCheckState({ draft: { garments: [] }, published: [fitCheck, ...state.published] });
+      } catch (error) {
+        throw toAppError(error, { fallback: 'storage' });
+      }
       dispatch({ type: 'publish', fitCheck });
       dispatch({ type: 'resetDraft' });
       return fitCheck;
     },
-  }), [isHydrated, state, storageError]);
+  }), [isHydrated, load, resetDraft, save, setDraftGarments, setDraftImage, state, storageError]);
 
   return <FitCheckContext.Provider value={value}>{children}</FitCheckContext.Provider>;
 }
