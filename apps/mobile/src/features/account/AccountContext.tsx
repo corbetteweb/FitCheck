@@ -1,0 +1,66 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+
+import * as A from './account';
+
+const STORAGE_KEY = '@fitcheck/account';
+
+type AccountContextValue = A.AccountState & {
+  isHydrated: boolean;
+  storageError?: string;
+  ageBand?: A.AgeBand;
+  isSignupPaused: boolean;
+  setBirthDate: (birthDate: string) => A.AgeBand;
+  chooseRoles: (roles: A.Role[]) => void;
+  completeOnboarding: () => void;
+};
+
+const AccountContext = createContext<AccountContextValue | null>(null);
+
+export function AccountProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<A.AccountState>(() => A.newAccount());
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [storageError, setStorageError] = useState<string>();
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((serialized) => {
+        if (!active) return;
+        setState(A.parseAccount(serialized));
+        setIsHydrated(true);
+      })
+      // Stay unhydrated so a failed read is never followed by a save that erases the account.
+      .catch(() => { if (active) setStorageError('Your account details could not be loaded on this device.'); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    AsyncStorage.setItem(STORAGE_KEY, A.serializeAccount(state))
+      .then(() => setStorageError(undefined))
+      .catch(() => setStorageError('Your account details could not be saved on this device.'));
+  }, [isHydrated, state]);
+
+  const value = useMemo<AccountContextValue>(() => ({
+    ...state,
+    isHydrated,
+    storageError,
+    ageBand: state.birthDate ? A.ageBand(state.birthDate) : undefined,
+    isSignupPaused: A.isSignupPaused(state),
+    setBirthDate: (birthDate) => {
+      setState((current) => A.setBirthDate(current, birthDate));
+      return A.ageBand(birthDate);
+    },
+    chooseRoles: (roles) => setState((current) => A.chooseRoles(current, roles)),
+    completeOnboarding: () => setState((current) => A.completeOnboarding(current)),
+  }), [isHydrated, state, storageError]);
+
+  return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
+}
+
+export function useAccount() {
+  const value = useContext(AccountContext);
+  if (!value) throw new Error('useAccount must be used inside AccountProvider.');
+  return value;
+}

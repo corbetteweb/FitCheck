@@ -1,5 +1,7 @@
-import { Tabs, router } from 'expo-router';
+import { Redirect, Tabs, router } from 'expo-router';
 import { Text, View } from 'react-native';
+
+import { useAccount } from '@/features/account/AccountContext';
 
 type TabIconProps = {
   symbol: string;
@@ -18,6 +20,10 @@ function TabIcon({ symbol, focused }: TabIconProps) {
 }
 
 export default function TabLayout() {
+  const { isHydrated, onboardingCompletedAt } = useAccount();
+  // Members finish onboarding (or reach its neutral stop) before using the app.
+  if (isHydrated && !onboardingCompletedAt) return <Redirect href="/onboarding" />;
+
   return (
     <Tabs
       screenOptions={{
