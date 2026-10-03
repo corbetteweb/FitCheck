@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { OfflineBanner } from './OfflineBanner';
+
 type ScreenShellProps = {
   eyebrow?: string;
   title: string;
@@ -23,6 +25,7 @@ export function ScreenShell({ eyebrow, title, description, children }: ScreenShe
           <Text accessibilityRole="header" className="text-4xl font-bold tracking-tight text-foreground">{title}</Text>
           <Text className="max-w-2xl text-base leading-6 text-subtle">{description}</Text>
         </View>
+        <OfflineBanner />
         {children}
       </ScrollView>
     </SafeAreaView>

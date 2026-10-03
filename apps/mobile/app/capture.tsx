@@ -3,16 +3,21 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { ErrorNotice } from '@/components/ErrorNotice';
 import { ScreenShell } from '@/components/ScreenShell';
 import { brand } from '@/config/brand';
+import { AppError, describeAppError, toAppError } from '@/features/errors/appError';
+import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 export default function CaptureScreen() {
   const [isPicking, setIsPicking] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<{ error: AppError; source: 'camera' | 'library' } | null>(null);
+  const { draft, isHydrated } = useFitCheck();
+  const hasDraft = isHydrated && Boolean(draft.imageUri);
 
   async function choosePhoto(source: 'camera' | 'library') {
     setIsPicking(true);
-    setMessage(null);
+    setError(null);
 
     try {
       const permission =
@@ -21,11 +26,12 @@ export default function CaptureScreen() {
           : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        setMessage(
-          source === 'camera'
-            ? `Camera access is needed to take an outfit photo in ${brand.name}. You can also choose a photo from your library.`
-            : `Photo access is needed to choose an outfit photo in ${brand.name}.`,
-        );
+        setError({
+          source,
+          error: new AppError('permission', source === 'camera'
+            ? `Camera access is needed to take an outfit photo in ${brand.name}. You can allow it in Settings or choose a photo from your library.`
+            : `Photo access is needed to choose an outfit photo in ${brand.name}. You can allow it in Settings or take a new photo.`),
+        });
         return;
       }
 
@@ -37,8 +43,8 @@ export default function CaptureScreen() {
       if (!result.canceled && result.assets[0]) {
         router.push({ pathname: '/review', params: { imageUri: result.assets[0].uri } });
       }
-    } catch {
-      setMessage('We could not open your camera or photos. Please try again.');
+    } catch (caught) {
+      setError({ source, error: toAppError(caught) });
     } finally {
       setIsPicking(false);
     }
@@ -58,10 +64,29 @@ export default function CaptureScreen() {
           </Text>
         </View>
 
-        {message ? (
-          <Text accessibilityRole="alert" className="rounded-card bg-muted p-4 text-sm text-foreground">
-            {message}
-          </Text>
+        {hasDraft ? (
+          <View className="gap-3 rounded-card border border-border bg-surface p-4">
+            <View className="gap-1">
+              <Text className="font-semibold text-foreground">You have an unfinished outfit</Text>
+              <Text className="text-sm leading-5 text-subtle">Your photo and garment details were saved on this device. Pick up where you left off, or start a new one below.</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Resume unfinished outfit"
+              className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3"
+              onPress={() => router.push('/categorize')}
+            >
+              <Text className="font-semibold text-primary-foreground">Resume outfit</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {error ? (
+          <ErrorNotice
+            {...describeAppError(error.error, { action: error.source === 'camera' ? 'open your camera' : 'open your photos' })}
+            onRetry={() => void choosePhoto(error.source)}
+            isRetrying={isPicking}
+          />
         ) : null}
 
         <Pressable
