@@ -6,12 +6,14 @@ import { StatusBar } from 'expo-status-bar';
 import { AccountProvider } from '@/features/account/AccountContext';
 import { FitCheckProvider } from '@/features/fitcheck/FitCheckContext';
 import { PreferencesProvider } from '@/features/preferences/PreferencesContext';
+import { EnforcementProvider } from '@/features/safety/EnforcementContext';
 import { ReportsProvider } from '@/features/safety/ReportsContext';
 import { SocialProvider } from '@/features/social/SocialContext';
 
 export default function RootLayout() {
   return (
     <AccountProvider>
+      <EnforcementProvider>
       <FitCheckProvider>
         <SocialProvider>
           <ReportsProvider>
@@ -36,6 +38,7 @@ export default function RootLayout() {
           </ReportsProvider>
         </SocialProvider>
       </FitCheckProvider>
+      </EnforcementProvider>
     </AccountProvider>
   );
 }

@@ -11,6 +11,7 @@ import { allowedRoles, needsSetup, parseBirthDate, type Role, ROLE_INFO, ROLE_ST
 import { useAccount } from '@/features/account/AccountContext';
 import type { StyleTag } from '@/features/feed/styleTags';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
+import { useEnforcement } from '@/features/safety/EnforcementContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 
@@ -55,6 +56,7 @@ export default function OnboardingScreen() {
   const account = useAccount();
   const { styleInterests, setStyleInterests, dismissInterestsPrompt, isHydrated: preferencesHydrated } = usePreferences();
   const { statusFor, isBlocked } = useSocial();
+  const { isUnavailable } = useEnforcement();
 
   // Answers live here, so moving Back and forward never loses them.
   const [step, setStep] = useState<Step>('welcome');
@@ -184,7 +186,7 @@ export default function OnboardingScreen() {
     );
   }
 
-  const suggestions = creators.filter((creator) => !isBlocked(creator.id));
+  const suggestions = creators.filter((creator) => !isBlocked(creator.id) && !isUnavailable(creator.id));
   return (
     <ScreenShell eyebrow={eyebrow} title="People to follow" description={`You already follow ${brand.name} Editorial for trends, care know-how and maker stories. Follow anyone else whose style you like.`}>
       <View className="gap-5">

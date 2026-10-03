@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import type { Post } from '@/features/feed/posts';
 import type { RankingSignals } from '@/features/feed/ranking';
 import { type StyleTag, styleTagLabel } from '@/features/feed/styleTags';
+import { useEnforcement } from '@/features/safety/EnforcementContext';
 import { useReports } from '@/features/safety/ReportsContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
@@ -109,14 +110,16 @@ export function useRankingSignals(): RankingSignals {
   const { followingIds, isBlocked } = useSocial();
   const { styleInterests, tagFeedback, mutedTags, hiddenPostIds } = usePreferences();
   const { reportedPostIds } = useReports();
-  const excludedCreatorIds = creators.filter((creator) => isBlocked(creator.id)).map((creator) => creator.id);
+  const { isUnavailable, removedPostIds } = useEnforcement();
+  // Blocked accounts and accounts suspended or banned by moderation never appear in feeds.
+  const excludedCreatorIds = creators.filter((creator) => isBlocked(creator.id) || isUnavailable(creator.id)).map((creator) => creator.id);
   const excludedKey = excludedCreatorIds.join();
   return useMemo(() => ({
     interests: styleInterests,
     followingIds,
     tagFeedback,
     mutedTags,
-    hiddenPostIds: [...hiddenPostIds, ...reportedPostIds],
+    hiddenPostIds: [...hiddenPostIds, ...reportedPostIds, ...removedPostIds],
     excludedCreatorIds: excludedKey ? excludedKey.split(',') : [],
-  }), [excludedKey, followingIds, hiddenPostIds, mutedTags, reportedPostIds, styleInterests, tagFeedback]);
+  }), [excludedKey, followingIds, hiddenPostIds, mutedTags, removedPostIds, reportedPostIds, styleInterests, tagFeedback]);
 }

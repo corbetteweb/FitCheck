@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { type Post, POST_KIND_LABELS } from '@/features/feed/posts';
 import { styleTagLabel } from '@/features/feed/styleTags';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
+import { useEnforcement } from '@/features/safety/EnforcementContext';
 import { findCreator } from '@/features/social/creators';
 
 type PostCardProps = {
@@ -30,12 +31,13 @@ export function PostCard({ post, showAuthor = true, reason, showFeedback = false
   const author = creator ? `${creator.displayName}${creator.isOfficial ? ' · Official' : ''}` : undefined;
   const [optionsOpen, setOptionsOpen] = useState(false);
   const { showMoreLike, showLessLike, markNotInterested, muteTag, mutedTags } = usePreferences();
+  const { isRemoved } = useEnforcement();
   const act = (action: () => void) => {
     action();
     setOptionsOpen(false);
   };
 
-  if (post.moderationStatus === 'removed') {
+  if (post.moderationStatus === 'removed' || isRemoved('post', post.id)) {
     return (
       <View accessible accessibilityLabel="Removed post. This post was removed for breaking the community guidelines." className="gap-1 rounded-card border border-border bg-muted p-5">
         <Text className="text-xs font-bold uppercase tracking-widest text-foreground">Removed</Text>

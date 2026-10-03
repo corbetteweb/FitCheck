@@ -1,6 +1,7 @@
 import { Pressable, Text } from 'react-native';
 
 import type { CreatorProfile } from '@/features/social/creators';
+import { useEnforcement } from '@/features/safety/EnforcementContext';
 import { useSocial } from '@/features/social/SocialContext';
 
 type FollowButtonProps = { creator: CreatorProfile; compact?: boolean };
@@ -13,7 +14,8 @@ const LABELS = {
 
 export function FollowButton({ creator, compact = false }: FollowButtonProps) {
   const { statusFor, follow, unfollow, isHydrated, isBlocked } = useSocial();
-  if (isBlocked(creator.id)) return null;
+  const { isUnavailable } = useEnforcement();
+  if (isBlocked(creator.id) || isUnavailable(creator.id)) return null;
   const status = statusFor(creator.id);
   const isFollowing = status !== 'none';
   const label = status === 'none' ? LABELS.none[creator.visibility] : LABELS[status];
