@@ -7,15 +7,15 @@ import { RolePicker } from '@/components/onboarding/RolePicker';
 import { ScreenShell } from '@/components/ScreenShell';
 import { CreatorRow } from '@/components/social/CreatorRow';
 import { brand } from '@/config/brand';
-import { allowedRoles, parseBirthDate, type Role } from '@/features/account/account';
+import { allowedRoles, needsSetup, parseBirthDate, type Role, ROLE_INFO, ROLE_STATUS_LABELS } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';
 import type { StyleTag } from '@/features/feed/styleTags';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 
-type Step = 'welcome' | 'birth' | 'roles' | 'interests' | 'follow';
-const STEPS: Step[] = ['welcome', 'birth', 'roles', 'interests', 'follow'];
+type Step = 'welcome' | 'birth' | 'roles' | 'setup' | 'interests' | 'follow';
+const STEPS: Step[] = ['welcome', 'birth', 'roles', 'setup', 'interests', 'follow'];
 
 function PrimaryButton({ label, onPress, accessibilityLabel }: { label: string; onPress: () => void; accessibilityLabel?: string }) {
   return (
@@ -80,8 +80,10 @@ export default function OnboardingScreen() {
   }
 
   const band = account.ageBand;
-  // Teens skip the role step: professional and business roles are for adults at launch.
-  const visibleSteps = band === 'teen' ? STEPS.filter((item) => item !== 'roles') : STEPS;
+  const gatedRoles = account.roles.filter((membership) => ROLE_INFO[membership.role].requiresVerification);
+  // Teens skip the role steps (professional and business roles are for adults at launch);
+  // the setup step only appears when a role needs it.
+  const visibleSteps = STEPS.filter((item) => !(band === 'teen' && (item === 'roles' || item === 'setup')) && !(item === 'setup' && !gatedRoles.length && step !== 'setup'));
   const index = visibleSteps.indexOf(step);
   const eyebrow = `Step ${index + 1} of ${visibleSteps.length}`;
   const next = () => setStep(visibleSteps[Math.min(index + 1, visibleSteps.length - 1)]);
@@ -133,7 +135,36 @@ export default function OnboardingScreen() {
       <ScreenShell eyebrow={eyebrow} title="How do you take part?" description="Choose any that apply. Everyone is a style enthusiast. Professional and business roles show as pending until they are verified; you can finish their setup from Profile.">
         <View className="gap-5">
           <RolePicker selected={roles} allowed={allowedRoles(band ?? 'teen')} onChange={setRoles} />
-          <PrimaryButton label="Continue" onPress={() => { account.chooseRoles(roles); next(); }} />
+          <PrimaryButton label="Continue" onPress={() => { account.chooseRoles(roles); setStep(roles.some((role) => ROLE_INFO[role].requiresVerification) ? 'setup' : 'interests'); }} />
+          <SecondaryButton label="Back" onPress={back} />
+        </View>
+      </ScreenShell>
+    );
+  }
+
+  if (step === 'setup') {
+    return (
+      <ScreenShell eyebrow={eyebrow} title="Set up your roles" description="A few details let us verify each role. You can do this now or later from Profile; tools and badges switch on once a role is verified.">
+        <View className="gap-5">
+          <View className="gap-3">
+            {gatedRoles.map((membership) => (
+              <View key={membership.role} className="flex-row flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-4">
+                <View className="flex-1 gap-1">
+                  <Text className="font-semibold text-foreground">{ROLE_INFO[membership.role].label}</Text>
+                  <Text className="text-sm text-subtle">{needsSetup(membership) ? 'Not set up yet' : `✓ Submitted · ${ROLE_STATUS_LABELS[membership.status]}`}</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${needsSetup(membership) ? 'Set up' : 'Edit'} ${ROLE_INFO[membership.role].label}`}
+                  className="min-h-11 justify-center rounded-full border border-control-border bg-background px-4 py-2"
+                  onPress={() => router.push({ pathname: '/role-setup/[role]', params: { role: membership.role } })}
+                >
+                  <Text className="text-sm font-semibold text-foreground">{needsSetup(membership) ? 'Set up' : 'Edit'}</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+          <PrimaryButton label="Continue" onPress={next} />
           <SecondaryButton label="Back" onPress={back} />
         </View>
       </ScreenShell>

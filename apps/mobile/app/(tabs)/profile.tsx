@@ -1,7 +1,8 @@
 import { FeatureCard } from '@/components/FeatureCard';
 import { ScreenShell } from '@/components/ScreenShell';
 import { CreatorRow } from '@/components/social/CreatorRow';
-import { ROLE_INFO, ROLE_STATUS_LABELS } from '@/features/account/account';
+import { needsSetup, ROLE_INFO, ROLE_STATUS_LABELS } from '@/features/account/account';
+import { VERIFICATION_STATUS_LABELS } from '@/features/account/verification';
 import { useAccount } from '@/features/account/AccountContext';
 import { styleTagLabel } from '@/features/feed/styleTags';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
@@ -26,14 +27,27 @@ export default function ProfileScreen() {
         </View>
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Roles</Text>
-          {account.roles.map((membership) => (
-            <View key={membership.role} accessible accessibilityLabel={`${ROLE_INFO[membership.role].label}: ${ROLE_STATUS_LABELS[membership.status]}`} className="flex-row flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface p-4">
-              <Text className="font-semibold text-foreground">{ROLE_INFO[membership.role].label}</Text>
-              <Text className={`text-sm font-semibold ${membership.status === 'pending_verification' ? 'text-foreground' : 'text-subtle'}`}>{membership.status === 'verified' ? '✓ ' : ''}{ROLE_STATUS_LABELS[membership.status]}</Text>
-            </View>
-          ))}
+          {account.roles.map((membership) => {
+            const label = ROLE_INFO[membership.role].label;
+            const status = membership.status === 'pending_verification' && membership.verification ? VERIFICATION_STATUS_LABELS[membership.verification.status] : ROLE_STATUS_LABELS[membership.status];
+            const action = needsSetup(membership) ? 'Finish setup' : ROLE_INFO[membership.role].requiresVerification && membership.status !== 'verified' ? 'Edit setup' : undefined;
+            return (
+              <View key={membership.role} className="gap-2 rounded-card border border-border bg-surface p-4">
+                <View accessible accessibilityLabel={`${label}: ${status}`} className="flex-row flex-wrap items-center justify-between gap-2">
+                  <Text className="font-semibold text-foreground">{label}</Text>
+                  <Text className="text-sm font-semibold text-foreground">{membership.status === 'verified' ? '✓ ' : ''}{status}</Text>
+                </View>
+                {membership.verification && membership.status !== 'verified' ? <Text className="text-xs leading-5 text-subtle">{membership.verification.reason}</Text> : null}
+                {action ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${action} for ${label}`} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => router.push({ pathname: '/role-setup/[role]', params: { role: membership.role } })}>
+                    <Text className="text-sm font-semibold text-foreground">{action}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            );
+          })}
           {account.roles.some((membership) => membership.status === 'pending_verification') ? (
-            <Text className="text-xs leading-5 text-subtle">Pending roles have no badge or professional tools yet. Setup and verification for them are coming next.</Text>
+            <Text className="text-xs leading-5 text-subtle">Roles waiting for verification have no badge or professional tools yet.</Text>
           ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Add or change roles" className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/roles')}>
             <Text className="font-semibold text-foreground">Add or change roles</Text>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  ADULT_DEFAULTS, ageBand, canUseRoleTools, chooseRoles, isSignupPaused, newAccount, parseAccount, parseBirthDate,
+  ADULT_DEFAULTS, ageBand, needsSetup, submitRoleSetup, canUseRoleTools, chooseRoles, isSignupPaused, newAccount, parseAccount, parseBirthDate,
   serializeAccount, setBirthDate, TEEN_DEFAULTS,
 } from '../src/features/account/account.ts';
 
@@ -57,4 +57,23 @@ test('round-trips and falls back safely', () => {
   assert.deepEqual(parseAccount(serializeAccount(state), now), state);
   assert.deepEqual(parseAccount('{bad', now), newAccount(now));
   assert.deepEqual(newAccount(now).safety, TEEN_DEFAULTS, 'unknown age gets the safer defaults');
+});
+
+test('role setup opens one verification request per role and supports reapplying', () => {
+  let state = chooseRoles(setBirthDate(newAccount(now), '1990-05-05', now), ['brand'], now);
+  const brand = () => state.roles.find((m) => m.role === 'brand')!;
+  assert.ok(needsSetup(brand()));
+  const invalid = submitRoleSetup(state, { role: 'brand', website: '', jobTitle: '', workEmail: '', evidenceLinks: [] }, now);
+  assert.ok(invalid.errors?.website && invalid.state === state, 'invalid setup changes nothing');
+  state = submitRoleSetup(state, { role: 'brand', organizationId: 'brand-koio', website: 'koio.com', jobTitle: 'Founder', workEmail: 'me@koio.com', evidenceLinks: [] }, now).state;
+  assert.ok(!needsSetup(brand()));
+  assert.equal(brand().organizationId, 'brand-koio');
+  assert.equal(brand().verification?.status, 'awaiting_code');
+  // Resubmitting replaces the request rather than adding one.
+  state = submitRoleSetup(state, { role: 'brand', organizationId: 'brand-koio', website: 'koio.com', jobTitle: 'Founder', workEmail: 'me@gmail.com', evidenceLinks: [] }, now).state;
+  assert.equal(brand().verification?.status, 'pending_review');
+  state = { ...state, roles: state.roles.map((m) => (m.role === 'brand' ? { ...m, status: 'rejected' as const } : m)) };
+  state = submitRoleSetup(state, { role: 'brand', organizationId: 'brand-koio', website: 'koio.com', jobTitle: 'Founder', workEmail: 'me@koio.com', evidenceLinks: [] }, now).state;
+  assert.equal(brand().status, 'pending_verification', 'rejected roles can reapply');
+  assert.deepEqual(parseAccount(serializeAccount(state), now), state);
 });
