@@ -121,9 +121,9 @@ Case states:
 Escalation may occur from received, triaged, or under-review states. Closed cases can be reopened for appeal/correction.
 
 Priority:
-- critical: child safety, credible imminent threats
-- high: sexual content, privacy abuse, hate
-- standard: harassment, impersonation, spam/scams, other
+- urgent: child safety, threats or someone in danger
+- high: sexual content, harassment, hate, privacy violations
+- normal: impersonation, spam/scams, other
 
 Reviewer evidence:
 - reported object
@@ -151,7 +151,7 @@ Every action records:
 - enforcement action
 - appeal/correction history
 
-Implementation: `packages/safety` (`@fitcheck/safety`, shared by the app and API) defines states, valid transitions, enforcement vocabulary, and severity prioritization.
+Implementation: `packages/safety` (`@fitcheck/safety`, shared by the app and API) defines states, valid transitions, enforcement vocabulary, and severity prioritization. The API's `/reports` and `/moderation/cases` routes (`apps/api/src/moderation`) run the queue, actions, appeals and retention; see `apps/api/README.md`.
 
 ## 7. Privacy-preserving trend analytics
 

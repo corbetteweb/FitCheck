@@ -1,5 +1,7 @@
 import { chooseVerification, emailDomain, isValidEmail, isValidWebsite, type VerificationMethod } from '@fitcheck/verification';
 
+import { ApiError } from '../http.ts';
+
 import type { EmailSender } from './email.ts';
 import { generateCode, generateSalt, generateToken, hashSecret, matchesHash } from './secrets.ts';
 
@@ -42,18 +44,8 @@ export type VerificationPolicy = {
 
 export const DEFAULT_POLICY: VerificationPolicy = { codeTtlMinutes: 15, maxCodeAttempts: 5, resendCooldownSeconds: 60, maxSendsPerHour: 5, reviewTargetHours: 48 };
 
-export class VerificationError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly retryAfterSeconds?: number;
-
-  constructor(status: number, code: string, message: string, retryAfterSeconds?: number) {
-    super(message);
-    this.status = status;
-    this.code = code;
-    this.retryAfterSeconds = retryAfterSeconds;
-  }
-}
+/** Verification failures; an ApiError so the server answers them like any other. */
+export class VerificationError extends ApiError {}
 
 export type NewApplication = {
   role: string;

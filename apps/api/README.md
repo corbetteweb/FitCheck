@@ -1,7 +1,8 @@
 # @fitcheck/api
 
-Node/TypeScript API for FitCheck. It currently serves the fashion catalog that powers
-brand, retailer, store-location and product autocomplete in the creation flow.
+Node/TypeScript API for FitCheck. It serves the fashion catalog that powers brand, retailer,
+store-location and product autocomplete in the creation flow, role verification, and reports
+and moderation.
 
 It has no runtime dependencies and runs TypeScript directly with Node's built-in type
 stripping (Node 22.18+). The framework decision in `docs/architecture.md` is still open;
@@ -24,6 +25,7 @@ catalog on-device.
 | `HOST` | `0.0.0.0` | Listen address |
 | `CORS_ORIGINS` | none | Comma-separated browser origins allowed to call the API, or `*` |
 | `REVIEWER_TOKENS` | none | `name:token` pairs (comma-separated, tokens at least 16 characters) for the review team |
+| `MODERATOR_TOKENS` | none | `name:token` pairs for the moderation team, in the same format. Without them, reports are still accepted but nobody can review them. |
 | `REVIEW_TARGET_HOURS` | `48` | How long a manual review should take before it is flagged overdue |
 | `SMTP_USER` / `SMTP_PASS` | none | Hostinger Email mailbox (full address) and its password. Required in production. |
 | `SMTP_HOST` | `smtp.hostinger.com` | SMTP server |
@@ -104,6 +106,45 @@ Reviewer calls send `Authorization: Bearer <reviewer token>`.
 
 Applications are kept in memory for now and are lost on restart. Postgres arrives with the
 backend scaffold.
+
+## Reports and moderation
+
+The rules are in `docs/safety.md`. Reasons, priorities, case states and enforcement actions
+come from `packages/safety`, shared with the app.
+
+### From the app
+
+| Route | Purpose |
+| --- | --- |
+| `POST /reports` | File a report. Body: `clientId` (the app's report id), `reporterUserId`, `targetType` (`user`, `post`, `comment` or `message`), `targetId`, `targetOwnerUserId`, `reason`, `details`, `evidence` (`title`, `text`), `createdAt`. Returns `202` with only a receipt (`id`, `status`, `receivedAt`). Sending the same `clientId` again returns the same receipt. At most 20 reports per hour from one address. |
+| `GET /moderation/enforcement` | Actions in force for the app to apply: `content` (removed items) and `accounts` (suspensions with `until`, and bans). No reasons, reporters or moderator names. |
+
+The app saves every report on the device first, then sends it. Reports that can't be sent
+(offline, rate-limited) stay queued and are sent on the next launch or report.
+
+### Moderation team
+
+Moderator calls send `Authorization: Bearer <moderator token>`.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /moderation/cases?state=` | Open cases (or one state): urgent first, then oldest first, with `dueAt` and `overdue`. |
+| `GET /moderation/cases/:id` | The case, every report about the item with its evidence, the actions and the audit trail. |
+| `POST /moderation/cases/:id/transition` | `{ "to", "note" }`. Moves the case along its lifecycle (`received → triaged → under_review → actioned → closed`, with `escalated` for serious cases). Closing without an action, and reopening, need a note of at least 10 characters. |
+| `POST /moderation/cases/:id/action` | `{ "action", "reason", "days"? }`. Allowed only while under review or escalated. Actions: `content_removal` (not for accounts), `warning`, `feature_restriction`, `temporary_suspension` (1–90 `days`), `permanent_ban`, `child_safety_escalation` (escalated cases only). |
+| `POST /moderation/cases/:id/reverse` | `{ "reason" }`. Reverses the actions in force after an appeal or correction. The case must be reopened first. |
+
+**How cases work:**
+
+- **One case per item:** every report about the same item joins its open case. A more
+  serious report raises the case's priority and brings its due time forward.
+- **Review targets (proposed):** urgent within 1 hour, high within 24 hours, normal within
+  72 hours.
+- **Child safety:** these reports skip triage and open as `escalated`.
+- **Retention (proposed):** closed cases and their evidence are deleted after 12 months.
+  Child-safety cases are kept, because they may have to be preserved for authorities.
+
+Cases are kept in memory for now and are lost on restart, like applications.
 
 ## Catalog data
 

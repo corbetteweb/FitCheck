@@ -27,9 +27,12 @@ export type Report = {
   reason: ReportReason;
   details?: string;
   priority: ReportPriority;
-  /** 'queued' until the moderation API exists and accepts it. */
+  /** 'queued' on the device until the moderation API has accepted it. */
   status: 'queued' | 'submitted';
   createdAt: string;
+  /** The API's receipt, once submitted. */
+  serverId?: string;
+  submittedAt?: string;
   /**
    * What the reporter saw, kept as moderation evidence in case the content is later edited
    * or deleted. Retained only as long as the moderation policy allows.
@@ -68,4 +71,27 @@ export function publicReportView(report: Report) {
 /** Whether this member already reported the target, so the UI can show a "reported" state. */
 export function hasReported(reports: Report[], reporterUserId: string, targetType: ReportTargetType, targetId: string) {
   return reports.some((report) => report.reporterUserId === reporterUserId && report.targetType === targetType && report.targetId === targetId);
+}
+
+/** The body the moderation API expects (POST /reports). The report id makes retries safe. */
+export function reportUpload(report: Report) {
+  return {
+    clientId: report.id,
+    reporterUserId: report.reporterUserId,
+    targetType: report.targetType,
+    targetId: report.targetId,
+    targetOwnerUserId: report.targetOwnerUserId,
+    reason: report.reason,
+    details: report.details,
+    evidence: report.evidence,
+    createdAt: report.createdAt,
+  };
+}
+
+/** Mark reports as accepted by the API, keeping everything else as stored. */
+export function markSubmitted(reports: Report[], receipts: Record<string, { id: string; receivedAt: string }>) {
+  return reports.map((report) => {
+    const receipt = receipts[report.id];
+    return receipt && report.status === 'queued' ? { ...report, status: 'submitted' as const, serverId: receipt.id, submittedAt: receipt.receivedAt } : report;
+  });
 }
