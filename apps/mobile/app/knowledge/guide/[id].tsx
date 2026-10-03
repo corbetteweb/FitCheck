@@ -1,0 +1,51 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+
+import { MaterialTile } from '@/components/knowledge/MaterialTile';
+import { ScreenShell } from '@/components/ScreenShell';
+import { findGuide, materialsForGuide, TOPIC_LABELS } from '@/features/knowledge/graph';
+
+export default function GuideScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const guide = findGuide(id);
+
+  if (!guide) {
+    return (
+      <ScreenShell eyebrow="Guides" title="Guide not found" description="This guide is not in the knowledge library yet.">
+        <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/knowledge')}>
+          <Text className="font-semibold text-primary-foreground">Browse guides</Text>
+        </Pressable>
+      </ScreenShell>
+    );
+  }
+
+  const linked = materialsForGuide(guide);
+
+  return (
+    <ScreenShell eyebrow={TOPIC_LABELS[guide.topic]} title={guide.title} description={guide.summary}>
+      <View className="gap-6">
+        <View role="list" aria-label="Steps" className="gap-3">
+          {guide.steps.map((step, index) => (
+            <View key={step} role="listitem" className="flex-row gap-3">
+              <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="w-7 text-lg font-bold text-accent">{index + 1}</Text>
+              <Text accessibilityLabel={`Step ${index + 1}: ${step}`} className="flex-1 text-base leading-6 text-foreground">{step}</Text>
+            </View>
+          ))}
+        </View>
+        {guide.seeASpecialist ? (
+          <View className="gap-1 rounded-card border border-border bg-muted p-4">
+            <Text className="text-xs font-bold uppercase tracking-widest text-foreground">When to see a specialist</Text>
+            <Text className="text-sm leading-5 text-foreground">{guide.seeASpecialist}</Text>
+          </View>
+        ) : null}
+        {linked.length ? (
+          <View className="gap-3">
+            <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Materials</Text>
+            <View className="flex-row flex-wrap gap-3">{linked.map((material) => <MaterialTile key={material.id} material={material} />)}</View>
+          </View>
+        ) : null}
+        <Text className="text-xs leading-5 text-subtle">General guidance only. Follow the garment's care label, and ask a specialist about valuable or delicate pieces.</Text>
+      </View>
+    </ScreenShell>
+  );
+}
