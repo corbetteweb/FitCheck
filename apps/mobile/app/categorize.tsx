@@ -10,6 +10,23 @@ import { type GarmentDraft, useFitCheck } from '@/features/fitcheck/FitCheckCont
 const categories = ['Top', 'Bottom', 'Dress', 'Shoes', 'Outerwear', 'Accessory'];
 const sourceTypes: GarmentDraft['sourceType'][] = ['owned', 'new', 'thrifted', 'borrowed'];
 
+// A non-pointer way to tag: each region places the marker at its centre.
+const TAG_REGIONS = [
+  ['Top left', 'Top centre', 'Top right'],
+  ['Middle left', 'Centre', 'Middle right'],
+  ['Bottom left', 'Bottom centre', 'Bottom right'],
+].flatMap((row, rowIndex) => row.map((label, columnIndex) => ({ label, x: (columnIndex * 2 + 1) / 6, y: (rowIndex * 2 + 1) / 6 })));
+
+function regionLabel(tag: { x: number; y: number }) {
+  const column = Math.min(2, Math.floor(tag.x * 3));
+  const row = Math.min(2, Math.floor(tag.y * 3));
+  return TAG_REGIONS[row * 3 + column].label.toLowerCase();
+}
+
+function selectedPrefix(selected: boolean) {
+  return selected ? '✓ ' : '';
+}
+
 function emptyGarment(): GarmentDraft {
   return { id: `garment-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, category: 'Top' };
 }
@@ -30,6 +47,7 @@ function CategorizeForm() {
   const [garments, setGarments] = useState<GarmentDraft[]>(!isNewPhoto && draft.garments.length ? draft.garments : [emptyGarment()]);
   const [selectedGarmentId, setSelectedGarmentId] = useState<string>(garments[0]?.id || '');
   const [imageLayout, setImageLayout] = useState({ width: 0, height: 0 });
+  const [announcement, setAnnouncement] = useState('');
 
   useEffect(() => {
     if (isNewPhoto && imageUri) setDraftImage(imageUri);
@@ -56,7 +74,12 @@ function CategorizeForm() {
   const tagSelectedGarment = (x: number, y: number) => {
     if (!selectedGarmentId) return;
     updateGarment(selectedGarmentId, { imageTag: { x, y } });
+    const index = garments.findIndex((garment) => garment.id === selectedGarmentId);
+    setAnnouncement(`Garment ${index + 1} tagged at ${regionLabel({ x, y })} of the photo.`);
   };
+  const selectedIndex = garments.findIndex((garment) => garment.id === selectedGarmentId);
+  const selectedGarment = garments[selectedIndex];
+  const fieldSuffix = (index: number) => (garments.length > 1 ? `, garment ${index + 1}` : '');
   const continueToPreview = () => {
     if (draft.imageUri !== resolvedImageUri) setDraftImage(resolvedImageUri);
     setDraftGarments(garments);
@@ -68,70 +91,101 @@ function CategorizeForm() {
       <View className="gap-5">
         <View className="gap-3">
           <Text className="font-semibold text-foreground">Tag items in the photo</Text>
-          <Text className="text-sm leading-5 text-subtle">Select a garment below, then tap that item in the photo. Each numbered marker is linked to that garment's details.</Text>
+          <Text className="text-sm leading-5 text-subtle">Select a garment below, then tap that item in the photo or choose its position. Each numbered marker is linked to that garment's details.</Text>
           <Pressable
-            accessibilityRole="imagebutton"
-            accessibilityLabel="Outfit photo. Tap to place the selected garment tag."
+            accessibilityRole="button"
+            accessibilityLabel={`Outfit photo. Tap where garment ${selectedIndex + 1} is to tag it.`}
+            accessibilityHint="Or use the position buttons below the photo."
             className="relative overflow-hidden rounded-card bg-muted"
             onLayout={(event) => setImageLayout(event.nativeEvent.layout)}
             onPress={(event) => {
-              if (!imageLayout.width || !imageLayout.height) return;
+              // Keyboard and switch activation have no pointer position; the position buttons cover those.
+              if (!imageLayout.width || !imageLayout.height || !Number.isFinite(event.nativeEvent.locationX)) return;
               tagSelectedGarment(
                 Math.max(0, Math.min(1, event.nativeEvent.locationX / imageLayout.width)),
                 Math.max(0, Math.min(1, event.nativeEvent.locationY / imageLayout.height)),
               );
             }}
           >
-            <Image source={{ uri: resolvedImageUri }} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityLabel="Outfit being tagged" />
+            <Image source={{ uri: resolvedImageUri }} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
             {garments.map((garment, index) => garment.imageTag ? (
               <View
                 key={`tag-${garment.id}`}
                 pointerEvents="none"
-                className={`absolute h-9 w-9 items-center justify-center rounded-full border-2 border-white ${selectedGarmentId === garment.id ? 'bg-primary' : 'bg-foreground'}`}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                // The selected marker is larger with a thick ring, so selection does not rely on colour.
+                className={`absolute items-center justify-center rounded-full border-white ${selectedGarmentId === garment.id ? 'h-12 w-12 border-4 bg-primary' : 'h-9 w-9 border-2 bg-foreground'}`}
                 style={{
                   left: garment.imageTag.x * imageLayout.width,
                   top: garment.imageTag.y * imageLayout.height,
-                  transform: [{ translateX: -18 }, { translateY: -18 }],
+                  transform: selectedGarmentId === garment.id ? [{ translateX: -24 }, { translateY: -24 }] : [{ translateX: -18 }, { translateY: -18 }],
                 }}
               >
                 <Text className="font-bold text-primary-foreground">{index + 1}</Text>
               </View>
             ) : null)}
           </Pressable>
+          {announcement ? <Text accessibilityLiveRegion="polite" role="status" className="text-sm text-subtle">{announcement}</Text> : null}
           <View className="flex-row flex-wrap gap-2">
             {garments.map((garment, index) => (
               <Pressable
                 key={`selector-${garment.id}`}
                 accessibilityRole="button"
+                accessibilityLabel={`Garment ${index + 1}, ${garment.productName || garment.category}${garment.imageTag ? ', tagged' : ', not tagged yet'}`}
                 accessibilityState={{ selected: selectedGarmentId === garment.id }}
-                className={`rounded-full border px-4 py-3 ${selectedGarmentId === garment.id ? 'border-primary bg-primary' : 'border-border bg-surface'}`}
+                className={`min-h-11 justify-center rounded-full border px-4 py-3 ${selectedGarmentId === garment.id ? 'border-primary bg-primary' : 'border-control-border bg-surface'}`}
                 onPress={() => setSelectedGarmentId(garment.id)}
               >
                 <Text className={selectedGarmentId === garment.id ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>
-                  {index + 1}. {garment.productName || garment.category}
+                  {selectedPrefix(selectedGarmentId === garment.id)}{index + 1}. {garment.productName || garment.category}
                 </Text>
               </Pressable>
             ))}
           </View>
+          {selectedGarment ? (
+            <View className="gap-2">
+              <Text className="font-semibold text-foreground">Or choose where garment {selectedIndex + 1} is</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {TAG_REGIONS.map((region) => {
+                  const isCurrent = Boolean(selectedGarment.imageTag && regionLabel(selectedGarment.imageTag) === region.label.toLowerCase());
+                  return (
+                    <Pressable
+                      key={region.label}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Tag garment ${selectedIndex + 1} at ${region.label.toLowerCase()}`}
+                      accessibilityState={{ selected: isCurrent }}
+                      className={`min-h-11 basis-[31%] grow items-center justify-center rounded-2xl border px-2 py-2 ${isCurrent ? 'border-primary bg-primary' : 'border-control-border bg-surface'}`}
+                      onPress={() => tagSelectedGarment(region.x, region.y)}
+                    >
+                      <Text className={`text-center text-xs font-semibold ${isCurrent ? 'text-primary-foreground' : 'text-foreground'}`}>{selectedPrefix(isCurrent)}{region.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
         </View>
 
         {garments.map((garment, index) => {
           return (
             <View key={garment.id} className={`gap-4 rounded-card border bg-surface p-5 ${selectedGarmentId === garment.id ? 'border-primary' : 'border-border'}`}>
               <View className="flex-row items-center justify-between gap-3">
-                <Pressable accessibilityRole="button" onPress={() => setSelectedGarmentId(garment.id)}><Text className="text-lg font-semibold text-foreground">Garment {index + 1}{garment.imageTag ? ' · Tagged' : ' · Tap photo to tag'}</Text></Pressable>
-                {garments.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove garment ${index + 1}`} onPress={() => removeGarment(garment.id)}><Text className="font-semibold text-danger">Remove</Text></Pressable> : null}
+                <Pressable accessibilityRole="button" accessibilityLabel={`Garment ${index + 1}${garment.imageTag ? ', tagged' : ', not tagged yet'}. Select to tag it in the photo.`} accessibilityState={{ selected: selectedGarmentId === garment.id }} className="min-h-11 flex-1 justify-center" onPress={() => setSelectedGarmentId(garment.id)}><Text accessibilityRole="header" className="text-lg font-semibold text-foreground">Garment {index + 1}{garment.imageTag ? ' · Tagged' : ' · Not tagged yet'}</Text></Pressable>
+                {garments.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove garment ${index + 1}`} className="min-h-11 min-w-11 items-center justify-center px-3" onPress={() => removeGarment(garment.id)}><Text className="font-semibold text-danger">Remove</Text></Pressable> : null}
               </View>
 
               <View className="gap-2">
                 <Text className="font-semibold text-foreground">Category</Text>
-                <View className="flex-row flex-wrap gap-2">{categories.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: garment.category === option }} className={`rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option, productId: undefined, productName: undefined })}><Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{option}</Text></Pressable>)}</View>
+                <View className="flex-row flex-wrap gap-2">{categories.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityLabel={`${option}${fieldSuffix(index)}`} accessibilityState={{ selected: garment.category === option }} className={`min-h-11 justify-center rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-control-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option, productId: undefined, productName: undefined })}><Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{selectedPrefix(garment.category === option)}{option}</Text></Pressable>)}</View>
               </View>
 
-              <CatalogField label="Brand" value={garment.customBrandName || ''} placeholder="Search brands or enter your own" search={{ kind: 'brand', query: garment.customBrandName || '', category: garment.category, retailerId: garment.retailerId }} onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined, productId: undefined })} onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name, productId: undefined, productName: undefined })} />
-              <CatalogField label="Store or retailer" value={garment.customRetailerName || ''} placeholder="Search stores or enter your own" search={{ kind: 'retailer', query: garment.customRetailerName || '', brandId: garment.brandId }} onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined, storeLocationId: undefined, customStoreLocationName: undefined })} onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name, storeLocationId: undefined, customStoreLocationName: undefined })} />
+              <CatalogField label="Brand" labelSuffix={fieldSuffix(index)} selectedId={garment.brandId} value={garment.customBrandName || ''} placeholder="Search brands or enter your own" search={{ kind: 'brand', query: garment.customBrandName || '', category: garment.category, retailerId: garment.retailerId }} onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined, productId: undefined })} onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name, productId: undefined, productName: undefined })} />
+              <CatalogField label="Store or retailer" labelSuffix={fieldSuffix(index)} selectedId={garment.retailerId} value={garment.customRetailerName || ''} placeholder="Search stores or enter your own" search={{ kind: 'retailer', query: garment.customRetailerName || '', brandId: garment.brandId }} onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined, storeLocationId: undefined, customStoreLocationName: undefined })} onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name, storeLocationId: undefined, customStoreLocationName: undefined })} />
               <CatalogField
                 label="Store location"
+                labelSuffix={fieldSuffix(index)}
+                selectedId={garment.storeLocationId}
                 value={garment.customStoreLocationName || ''}
                 placeholder="Start typing a city, store, or Online"
                 search={{ kind: 'location', query: garment.customStoreLocationName || '', retailerId: garment.retailerId }}
@@ -139,15 +193,15 @@ function CategorizeForm() {
                 onSelect={(item) => updateGarment(garment.id, { storeLocationId: item.id, customStoreLocationName: item.name })}
                 suggestionDetail={(item) => item.type === 'online' ? 'Online store' : [item.city, item.region, item.countryCode].filter(Boolean).join(', ') || 'Store location'}
               />
-              <CatalogField label="Product or item name" value={garment.productName || ''} placeholder="Search matching products or enter your own" search={{ kind: 'product', query: garment.productName || '', brandId: garment.brandId, category: garment.category }} onChangeText={(value) => updateGarment(garment.id, { productId: undefined, productName: value || undefined })} onSelect={(item) => updateGarment(garment.id, { productId: item.id, productName: item.name })} />
-              <Field label="Color" value={garment.color || ''} placeholder="Optional" onChangeText={(value) => updateGarment(garment.id, { color: value || undefined })} />
-              <Field label="Material" value={garment.material || ''} placeholder="e.g. Cotton, leather, wool" onChangeText={(value) => updateGarment(garment.id, { material: value || undefined })} />
-              <Field label="Style tags" value={garment.styleTags || ''} placeholder="e.g. Goth, minimalist, vintage" onChangeText={(value) => updateGarment(garment.id, { styleTags: value || undefined })} />
-              <Field label="Price" value={garment.price || ''} placeholder="Optional" keyboardType="decimal-pad" onChangeText={(value) => updateGarment(garment.id, { price: value || undefined })} />
+              <CatalogField label="Product or item name" labelSuffix={fieldSuffix(index)} selectedId={garment.productId} value={garment.productName || ''} placeholder="Search matching products or enter your own" search={{ kind: 'product', query: garment.productName || '', brandId: garment.brandId, category: garment.category }} onChangeText={(value) => updateGarment(garment.id, { productId: undefined, productName: value || undefined })} onSelect={(item) => updateGarment(garment.id, { productId: item.id, productName: item.name })} />
+              <Field label="Color" labelSuffix={fieldSuffix(index)} value={garment.color || ''} placeholder="Optional" onChangeText={(value) => updateGarment(garment.id, { color: value || undefined })} />
+              <Field label="Material" labelSuffix={fieldSuffix(index)} value={garment.material || ''} placeholder="e.g. Cotton, leather, wool" onChangeText={(value) => updateGarment(garment.id, { material: value || undefined })} />
+              <Field label="Style tags" labelSuffix={fieldSuffix(index)} value={garment.styleTags || ''} placeholder="e.g. Goth, minimalist, vintage" onChangeText={(value) => updateGarment(garment.id, { styleTags: value || undefined })} />
+              <Field label="Price" labelSuffix={fieldSuffix(index)} value={garment.price || ''} placeholder="Optional" keyboardType="decimal-pad" onChangeText={(value) => updateGarment(garment.id, { price: value || undefined })} />
 
               <View className="gap-2">
                 <Text className="font-semibold text-foreground">Ownership / source</Text>
-                <View className="flex-row flex-wrap gap-2">{sourceTypes.map((sourceType) => <Pressable key={sourceType} accessibilityRole="button" accessibilityState={{ selected: garment.sourceType === sourceType }} className={`rounded-full border px-4 py-3 ${garment.sourceType === sourceType ? 'border-primary bg-primary' : 'border-border bg-surface'}`} onPress={() => updateGarment(garment.id, { sourceType })}><Text className={garment.sourceType === sourceType ? 'font-semibold capitalize text-primary-foreground' : 'font-semibold capitalize text-foreground'}>{sourceType}</Text></Pressable>)}</View>
+                <View className="flex-row flex-wrap gap-2">{sourceTypes.map((sourceType) => <Pressable key={sourceType} accessibilityRole="button" accessibilityLabel={`${sourceType}${fieldSuffix(index)}`} accessibilityState={{ selected: garment.sourceType === sourceType }} className={`min-h-11 justify-center rounded-full border px-4 py-3 ${garment.sourceType === sourceType ? 'border-primary bg-primary' : 'border-control-border bg-surface'}`} onPress={() => updateGarment(garment.id, { sourceType })}><Text className={garment.sourceType === sourceType ? 'font-semibold capitalize text-primary-foreground' : 'font-semibold capitalize text-foreground'}>{selectedPrefix(garment.sourceType === sourceType)}{sourceType}</Text></Pressable>)}</View>
               </View>
             </View>
           );
@@ -164,23 +218,46 @@ function CategorizeForm() {
   );
 }
 
-type FieldProps = { label: string; value: string; placeholder: string; onChangeText: (value: string) => void; keyboardType?: 'default' | 'decimal-pad' };
-function Field({ label, value, placeholder, onChangeText, keyboardType = 'default' }: FieldProps) {
-  return <View className="gap-2"><Text className="font-semibold text-foreground">{label}</Text><TextInput accessibilityLabel={label} className="rounded-2xl border border-border bg-surface px-4 py-4 text-foreground" placeholder={placeholder} placeholderTextColor="#71717a" value={value} keyboardType={keyboardType} onChangeText={onChangeText} /></View>;
+type FieldProps = { label: string; labelSuffix?: string; value: string; placeholder: string; onChangeText: (value: string) => void; keyboardType?: 'default' | 'decimal-pad' };
+function Field({ label, labelSuffix = '', value, placeholder, onChangeText, keyboardType = 'default' }: FieldProps) {
+  return <View className="gap-2"><Text className="font-semibold text-foreground">{label}</Text><TextInput accessibilityLabel={`${label}${labelSuffix}`} className="min-h-11 rounded-2xl border border-control-border bg-surface px-4 py-4 text-foreground" placeholder={placeholder} placeholderTextColor="#71717a" value={value} keyboardType={keyboardType} onChangeText={onChangeText} /></View>;
 }
 
 type CatalogItem = { id: string; name: string; type?: string; city?: string; region?: string; countryCode?: string };
-type CatalogFieldProps = FieldProps & { search: CatalogSearchParams; onSelect: (item: CatalogItem) => void; suggestionDetail?: (item: CatalogItem) => string };
-function CatalogField({ label, value, placeholder, onChangeText, search, onSelect, suggestionDetail }: CatalogFieldProps) {
+type CatalogFieldProps = FieldProps & { search: CatalogSearchParams; selectedId?: string; onSelect: (item: CatalogItem) => void; suggestionDetail?: (item: CatalogItem) => string };
+function CatalogField({ label, labelSuffix = '', value, placeholder, onChangeText, search, selectedId, onSelect, suggestionDetail }: CatalogFieldProps) {
   const suggestions: CatalogItem[] = useCatalogSearch(search);
+  const hasQuery = Boolean(value.trim());
+  // Once a catalog entry is chosen the list closes; editing the text clears the match and reopens it.
+  const status = !hasQuery ? '' : selectedId ? '✓ Catalog match selected.' : suggestions.length
+    ? `${suggestions.length} catalog ${suggestions.length === 1 ? 'match' : 'matches'}.`
+    : 'No catalog match yet. Your entry will be kept as a custom value.';
+
   return (
     <View className="gap-2">
-      <Field label={label} value={value} placeholder={placeholder} onChangeText={onChangeText} />
-      {value.trim() && suggestions.length ? (
-        <View accessibilityRole="menu" className="overflow-hidden rounded-2xl border border-border bg-background">
-          {suggestions.map((item) => <Pressable key={item.id} accessibilityRole="menuitem" className="border-b border-border px-4 py-3 last:border-b-0" onPress={() => onSelect(item)}><Text className="font-semibold text-foreground">{item.name}</Text><Text className="text-xs text-subtle">{suggestionDetail?.(item) || 'Catalog match'}</Text></Pressable>)}
+      <Field label={label} labelSuffix={labelSuffix} value={value} placeholder={placeholder} onChangeText={onChangeText} />
+      {status ? <Text accessibilityLiveRegion="polite" role="status" className="text-xs text-subtle">{status}</Text> : null}
+      {hasQuery && !selectedId && suggestions.length ? (
+        <View role="list" aria-label={`${label} suggestions${labelSuffix}`} className="overflow-hidden rounded-2xl border border-border bg-background">
+          {suggestions.map((item) => {
+            const detail = suggestionDetail?.(item) || 'Catalog match';
+            return (
+              <View key={item.id} role="listitem" className="border-b border-border last:border-b-0">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${detail}`}
+                accessibilityHint={`Uses this as the ${label.toLowerCase()}`}
+                className="min-h-11 px-4 py-3"
+                onPress={() => onSelect(item)}
+              >
+                <Text className="font-semibold text-foreground">{item.name}</Text>
+                <Text className="text-xs text-subtle">{detail}</Text>
+              </Pressable>
+              </View>
+            );
+          })}
         </View>
-      ) : value.trim() ? <Text className="text-xs text-subtle">No catalog match yet. Your entry will be kept as a custom value.</Text> : null}
+      ) : null}
     </View>
   );
 }

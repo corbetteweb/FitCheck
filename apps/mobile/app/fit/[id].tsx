@@ -34,7 +34,7 @@ export default function FitDetailScreen() {
   return (
     <ScreenShell eyebrow="Outfit" title="Outfit details" description={`Published ${new Date(fit.publishedAt).toLocaleDateString()}`}>
       <View className="gap-4">
-        <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityLabel="Published outfit" />
+        <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
         {fit.garments.map((garment, index) => (
           <View key={garment.id} className="gap-2 rounded-card border border-border bg-surface p-5">
             <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>
