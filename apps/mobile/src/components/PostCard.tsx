@@ -5,9 +5,9 @@ import { type Post, POST_KIND_LABELS } from '@/features/feed/posts';
 import { styleTagLabel } from '@/features/feed/styleTags';
 import { findCreator } from '@/features/social/creators';
 
-type PostCardProps = { post: Post; showAuthor?: boolean };
+type PostCardProps = { post: Post; showAuthor?: boolean; /** Why this post is shown, e.g. "Because you like Workwear". */ reason?: string };
 
-export function PostCard({ post, showAuthor = true }: PostCardProps) {
+export function PostCard({ post, showAuthor = true, reason }: PostCardProps) {
   const creator = findCreator(post.creatorId);
   const kind = POST_KIND_LABELS[post.kind];
   const author = creator ? `${creator.displayName}${creator.isOfficial ? ' · Official' : ''}` : undefined;
@@ -15,7 +15,7 @@ export function PostCard({ post, showAuthor = true }: PostCardProps) {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${kind}: ${post.title}${author && showAuthor ? `, by ${author}` : ''}. ${post.summary}`}
+      accessibilityLabel={`${kind}: ${post.title}${author && showAuthor ? `, by ${author}` : ''}. ${post.summary}${reason ? ` ${reason}.` : ''}`}
       accessibilityHint={creator ? `Opens ${creator.displayName}'s profile` : undefined}
       disabled={!creator}
       className="gap-2 rounded-card border border-border bg-surface p-5"
@@ -29,6 +29,7 @@ export function PostCard({ post, showAuthor = true }: PostCardProps) {
         <Text className="text-xs text-subtle">{post.styleTags.map(styleTagLabel).join(' · ')}</Text>
         {post.reaction ? <Text className="text-xs text-subtle">{post.reaction}</Text> : null}
       </View>
+      {reason ? <Text className="text-xs italic text-subtle">{reason}</Text> : null}
     </Pressable>
   );
 }
