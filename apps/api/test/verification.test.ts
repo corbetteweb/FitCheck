@@ -120,3 +120,26 @@ test('review queue requires a reviewer token, flags overdue items, and audits de
   const applicantView = await (await get(`/verification/applications/${id}`, json.applicantToken)).json() as { application: { status: string; reason: string } };
   assert.equal(applicantView.application.reason, 'Please add a link that shows your own maker name.', 'applicant sees the actionable reason');
 });
+
+test('SMTP config defaults to Hostinger and needs credentials', async () => {
+  const { smtpConfigFromEnv } = await import('../src/verification/email.ts');
+  assert.equal(smtpConfigFromEnv({}), undefined);
+  assert.deepEqual(smtpConfigFromEnv({ SMTP_USER: 'verify@wearence.com', SMTP_PASS: 'secret' }), { host: 'smtp.hostinger.com', port: 465, secure: true, user: 'verify@wearence.com', pass: 'secret', from: 'verify@wearence.com' });
+  const starttls = smtpConfigFromEnv({ SMTP_USER: 'verify@wearence.com', SMTP_PASS: 'secret', SMTP_PORT: '587', EMAIL_FROM: 'Wearence <verify@wearence.com>' });
+  assert.equal(starttls?.secure, false, 'port 587 uses STARTTLS');
+  assert.equal(starttls?.from, 'Wearence <verify@wearence.com>');
+});
+
+test('SMTP sender passes the message and sender to the transport', async () => {
+  const { SmtpEmailSender } = await import('../src/verification/email.ts');
+  const sent: unknown[] = [];
+  const sender = new SmtpEmailSender({ sendMail: async (mail) => { sent.push(mail); } }, 'Wearence <verify@wearence.com>');
+  await sender.send({ to: 'jane@koio.com', subject: 'Your verification code', text: 'Your code is 123456.' });
+  assert.deepEqual(sent, [{ from: 'Wearence <verify@wearence.com>', to: 'jane@koio.com', subject: 'Your verification code', text: 'Your code is 123456.' }]);
+});
+
+test('a failed email does not create a half-made application', async () => {
+  const failing = new VerificationService({ send: async () => { throw new Error('SMTP down'); } }, DEFAULT_POLICY, clock);
+  await assert.rejects(failing.create({ role: 'brand', organizationId: 'brand-koio', website: 'koio.com', workEmail: 'jane@koio.com' }), /SMTP down/);
+  assert.equal(failing.queue('awaiting_code').length, 0);
+});

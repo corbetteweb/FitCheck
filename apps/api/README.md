@@ -25,6 +25,11 @@ catalog on-device.
 | `CORS_ORIGINS` | none | Comma-separated browser origins allowed to call the API, or `*` |
 | `REVIEWER_TOKENS` | none | `name:token` pairs (comma-separated, tokens at least 16 characters) for the review team |
 | `REVIEW_TARGET_HOURS` | `48` | How long a manual review should take before it is flagged overdue |
+| `SMTP_USER` / `SMTP_PASS` | none | Hostinger Email mailbox (full address) and its password. Required in production. |
+| `SMTP_HOST` | `smtp.hostinger.com` | SMTP server |
+| `SMTP_PORT` | `465` | `465` uses SSL. `587` uses STARTTLS, Hostinger's fallback. |
+| `SMTP_SECURE` | from the port | Set to `true` or `false` to override |
+| `EMAIL_FROM` | `SMTP_USER` | Sender shown to applicants, for example `Wearence <verify@yourdomain.com>` |
 
 ## Endpoints
 
@@ -56,9 +61,17 @@ Professional and business roles are verified as described in
 `chooseVerification`) live in `packages/verification` and are re-run on the server, so the
 app is never trusted to pick its own method.
 
-> **No email provider yet.** Codes go through the `EmailSender` interface. Until a provider is
-> chosen, `ConsoleEmailSender` only **logs** messages, codes included. Don't run it in
-> production with real applicants.
+**Email** is sent through **Hostinger Email** over SMTP (`SmtpEmailSender`, built on
+nodemailer).
+
+- **Setup:** create a mailbox such as `verify@yourdomain.com` in hPanel, then set `SMTP_USER`,
+  `SMTP_PASS` and `EMAIL_FROM`.
+- **Development:** without credentials, `ConsoleEmailSender` only logs messages, codes
+  included.
+- **Production:** with `NODE_ENV=production` the API refuses to start without SMTP credentials.
+- **Failures:** if a send fails, no application is created, and the app offers a retry.
+- **Delivery:** to land in inboxes, set up SPF, DKIM and DMARC for the sending domain in
+  Hostinger's DNS settings.
 
 ### Applicants
 

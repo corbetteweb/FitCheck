@@ -170,12 +170,12 @@ These belong to other stories or later work:
 | --- | --- | --- |
 | 1 | The onboarding flow (steps 1–6) on the device. Age screen and age bands with minor-safe defaults. The role picker and the `RoleMembership` model with pending states. Profile shows roles and their status, and lets members add a role later. | Nothing; can start now |
 | 2 | Role setup forms. Evidence capture for applications. The domain-match and free-mail rules as tested pure functions. "Pending review" and "Unverified" UI states. | PR 1 |
-| 3 | API endpoints for role applications. Sending and checking one-time codes. A review queue for the Atinuda team, with an audit trail. | Built with a pluggable email sender (log-only until a provider is chosen) and reviewer tokens instead of an admin UI |
+| 3 | API endpoints for role applications. Sending and checking one-time codes. A review queue for the Atinuda team, with an audit trail. | Email via Hostinger SMTP; reviewer tokens instead of an admin UI |
 
 ## Open questions
 
 1. **Who reviews applications, and how fast?** Proposed: within 2 business days.
-2. **Which email provider sends the codes?** This is needed for PR 3.
+2. ~~Which email provider sends the codes?~~ **Decided: Hostinger Email (SMTP).**
 3. **Age of digital consent by region:** use 13 everywhere at launch, or apply the higher ages
    in countries that set them (up to 16 in parts of the EU)?
 4. **Teen stylists and makers:** should 13–17s be able to request these roles with guardian
