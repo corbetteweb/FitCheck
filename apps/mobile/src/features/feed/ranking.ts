@@ -13,8 +13,10 @@ export type RankingSignals = {
   tagFeedback?: Partial<Record<StyleTag, number>>;
   /** Hidden unless from a followed creator, whose posts sink to the bottom instead. */
   mutedTags?: StyleTag[];
-  /** "Not interested" posts, removed everywhere. */
+  /** "Not interested" and reported posts, removed from feeds. */
   hiddenPostIds?: string[];
+  /** Accounts blocked in either direction; their posts never appear. */
+  excludedCreatorIds?: string[];
   /** Used for recency; injectable for tests. */
   now?: Date;
 };
@@ -81,8 +83,10 @@ export function scorePost(post: Post, { interests, followingIds, tagFeedback = {
  * highest-scoring post that matches none of them, so the feed never narrows to one style.
  */
 export function rankPosts(posts: Post[], signals: RankingSignals): RankedPost[] {
-  const { hiddenPostIds = [], mutedTags = [], followingIds } = signals;
+  const { hiddenPostIds = [], mutedTags = [], excludedCreatorIds = [], followingIds } = signals;
   const visible = posts.filter((post) => !hiddenPostIds.includes(post.id)
+    && post.moderationStatus !== 'removed'
+    && !excludedCreatorIds.includes(post.creatorId)
     && (followingIds.includes(post.creatorId) || !post.styleTags.some((tag) => mutedTags.includes(tag))));
   const scored = visible.map((post) => scorePost(post, signals))
     .sort((a, b) => b.score - a.score || b.post.publishedAt.localeCompare(a.post.publishedAt));

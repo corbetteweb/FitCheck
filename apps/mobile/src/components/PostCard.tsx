@@ -35,6 +35,15 @@ export function PostCard({ post, showAuthor = true, reason, showFeedback = false
     setOptionsOpen(false);
   };
 
+  if (post.moderationStatus === 'removed') {
+    return (
+      <View accessible accessibilityLabel="Removed post. This post was removed for breaking the community guidelines." className="gap-1 rounded-card border border-border bg-muted p-5">
+        <Text className="text-xs font-bold uppercase tracking-widest text-foreground">Removed</Text>
+        <Text className="text-sm leading-5 text-foreground">This post was removed for breaking the community guidelines.</Text>
+      </View>
+    );
+  }
+
   return (
     <View className="gap-3 rounded-card border border-border bg-surface p-5">
       <Pressable
@@ -74,6 +83,7 @@ export function PostCard({ post, showAuthor = true, reason, showFeedback = false
               {post.styleTags.filter((tag) => !mutedTags.includes(tag)).map((tag) => (
                 <OptionButton key={tag} label={`Mute ${styleTagLabel(tag)}`} accessibilityLabel={`Mute the ${styleTagLabel(tag)} style`} onPress={() => act(() => muteTag(tag))} />
               ))}
+              <OptionButton label="Report post" accessibilityLabel={`Report ${post.title}`} onPress={() => act(() => router.push({ pathname: '/report', params: { type: 'post', id: post.id } }))} />
             </View>
           ) : null}
         </View>

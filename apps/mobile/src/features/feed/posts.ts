@@ -13,6 +13,8 @@ export type Post = {
   publishedAt: string;
   /** Community reaction summary, when the post has one. */
   reaction?: string;
+  /** Set by moderation; removed posts never rank and render as a placeholder. */
+  moderationStatus?: 'visible' | 'removed';
 };
 
 export const POST_KIND_LABELS: Record<PostKind, string> = {
@@ -50,6 +52,10 @@ export const posts: Post[] = [
   { id: 'look-maya-1', creatorId: 'creator-maya', kind: 'outfit', title: 'Vintage layers for a cool evening', summary: 'Thrifted wool blazer · repaired denim · leather loafers', styleTags: ['vintage', 'layering', 'denim'], publishedAt: '2026-09-30', reaction: 'Great reuse · 24' },
   { id: 'look-andre-1', creatorId: 'creator-andre', kind: 'outfit', title: 'Workwear that gets better with age', summary: 'Canvas chore coat · heavyweight tee · selvedge denim', styleTags: ['workwear', 'denim', 'menswear'], publishedAt: '2026-09-29', reaction: 'Great fit · 18' },
 ];
+
+export function findPost(id?: string) {
+  return id ? posts.find((post) => post.id === id) : undefined;
+}
 
 export function postsByCreator(creatorId: string) {
   return posts.filter((post) => post.creatorId === creatorId);

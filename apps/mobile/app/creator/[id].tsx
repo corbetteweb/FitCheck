@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { FeatureCard } from '@/components/FeatureCard';
@@ -22,13 +23,24 @@ function Stat({ value, label }: { value: number; label: string }) {
 export default function CreatorProfileScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const creator = findCreator(id);
-  const { statusFor, followerCountFor, followingCountFor } = useSocial();
+  const { statusFor, followerCountFor, followingCountFor, blockedIds, blockCreator, unblockCreator } = useSocial();
+  const [confirmingBlock, setConfirmingBlock] = useState(false);
 
   if (!creator) {
     return (
       <ScreenShell eyebrow="Profile" title="Profile not found" description="This member may have left or changed their profile.">
         <Pressable accessibilityRole="button" className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/')}>
           <Text className="font-semibold text-primary-foreground">Back to Home</Text>
+        </Pressable>
+      </ScreenShell>
+    );
+  }
+
+  if (blockedIds.includes(creator.id)) {
+    return (
+      <ScreenShell eyebrow="Blocked" title={creator.displayName} description={`You blocked ${creator.displayName}. You will not see their posts, and they cannot follow or interact with you. They were not notified.`}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Unblock ${creator.displayName}`} className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => unblockCreator(creator.id)}>
+          <Text className="font-semibold text-foreground">Unblock</Text>
         </Pressable>
       </ScreenShell>
     );
@@ -64,6 +76,32 @@ export default function CreatorProfileScreen() {
             <FeatureCard title="No outfits yet" description={`${creator.displayName} has not shared an outfit yet.`} />
           )}
         </View>
+        {!creator.isOfficial ? (
+          <View className="gap-3 border-t border-border pt-5">
+            <Text accessibilityRole="header" className="font-semibold text-foreground">Safety</Text>
+            <View className="flex-row flex-wrap gap-2">
+              <Pressable accessibilityRole="button" accessibilityLabel={`Report ${creator.displayName}'s account`} className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-4 py-2" onPress={() => router.push({ pathname: '/report', params: { type: 'user', id: creator.id } })}>
+                <Text className="text-sm font-semibold text-foreground">Report account</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Block ${creator.displayName}`} accessibilityState={{ expanded: confirmingBlock }} className="min-h-11 justify-center rounded-full border border-danger bg-surface px-4 py-2" onPress={() => setConfirmingBlock(true)}>
+                <Text className="text-sm font-semibold text-danger">Block</Text>
+              </Pressable>
+            </View>
+            {confirmingBlock ? (
+              <View accessibilityRole="alert" className="gap-2 rounded-card border border-danger bg-surface p-4">
+                <Text className="text-sm leading-5 text-foreground">Block {creator.displayName}? You will unfollow each other, they cannot interact with you, and you will not see their posts. They will not be notified. You can unblock from Profile.</Text>
+                <View className="flex-row flex-wrap gap-2">
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Confirm block ${creator.displayName}`} className="min-h-11 justify-center rounded-full bg-primary px-4 py-2" onPress={() => { blockCreator(creator.id); setConfirmingBlock(false); }}>
+                    <Text className="text-sm font-semibold text-primary-foreground">Block</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Cancel block" className="min-h-11 justify-center rounded-full border border-control-border bg-background px-4 py-2" onPress={() => setConfirmingBlock(false)}>
+                    <Text className="text-sm font-semibold text-foreground">Cancel</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </ScreenShell>
   );

@@ -23,7 +23,8 @@ export default function HomeScreen() {
   // Never leave Home empty: without followed posts, show the editors' picks instead.
   const picks = feed.length ? [] : rankPosts(editorialPosts().sort(byNewest), signals).slice(0, EDITORS_PICKS);
   const reasonFor = (item: (typeof feed)[number]) => describeReason(item.reason, findCreator(item.post.creatorId)?.displayName);
-  const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none');
+  const { isBlocked } = useSocial();
+  const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none' && !isBlocked(creator.id));
 
   return (
     <ScreenShell
