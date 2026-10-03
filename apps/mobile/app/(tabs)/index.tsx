@@ -3,12 +3,15 @@ import { Pressable, Text, View } from 'react-native';
 
 import { ChangeNotice } from '@/components/ChangeNotice';
 import { FeatureCard } from '@/components/FeatureCard';
+import { GuideCard } from '@/components/knowledge/GuideCard';
 import { PostCard } from '@/components/PostCard';
 import { ScreenShell } from '@/components/ScreenShell';
 import { CreatorRow } from '@/components/social/CreatorRow';
 import { brand } from '@/config/brand';
 import { byNewest, editorialPosts, posts } from '@/features/feed/posts';
 import { describeReason, rankPosts } from '@/features/feed/ranking';
+import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { careTipFor } from '@/features/knowledge/garmentGuides';
 import { usePreferences, useRankingSignals } from '@/features/preferences/PreferencesContext';
 import { creators, findCreator } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
@@ -25,6 +28,8 @@ export default function HomeScreen() {
   const reasonFor = (item: (typeof feed)[number]) => describeReason(item.reason, findCreator(item.post.creatorId)?.displayName);
   const { isBlocked } = useSocial();
   const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none' && !isBlocked(creator.id));
+  const { published } = useFitCheck();
+  const careTip = careTipFor(published.flatMap((fit) => fit.garments));
 
   return (
     <ScreenShell
@@ -65,6 +70,10 @@ export default function HomeScreen() {
             {suggestions.map((creator) => <CreatorRow key={creator.id} creator={creator} />)}
           </View>
         ) : null}
+        <View className="gap-3">
+          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Care tip</Text>
+          <GuideCard guide={careTip.guide} context={careTip.context} />
+        </View>
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Trending now</Text>
           <FeatureCard title="Repair, then rewear" description="See how the community is extending the life of denim, knitwear, shoes, and bags." />

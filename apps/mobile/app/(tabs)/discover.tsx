@@ -1,13 +1,18 @@
 import { ChangeNotice } from '@/components/ChangeNotice';
 import { FeatureCard } from '@/components/FeatureCard';
+import { GuideCard } from '@/components/knowledge/GuideCard';
+import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { PostCard } from '@/components/PostCard';
 import { ScreenShell } from '@/components/ScreenShell';
 import { brand } from '@/config/brand';
 import { byNewest, editorialPosts, type EditorialKind } from '@/features/feed/posts';
 import { describeReason, rankPosts } from '@/features/feed/ranking';
+import { findGuide, materials } from '@/features/knowledge/graph';
+import { router } from 'expo-router';
 import { useRankingSignals } from '@/features/preferences/PreferencesContext';
-import { Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
+const CARE_HIGHLIGHTS = ['wash-wool-by-hand', 'leather-shoe-care', 'darn-a-hole', 'resell-or-pass-on'];
 const DISCOVER_KINDS: EditorialKind[] = ['collection', 'spotlight', 'garment_story', 'gallery'];
 
 export default function DiscoverScreen() {
@@ -23,10 +28,18 @@ export default function DiscoverScreen() {
           {editorial.map((item) => <PostCard key={item.post.id} post={item.post} reason={describeReason(item.reason, 'Wearence Editorial')} showFeedback />)}
         </View>
         <View className="gap-3">
+          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Know your materials</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3" accessibilityLabel="Materials">
+            {materials.map((material) => <MaterialTile key={material.id} material={material} compact />)}
+          </ScrollView>
+          {CARE_HIGHLIGHTS.map((id) => findGuide(id)).filter((guide) => guide !== undefined).map((guide) => <GuideCard key={guide.id} guide={guide} />)}
+          <Pressable accessibilityRole="link" accessibilityLabel="All care and knowledge guides" className="min-h-11 justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/knowledge')}>
+            <Text className="font-semibold text-foreground">All care & knowledge</Text>
+          </Pressable>
+        </View>
+        <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Explore</Text>
           <FeatureCard title="Everyday style" description="Real outfits built for work, weekends, weather, movement, and repeat wear." />
-          <FeatureCard title="Materials" description="Learn why linen wrinkles, how wool regulates temperature, and how different textiles age." />
-          <FeatureCard title="Care & repair" description="Cleaning, alterations, shoe care, mending, and community-recommended specialists." />
         </View>
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Community collections</Text>

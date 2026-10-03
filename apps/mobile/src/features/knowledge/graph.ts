@@ -1,0 +1,166 @@
+/**
+ * Evergreen knowledge as a small graph: materials and guides link to each other, to garment
+ * categories, and to catalog brand specialties, so a garment someone owns can lead straight
+ * to how to care for, repair, alter and eventually pass it on.
+ *
+ * Guidance is deliberately general. Garment care labels and specialists take precedence, and
+ * guides say so where it matters.
+ */
+export type GarmentCategory = 'Top' | 'Bottom' | 'Dress' | 'Shoes' | 'Outerwear' | 'Accessory';
+
+export type MaterialFamily = 'plant' | 'animal' | 'leather' | 'synthetic' | 'regenerated' | 'eyewear';
+
+export type Material = {
+  id: string;
+  name: string;
+  /** Spellings found on labels and in what members type, matched case-insensitively. */
+  aliases: string[];
+  family: MaterialFamily;
+  summary: string;
+  /** How it wears over time. */
+  ageing: string;
+  /** Decorative swatch for visual cards; meaning is always carried by text. */
+  swatch: string;
+  relatedMaterialIds: string[];
+};
+
+export type GuideTopic =
+  | 'care' | 'repair' | 'alteration' | 'construction' | 'provenance'
+  | 'longevity' | 'footwear' | 'eyewear' | 'reuse';
+
+export type Guide = {
+  id: string;
+  topic: GuideTopic;
+  title: string;
+  summary: string;
+  steps: string[];
+  /** When a professional is the better choice. */
+  seeASpecialist?: string;
+  materialIds: string[];
+  /** Applies to every garment in these categories, whatever the material. */
+  categories: GarmentCategory[];
+  /** Applies when the garment's catalog brand has one of these specialties. */
+  brandSpecialties?: string[];
+};
+
+export const TOPIC_LABELS: Record<GuideTopic, string> = {
+  care: 'Care',
+  repair: 'Repair',
+  alteration: 'Alteration',
+  construction: 'Construction',
+  provenance: 'Origins & labels',
+  longevity: 'Longevity',
+  footwear: 'Footwear & leather',
+  eyewear: 'Eyewear',
+  reuse: 'Reuse & passing on',
+};
+
+export const FAMILY_LABELS: Record<MaterialFamily, string> = {
+  plant: 'Plant fibre',
+  animal: 'Animal fibre',
+  leather: 'Leather',
+  synthetic: 'Synthetic',
+  regenerated: 'Regenerated cellulose',
+  eyewear: 'Eyewear material',
+};
+
+export const materials: Material[] = [
+  { id: 'cotton', name: 'Cotton', aliases: ['cotton', 'organic cotton', 'pima', 'supima', 'oxford cloth', 'poplin', 'jersey', 'canvas', 'twill', 'chambray', 'corduroy'], family: 'plant', summary: 'A soft, breathable plant fibre that takes dye well and is easy to wash.', ageing: 'Softens with washing; can shrink in heat and fade in sun.', swatch: '#E9E1D3', relatedMaterialIds: ['denim', 'linen'] },
+  { id: 'denim', name: 'Denim', aliases: ['denim', 'selvedge', 'selvage', 'raw denim', 'jean', 'jeans'], family: 'plant', summary: 'A sturdy cotton twill, usually indigo-dyed warp with a white weft.', ageing: 'Fades where it creases and rubs, recording how it is worn.', swatch: '#2F4A6D', relatedMaterialIds: ['cotton'] },
+  { id: 'linen', name: 'Linen', aliases: ['linen', 'flax'], family: 'plant', summary: 'A strong, cool fibre from the flax plant, ideal for heat.', ageing: 'Wrinkles easily and becomes softer and more supple with every wash.', swatch: '#D8CDB4', relatedMaterialIds: ['cotton'] },
+  { id: 'hemp', name: 'Hemp', aliases: ['hemp'], family: 'plant', summary: 'A durable bast fibre similar to linen, grown with little water.', ageing: 'Starts stiff and softens considerably over years of wear.', swatch: '#B9AE8E', relatedMaterialIds: ['linen'] },
+  { id: 'wool', name: 'Wool', aliases: ['wool', 'merino', 'lambswool', 'tweed', 'flannel', 'worsted', 'boiled wool', 'shetland', 'woollen', 'woolen', 'wools'], family: 'animal', summary: 'A warm, elastic fibre that regulates temperature and resists odour.', ageing: 'Lasts decades with airing and brushing; heat and agitation can felt and shrink it.', swatch: '#8C7B6B', relatedMaterialIds: ['cashmere'] },
+  { id: 'cashmere', name: 'Cashmere', aliases: ['cashmere'], family: 'animal', summary: 'A very soft, fine fibre from cashmere goats.', ageing: 'Pills in friction areas; careful de-pilling keeps it looking new for years.', swatch: '#C9B8A6', relatedMaterialIds: ['wool'] },
+  { id: 'silk', name: 'Silk', aliases: ['silk', 'satin', 'charmeuse', 'crepe de chine'], family: 'animal', summary: 'A smooth, lustrous protein fibre, light yet strong.', ageing: 'Weakened by sunlight, sweat and harsh detergents; water can spot some silks.', swatch: '#E8D8C3', relatedMaterialIds: ['viscose'] },
+  { id: 'leather', name: 'Leather', aliases: ['leather', 'full grain', 'full-grain', 'calfskin', 'cowhide', 'shell cordovan', 'cordovan', 'patent leather'], family: 'leather', summary: 'Tanned animal hide; strong, mouldable and repairable.', ageing: 'Develops patina and moulds to the wearer; dries and cracks without conditioning.', swatch: '#7A4A2E', relatedMaterialIds: ['suede'] },
+  { id: 'suede', name: 'Suede', aliases: ['suede', 'nubuck'], family: 'leather', summary: 'Leather with a brushed, napped surface.', ageing: 'Marks and absorbs water easily; regular brushing restores the nap.', swatch: '#A47551', relatedMaterialIds: ['leather'] },
+  { id: 'polyester', name: 'Polyester', aliases: ['polyester', 'poly', 'recycled polyester', 'fleece'], family: 'synthetic', summary: 'A durable, quick-drying synthetic made from petroleum or recycled plastic.', ageing: 'Holds shape and colour; can pill and hold odours, and sheds microfibres in the wash.', swatch: '#9AA5B1', relatedMaterialIds: ['nylon'] },
+  { id: 'nylon', name: 'Nylon', aliases: ['nylon', 'polyamide', 'ripstop'], family: 'synthetic', summary: 'A strong, abrasion-resistant synthetic used in outerwear and hosiery.', ageing: 'Very tough but melts under a hot iron; tears can be patched.', swatch: '#6E7B85', relatedMaterialIds: ['polyester'] },
+  { id: 'viscose', name: 'Viscose / rayon', aliases: ['viscose', 'rayon', 'modal', 'lyocell', 'tencel', 'cupro'], family: 'regenerated', summary: 'Fibres regenerated from wood cellulose, with a soft drape.', ageing: 'Weaker when wet and prone to shrinking; gentle washing keeps its shape.', swatch: '#CFC2D6', relatedMaterialIds: ['silk', 'cotton'] },
+  { id: 'acetate', name: 'Acetate', aliases: ['acetate', 'cellulose acetate', 'zyl'], family: 'eyewear', summary: 'A plant-based plastic used for frames, with deep, layered colour.', ageing: 'Can be warmed and adjusted by an optician; heat in cars can warp it.', swatch: '#5B3A29', relatedMaterialIds: ['frame-metal'] },
+  { id: 'frame-metal', name: 'Titanium & metal frames', aliases: ['titanium', 'beta titanium', 'stainless steel', 'metal frame', 'monel'], family: 'eyewear', summary: 'Light, strong frames; titanium is hypoallergenic and corrosion-resistant.', ageing: 'Hinges and nose pads wear first and are usually replaceable.', swatch: '#A8A9AD', relatedMaterialIds: ['acetate'] },
+];
+
+export const guides: Guide[] = [
+  { id: 'read-a-care-label', topic: 'provenance', title: 'Read a care label and fibre content', summary: 'What the symbols, fibre percentages and country of origin tell you.', steps: ['Check fibre content first: it decides how to wash, dry and iron.', 'The tub symbol gives the maximum wash temperature; a hand means hand wash only.', 'A circle means professional cleaning; a crossed-out symbol means avoid that step.', 'Country of origin is where the garment was made, not where the fibre was grown.'], materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear', 'Accessory', 'Shoes'] },
+  { id: 'spot-quality-construction', topic: 'construction', title: 'Spot quality construction', summary: 'Seams, stitching and finishing that predict how long a garment will last.', steps: ['Look for dense, even stitching and seams with generous allowances you could let out.', 'Patterns that match at seams and pockets suggest care in cutting.', 'Felled or bound seams outlast exposed overlocked edges on hard-wearing pieces.', 'Buttons sewn with a shank, and spare buttons, signal a garment made to be kept.'], materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear'] },
+  { id: 'wash-wool-by-hand', topic: 'care', title: 'Wash wool and cashmere by hand', summary: 'Gentle, cool washing that avoids felting and shrinking.', steps: ['Air it first: wool often only needs a day on a hanger to freshen.', 'Use cool water and a wool-specific detergent; avoid rubbing or wringing.', 'Squeeze water out, roll in a towel, then dry flat away from direct heat.', 'Store folded, clean, with cedar or lavender to deter moths.'], seeASpecialist: 'Tailored wool jackets and coats are best dry cleaned sparingly by a cleaner you trust.', materialIds: ['wool', 'cashmere'], categories: [] },
+  { id: 'remove-pills', topic: 'longevity', title: 'Remove pilling from knitwear', summary: 'Restore a jumper that has bobbled in high-friction areas.', steps: ['Lay the garment flat on a firm surface.', 'Use a fabric comb or sweater stone with light, short strokes.', 'Work in one direction and stop once the surface is smooth.', 'Pilling slows as loose short fibres are removed; it is not a defect.'], materialIds: ['wool', 'cashmere', 'polyester'], categories: [] },
+  { id: 'care-for-silk', topic: 'care', title: 'Care for silk', summary: 'Keep silk smooth and its colour true.', steps: ['Hand wash in cool water with a gentle detergent, or follow a dry-clean label.', 'Never wring; press water out in a towel and dry away from sun.', 'Iron inside out on a low setting while slightly damp.', 'Apply perfume and deodorant before dressing; both can mark silk.'], materialIds: ['silk'], categories: [] },
+  { id: 'wash-denim-less', topic: 'care', title: 'Wash denim less, and cold', summary: 'Keep indigo and fit for longer.', steps: ['Wash only when dirty, inside out, in cold water.', 'Hang to dry; tumble drying shrinks and stresses the fibres.', 'Spot clean small marks instead of a full wash.', 'Expect raw denim to shrink and fade; that is part of its character.'], materialIds: ['denim'], categories: [] },
+  { id: 'care-linen-cotton', topic: 'care', title: 'Wash cotton and linen', summary: 'Everyday washing that limits shrinking and fading.', steps: ['Wash at the label temperature, usually 30–40°C, with similar colours.', 'Reshape while damp and line dry; linen irons best slightly damp.', 'Dry out of strong sun to slow fading.', 'Embrace linen creases; pressing them flat every time wears the fibres.'], materialIds: ['cotton', 'linen', 'hemp'], categories: [] },
+  { id: 'care-regenerated', topic: 'care', title: 'Wash viscose, modal and lyocell', summary: 'These fibres are weaker when wet, so handle gently.', steps: ['Use a cool, gentle cycle in a mesh bag, or hand wash.', 'Do not wring or tumble dry; reshape and dry flat or on a hanger.', 'Iron on low while slightly damp, inside out.'], materialIds: ['viscose'], categories: [] },
+  { id: 'care-synthetics', topic: 'care', title: 'Wash synthetics and reduce microfibres', summary: 'Keep polyester and nylon fresh while shedding less into waterways.', steps: ['Wash full loads on cool, short cycles; friction and heat shed more fibres.', 'A microfibre-catching wash bag or filter reduces shedding.', 'Never iron nylon hot; it melts.', 'Reproof technical shells as the maker recommends to restore water resistance.'], materialIds: ['polyester', 'nylon'], categories: [] },
+  { id: 'darn-a-hole', topic: 'repair', title: 'Darn a hole in knitwear or socks', summary: 'A visible or invisible mend that adds years of wear.', steps: ['Place a darning egg, mushroom or a smooth ball under the hole.', 'Stitch rows across the hole into sound fabric on each side.', 'Weave across those rows at right angles to build a patch.', 'Choose matching yarn to hide it, or a contrast colour to celebrate it.'], materialIds: ['wool', 'cashmere', 'cotton'], categories: [] },
+  { id: 'sew-a-button', topic: 'repair', title: 'Sew on a button that stays', summary: 'The most common repair, done properly.', steps: ['Use doubled thread and start from the back of the fabric.', 'Leave a little space under the button so it can sit over the buttonhole.', 'Wrap the thread around the stitches under the button to form a shank.', 'Finish with several small stitches on the back.'], materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear'] },
+  { id: 'patch-denim', topic: 'repair', title: 'Patch worn denim', summary: 'Reinforce thin areas before they become holes.', steps: ['Repair thinning knees and crotches early, before the fabric splits.', 'Back the area with a slightly larger denim patch inside.', 'Sew dense parallel lines through both layers by hand or machine.', 'Many tailors and denim shops offer this as a quick, inexpensive repair.'], materialIds: ['denim'], categories: [] },
+  { id: 'when-to-tailor', topic: 'alteration', title: 'What a tailor can change', summary: 'Small alterations that make a garment fit for years.', steps: ['Easy and affordable: hems, sleeve length, taking in a waist, tapering a leg.', 'Possible but skilled: shortening jacket sleeves with working buttons, adjusting a seat.', 'Rarely worth it: changing shoulders or making something more than one size larger.', 'Check the seam allowance inside before buying something that needs letting out.'], seeASpecialist: 'Bring the shoes you will wear when hemming trousers, so the length is right.', materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear'] },
+  { id: 'leather-shoe-care', topic: 'footwear', title: 'Care for leather shoes', summary: 'Clean, condition, protect, rest.', steps: ['Rotate pairs so leather can dry for a day between wears; use cedar shoe trees.', 'Brush off dirt, then wipe with a barely damp cloth.', 'Condition every few months so the leather does not dry and crack.', 'Polish or cream to restore colour and add a protective layer.'], materialIds: ['leather'], categories: ['Shoes'] },
+  { id: 'suede-care', topic: 'footwear', title: 'Care for suede', summary: 'Keep the nap clean and water marks away.', steps: ['Treat new suede with a protector spray before first wear.', 'Brush with a suede brush to lift the nap and remove dust.', 'Use a suede eraser on marks; let wet suede dry naturally, then brush.'], materialIds: ['suede'], categories: [] },
+  { id: 'resole-shoes', topic: 'construction', title: 'Resoling and how shoes are made', summary: 'Why some shoes can be resoled many times and others cannot.', steps: ['Goodyear-welted and Blake-stitched shoes are stitched to the sole and can be resoled.', 'Look for stitching around the edge of the sole and a separate heel stack.', 'Cemented (glued) shoes are lighter but are harder to resole well.', 'Resole before wear reaches the welt or the insole to keep the upper sound.'], seeASpecialist: 'A cobbler can tell you whether a resole or a half-sole and heel is enough.', materialIds: ['leather'], categories: ['Shoes'] },
+  { id: 'leather-jacket-care', topic: 'care', title: 'Care for a leather jacket or bag', summary: 'Leather that is fed and stored well lasts for decades.', steps: ['Wipe with a damp cloth and let it dry naturally away from heat.', 'Condition once or twice a year, testing on a hidden area first.', 'Hang jackets on a broad hanger; stuff bags to keep their shape.', 'Store in breathable cotton, never plastic.'], seeASpecialist: 'Tears, lining replacement and colour restoration are best left to a leather specialist.', materialIds: ['leather'], categories: ['Outerwear', 'Accessory'] },
+  { id: 'clean-eyewear', topic: 'eyewear', title: 'Clean glasses without scratching them', summary: 'The everyday routine that keeps lenses clear and coatings intact.', steps: ['Rinse lenses under lukewarm water to remove grit first.', 'Use a drop of mild dish soap, rinse, then dry with a clean microfibre cloth.', 'Avoid paper towels, clothing and household glass cleaners, which scratch or strip coatings.', 'Store in a hard case, lenses up, never on a car dashboard.'], materialIds: ['acetate', 'frame-metal'], categories: [], brandSpecialties: ['eyewear'] },
+  { id: 'adjust-eyewear', topic: 'eyewear', title: 'Keep frames fitting and repairable', summary: 'Small adjustments and parts keep good frames going for years.', steps: ['Take glasses off with both hands to avoid stretching the hinges.', 'Loose screws and slipping fit are quick fixes at most opticians.', 'Nose pads, temple tips and screws are replaceable parts.', 'Heat can warp acetate: keep frames out of hot cars.'], seeASpecialist: 'Let an optician warm and bend acetate or titanium frames; doing it cold can snap them.', materialIds: ['acetate', 'frame-metal'], categories: [], brandSpecialties: ['eyewear'] },
+  { id: 'store-seasonally', topic: 'longevity', title: 'Store clothes between seasons', summary: 'Clean, dry, breathable storage prevents moths, mildew and yellowing.', steps: ['Clean everything before storing; moths and stains target worn garments.', 'Fold knitwear; hang structured coats and jackets on shaped hangers.', 'Use breathable cotton bags or boxes rather than plastic.', 'Check stored wool every few months for signs of moths.'], materialIds: ['wool', 'cashmere', 'silk'], categories: ['Outerwear'] },
+  { id: 'resell-or-pass-on', topic: 'reuse', title: 'Resell, swap or pass on', summary: 'Give a garment its next life, and its story with it.', steps: ['Clean and repair before passing a garment on; small fixes raise value.', 'Photograph labels and any wear honestly when reselling.', 'Swap with friends or community groups for pieces that no longer fit.', 'Write down where it came from and what it has been through; provenance makes clothes worth keeping.'], materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear', 'Shoes', 'Accessory'] },
+  { id: 'stain-basics', topic: 'care', title: 'Stain basics', summary: 'Act fast, blot, and use cold water first.', steps: ['Blot, do not rub, to lift as much as possible.', 'Rinse from the back of the fabric with cold water; hot water can set protein stains.', 'Test any stain remover on a hidden area first.', 'Take delicate, dry-clean-only or valuable pieces straight to a cleaner and tell them what the stain is.'], materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear'] },
+];
+
+const materialById = new Map(materials.map((material) => [material.id, material]));
+const guideById = new Map(guides.map((guide) => [guide.id, guide]));
+
+export function findMaterial(id?: string) {
+  return id ? materialById.get(id) : undefined;
+}
+
+export function findGuide(id?: string) {
+  return id ? guideById.get(id) : undefined;
+}
+
+export function guidesForMaterial(materialId: string) {
+  return guides.filter((guide) => guide.materialIds.includes(materialId));
+}
+
+export function materialsForGuide(guide: Guide) {
+  return guide.materialIds.map(findMaterial).filter((material): material is Material => Boolean(material));
+}
+
+export function guidesForTopic(topic: GuideTopic) {
+  return guides.filter((guide) => guide.topic === topic);
+}
+
+function normalize(value: string) {
+  return value.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/**
+ * Match free text such as "80% wool, 20% nylon" or "Selvedge denim" to materials by whole
+ * words. Denim implies cotton, so only the more specific node is kept.
+ */
+export function materialsInText(text?: string): Material[] {
+  if (!text?.trim()) return [];
+  const haystack = ` ${normalize(text).replace(/[^a-z0-9%]+/g, ' ')} `;
+  const found = new Set<string>();
+  for (const material of materials) {
+    // Whole words only: "polyamide" must not match "poly", nor "woolly" match "wool".
+    if (material.aliases.some((alias) => haystack.includes(` ${normalize(alias)} `))) found.add(material.id);
+  }
+  // A denim match already implies cotton; keep the more specific node only.
+  if (found.has('denim')) found.delete('cotton');
+  return materials.filter((material) => found.has(material.id));
+}
+
+export type GarmentLike = { category?: string; material?: string; brandSpecialties?: string[] };
+
+/**
+ * Guides for a garment someone owns: those linked to its materials, those for its category,
+ * and those for its brand's specialty (e.g. eyewear). Material-specific guides come first.
+ */
+export function guidesForGarment({ category, material, brandSpecialties = [] }: GarmentLike): Guide[] {
+  const matched = materialsInText(material).map((item) => item.id);
+  const byMaterial = guides.filter((guide) => guide.materialIds.some((id) => matched.includes(id)));
+  const bySpecialty = guides.filter((guide) => guide.brandSpecialties?.some((specialty) => brandSpecialties.includes(specialty)));
+  const byCategory = guides.filter((guide) => category && guide.categories.includes(category as GarmentCategory));
+  const ordered = [...byMaterial, ...bySpecialty, ...byCategory];
+  return ordered.filter((guide, index) => ordered.findIndex((item) => item.id === guide.id) === index);
+}
