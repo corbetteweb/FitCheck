@@ -23,6 +23,8 @@ catalog on-device.
 | `PORT` | `4000` | Listen port |
 | `HOST` | `0.0.0.0` | Listen address |
 | `CORS_ORIGINS` | none | Comma-separated browser origins allowed to call the API, or `*` |
+| `REVIEWER_TOKENS` | none | `name:token` pairs (comma-separated, tokens at least 16 characters) for the review team |
+| `REVIEW_TARGET_HOURS` | `48` | How long a manual review should take before it is flagged overdue |
 
 ## Endpoints
 
@@ -46,6 +48,49 @@ Resolves a stored catalog id to its record: `{ "kind", "result" }`, or 404.
 ### `GET /health`
 
 `{ "status": "ok" }`
+
+## Role verification
+
+Professional and business roles are verified as described in
+`docs/persona-onboarding.md`. The rules (registrable domains, free-mail providers,
+`chooseVerification`) live in `packages/verification` and are re-run on the server, so the
+app is never trusted to pick its own method.
+
+> **No email provider yet.** Codes go through the `EmailSender` interface. Until a provider is
+> chosen, `ConsoleEmailSender` only **logs** messages, codes included. Don't run it in
+> production with real applicants.
+
+### Applicants
+
+Creating an application returns an `applicantToken`. Every later applicant call sends it as
+`Authorization: Bearer <token>`.
+
+| Route | Purpose |
+| --- | --- |
+| `POST /verification/applications` | Create an application. Body: `role`, `organizationId` or `proposedName`, `website`, `workEmail`, `evidenceLinks`, `note`, `preferManual`. A matching work email gets a code; anything else goes to review. |
+| `POST /verification/applications/:id/code` | Confirm the 6-digit code (`{ "code": "123456" }`). |
+| `POST /verification/applications/:id/resend` | Send a new code. Rate-limited, with `Retry-After`. |
+| `GET /verification/applications/:id` | Current status and reason. The email is masked and no secrets are returned. |
+
+**Code rules:**
+
+- Codes expire after 15 minutes and are stored only as salted hashes.
+- After 5 wrong codes the application moves to manual review.
+- After a code is sent, there's a 60-second wait before another can be requested, and at most
+  5 codes are sent per hour.
+
+### Review team
+
+Reviewer calls send `Authorization: Bearer <reviewer token>`.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /review/applications?status=pending_review` | The queue, oldest first, with `dueAt` and `overdue`. |
+| `GET /review/applications/:id` | Full details and the audit trail (no secrets). |
+| `POST /review/applications/:id/decision` | `{ "outcome": "approved" \| "rejected", "reason": "..." }`. A rejection needs a reason of at least 10 characters that the applicant can act on. Each decision is recorded with the reviewer's name. |
+
+Applications are kept in memory for now and are lost on restart. Postgres arrives with the
+backend scaffold.
 
 ## Catalog data
 

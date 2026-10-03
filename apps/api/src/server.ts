@@ -2,12 +2,17 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { type CatalogSearchKind, findCatalogEntity, MAX_SEARCH_LIMIT, searchCatalogEntities } from '@fitcheck/catalog';
 
+import { handleVerificationRoute } from './verification/routes.ts';
+import { VerificationError, type VerificationService } from './verification/service.ts';
+
 const SEARCH_KINDS: CatalogSearchKind[] = ['brand', 'retailer', 'location', 'product'];
 const MAX_QUERY_LENGTH = 100;
 
 export type ApiOptions = {
   /** Origins allowed to call the API from a browser; '*' allows any. */
   corsOrigins?: string[];
+  /** Role verification; omitted, the /verification and /review routes are not served. */
+  verification?: { service: VerificationService; reviewers: { name: string; hash: string }[]; now?: () => Date };
 };
 
 function isSearchKind(value: string | null): value is CatalogSearchKind {
@@ -19,8 +24,8 @@ function optionalParam(params: URLSearchParams, name: string) {
   return value ? value.slice(0, MAX_QUERY_LENGTH) : undefined;
 }
 
-function sendJson(response: ServerResponse, status: number, body: unknown) {
-  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': status === 200 ? 'public, max-age=60' : 'no-store' });
+function sendJson(response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}, cacheable = true) {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': status === 200 && cacheable ? 'public, max-age=60' : 'no-store', ...headers });
   response.end(JSON.stringify(body));
 }
 
@@ -59,16 +64,31 @@ function handleSearch(params: URLSearchParams, response: ServerResponse) {
   return sendJson(response, 200, { kind, results });
 }
 
-export function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [] }: ApiOptions = {}) {
+export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification }: ApiOptions = {}) {
   applyCors(request, response, corsOrigins);
 
   if (request.method === 'OPTIONS') {
-    response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '600' });
+    response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '600' });
     return response.end();
   }
-  if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Only GET is supported.');
 
   const url = new URL(request.url || '/', 'http://localhost');
+
+  if (verification) {
+    try {
+      const reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()));
+      // Verification responses are private and never cached.
+      if (reply) return sendJson(response, reply.status, reply.body, reply.headers, false);
+    } catch (error) {
+      if (error instanceof VerificationError) {
+        return sendJson(response, error.status, { error: { code: error.code, message: error.message } }, error.retryAfterSeconds ? { 'Retry-After': String(error.retryAfterSeconds) } : {}, false);
+      }
+      throw error;
+    }
+  }
+
+  if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Only GET is supported.');
+
   if (url.pathname === '/health') return sendJson(response, 200, { status: 'ok' });
   if (url.pathname === '/catalog/search') return handleSearch(url.searchParams, response);
 
@@ -86,12 +106,10 @@ export function handleRequest(request: IncomingMessage, response: ServerResponse
 
 export function createApiServer(options: ApiOptions = {}): Server {
   return createServer((request, response) => {
-    try {
-      handleRequest(request, response, options);
-    } catch (error) {
+    handleRequest(request, response, options).catch((error: unknown) => {
       console.error(error);
       if (!response.headersSent) sendError(response, 500, 'internal_error', 'Something went wrong.');
       else response.end();
-    }
+    });
   });
 }

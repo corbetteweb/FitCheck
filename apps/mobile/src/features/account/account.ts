@@ -166,6 +166,34 @@ export function submitRoleSetup(state: AccountState, setup: RoleSetup, now = new
   return { state: { ...state, roles: state.roles.map((item) => (item.role === setup.role ? updated : item)) } };
 }
 
+/** The server's view of an application, as returned by the verification API. */
+export type ServerApplicationView = { id: string; status: VerificationRequest['status']; method: VerificationRequest['method']; reason: string; codeExpiresAt?: string };
+
+/**
+ * Apply the server's view of a role's application: it is the authority on method, status and
+ * reason. Approval verifies the role; rejection marks it so the member can reapply.
+ */
+export function applyServerApplication(state: AccountState, role: Role, view: ServerApplicationView, applicantToken?: string, now = new Date()): AccountState {
+  return {
+    ...state,
+    roles: state.roles.map((membership) => {
+      if (membership.role !== role || !membership.verification) return membership;
+      const verification: VerificationRequest = {
+        ...membership.verification,
+        applicationId: view.id,
+        method: view.method,
+        status: view.status,
+        reason: view.reason,
+        ...(applicantToken ? { applicantToken } : {}),
+      };
+      if (view.codeExpiresAt) verification.codeExpiresAt = view.codeExpiresAt;
+      else delete verification.codeExpiresAt;
+      const status: RoleStatus = view.status === 'approved' ? 'verified' : view.status === 'rejected' ? 'rejected' : membership.status;
+      return { ...membership, verification, status, ...(status !== membership.status ? { decidedAt: now.toISOString() } : {}) };
+    }),
+  };
+}
+
 export const ROLE_STATUS_LABELS: Record<RoleStatus, string> = {
   active: 'Active',
   pending_verification: 'Pending verification',

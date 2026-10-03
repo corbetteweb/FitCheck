@@ -16,6 +16,8 @@ type AccountContextValue = A.AccountState & {
   completeOnboarding: () => void;
   /** Returns field errors, or undefined when the setup was saved. */
   submitRoleSetup: (setup: RoleSetup) => Record<string, string | undefined> | undefined;
+  /** Record the verification server's view of a role's application. */
+  syncApplication: (role: A.Role, view: A.ServerApplicationView, applicantToken?: string) => void;
 };
 
 const AccountContext = createContext<AccountContextValue | null>(null);
@@ -57,6 +59,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     },
     chooseRoles: (roles) => setState((current) => A.chooseRoles(current, roles)),
     completeOnboarding: () => setState((current) => A.completeOnboarding(current)),
+    syncApplication: (role, view, applicantToken) => setState((current) => A.applyServerApplication(current, role, view, applicantToken)),
     submitRoleSetup: (setup) => {
       const result = A.submitRoleSetup(state, setup);
       if (result.errors) return result.errors;

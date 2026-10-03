@@ -170,7 +170,7 @@ These belong to other stories or later work:
 | --- | --- | --- |
 | 1 | The onboarding flow (steps 1–6) on the device. Age screen and age bands with minor-safe defaults. The role picker and the `RoleMembership` model with pending states. Profile shows roles and their status, and lets members add a role later. | Nothing; can start now |
 | 2 | Role setup forms. Evidence capture for applications. The domain-match and free-mail rules as tested pure functions. "Pending review" and "Unverified" UI states. | PR 1 |
-| 3 | API endpoints for role applications. Sending and checking one-time codes. A review queue for the Atinuda team, with an audit trail. | An email provider and an admin surface |
+| 3 | API endpoints for role applications. Sending and checking one-time codes. A review queue for the Atinuda team, with an audit trail. | Built with a pluggable email sender (log-only until a provider is chosen) and reviewer tokens instead of an admin UI |
 
 ## Open questions
 
