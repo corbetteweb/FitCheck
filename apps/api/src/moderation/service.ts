@@ -4,6 +4,7 @@ import {
 } from '@fitcheck/safety';
 
 import { ApiError } from '../http.ts';
+import type { EmailSender } from '../verification/email.ts';
 
 export const REPORT_TARGET_TYPES = ['user', 'post', 'comment', 'message'] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
@@ -56,7 +57,17 @@ export type ModerationCase = {
   /** When a moderator should have looked at it, by priority. */
   dueAt: string;
   closedAt?: string;
+  /**
+   * Interim hold placed automatically on content reported for child safety: hidden from
+   * everyone until a moderator acts or closes the case.
+   */
+  hold?: { at: string; reason: string };
+  /** When the urgent-report alert was sent. */
+  alertedAt?: string;
 };
+
+/** Where urgent reports are sent the moment they arrive, so they are handled out of hours too. */
+export type UrgentAlerts = { email: EmailSender; to: string };
 
 export type ModerationPolicy = {
   /** Hours to first review by priority. Proposed in docs/safety.md until the owner decides. */
@@ -117,10 +128,51 @@ export class ModerationService {
 
   private readonly policy: ModerationPolicy;
   private readonly clock: () => Date;
+  private readonly alerts?: UrgentAlerts;
 
-  constructor(policy: ModerationPolicy = DEFAULT_MODERATION_POLICY, clock: () => Date = () => new Date()) {
+  constructor(policy: ModerationPolicy = DEFAULT_MODERATION_POLICY, clock: () => Date = () => new Date(), alerts?: UrgentAlerts) {
     this.policy = policy;
     this.clock = clock;
+    this.alerts = alerts;
+  }
+
+  /** Lift an interim hold, recording why. */
+  private release(item: ModerationCase, actor: string, why: string) {
+    if (!item.hold) return;
+    delete item.hold;
+    this.log(item, actor, 'hold_released', why);
+  }
+
+  /**
+   * Email the urgent-report address. Only ids and categories are sent; evidence and the
+   * reporter's details stay in the moderation queue. A failed email never loses the report.
+   */
+  private async alert(item: ModerationCase, reason: ReportReason) {
+    if (!this.alerts || item.alertedAt) return;
+    item.alertedAt = this.now().toISOString();
+    const label = REPORT_REASONS.find((entry) => entry.reason === reason)?.label ?? reason;
+    const steps = [item.state === 'escalated' ? 'escalated' : '', item.hold ? 'content hidden until a moderator decides' : ''].filter(Boolean).join('; ');
+    try {
+      await this.alerts.email.send({
+        to: this.alerts.to,
+        subject: `[Urgent report] ${label}: case ${item.id}`,
+        text: [
+          `An urgent report arrived at ${item.reports.at(-1)?.receivedAt}.`,
+          `Case: ${item.id}`,
+          `Reason: ${label}`,
+          `Reported: ${item.targetType} ${item.targetId} (owner ${item.targetOwnerUserId})`,
+          `Reports on this case: ${item.reports.length}`,
+          `Automatic steps: ${steps || 'none'}`,
+          `Review by: ${item.dueAt}`,
+          '',
+          'Open the moderation queue (GET /moderation/cases) to review it. If someone may be in immediate danger, contact the local emergency services.',
+        ].join('\n'),
+      });
+      this.log(item, 'system', 'alert_sent', this.alerts.to);
+    } catch (error) {
+      delete item.alertedAt;
+      this.log(item, 'system', 'alert_failed', error instanceof Error ? error.message.slice(0, 200) : 'unknown error');
+    }
   }
 
   private now() {
@@ -149,6 +201,7 @@ export class ModerationService {
     if (to === 'closed') item.closedAt = this.now().toISOString();
     else delete item.closedAt;
     this.log(item, actor, `${from}->${to}`, detail);
+    if (to === 'closed') this.release(item, actor, 'case closed');
   }
 
   private throttle(source: string) {
@@ -211,11 +264,26 @@ export class ModerationService {
       if (due < item.dueAt) item.dueAt = due;
       this.log(item, 'system', 'priority_raised', priority);
     }
-    // Child-safety reports skip triage and go straight to the escalation path.
-    if (reason === 'child_safety' && (item.state === 'received' || item.state === 'triaged' || item.state === 'under_review')) {
-      this.move(item, 'escalated', 'system', 'child safety report');
+    // Urgent reports skip triage and go straight to the escalation path.
+    if (priority === 'urgent' && (item.state === 'received' || item.state === 'triaged' || item.state === 'under_review')) {
+      this.move(item, 'escalated', 'system', `${reason} report`);
     }
+    // Content reported for child safety is hidden at once until a moderator decides. Accounts
+    // are never suspended automatically, and threats are escalated but not hidden, so a
+    // single false report cannot take an account or post down.
+    if (reason === 'child_safety' && item.targetType !== 'user' && !item.hold && item.state !== 'closed') {
+      item.hold = { at: receivedAt, reason: 'child_safety' };
+      this.log(item, 'system', 'interim_hold', 'child safety report');
+    }
+    if (priority === 'urgent') void this.alert(item, reason);
     return { id: report.id, status: 'received' as const, receivedAt };
+  }
+
+  /** Re-send alerts that failed, for urgent cases still open. Returns how many were tried. */
+  async retryAlerts() {
+    const pending = [...this.cases.values()].filter((item) => item.priority === 'urgent' && item.state !== 'closed' && !item.alertedAt);
+    await Promise.all(pending.map((item) => this.alert(item, item.reports.find((report) => report.priority === 'urgent')?.reason ?? 'other')));
+    return pending.length;
   }
 
   /** Open cases (or one state), urgent first, then oldest first. */
@@ -261,6 +329,8 @@ export class ModerationService {
       record.until = new Date(this.now().getTime() + days * 86_400_000).toISOString();
     }
     item.actions.push(record);
+    // The moderator's decision replaces any interim hold.
+    this.release(item, `moderator:${moderator}`, `decided: ${action}`);
     this.move(item, 'actioned', `moderator:${moderator}`, `${action}${ACCOUNT_ACTIONS.includes(action) ? ` on ${item.targetOwnerUserId}` : ''}`);
     return item;
   }
@@ -279,17 +349,18 @@ export class ModerationService {
   }
 
   /**
-   * Actions in force that the app must apply: removed content, and suspended or banned
-   * accounts. Contains no reasons, reporters or moderator names.
+   * Actions in force that the app must apply: removed or held content, and suspended or
+   * banned accounts. Contains no reasons, reporters or moderator names.
    */
   enforcement() {
     const now = this.now().toISOString();
-    const content: { targetType: ReportTargetType; targetId: string }[] = [];
+    const content: { targetType: ReportTargetType; targetId: string; status: 'removed' | 'held' }[] = [];
     const accounts: { userId: string; action: 'temporary_suspension' | 'permanent_ban'; until?: string }[] = [];
     for (const item of this.cases.values()) {
+      if (item.hold) content.push({ targetType: item.targetType, targetId: item.targetId, status: 'held' });
       for (const action of item.actions) {
         if (action.reversed) continue;
-        if (action.action === 'content_removal') content.push({ targetType: item.targetType, targetId: item.targetId });
+        if (action.action === 'content_removal') content.push({ targetType: item.targetType, targetId: item.targetId, status: 'removed' });
         if (action.action === 'permanent_ban') accounts.push({ userId: item.targetOwnerUserId, action: 'permanent_ban' });
         if (action.action === 'temporary_suspension' && action.until && action.until > now) accounts.push({ userId: item.targetOwnerUserId, action: 'temporary_suspension', until: action.until });
       }

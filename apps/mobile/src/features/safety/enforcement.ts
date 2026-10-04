@@ -6,8 +6,11 @@ export type EnforcementTargetType = 'user' | 'post' | 'comment' | 'message';
 
 export type AccountRestriction = { userId: string; action: 'temporary_suspension' | 'permanent_ban'; until?: string };
 
+/** 'held' content is hidden while an urgent report is reviewed; 'removed' is a decision. */
+export type ContentStatus = 'removed' | 'held';
+
 export type Enforcement = {
-  content: { targetType: EnforcementTargetType; targetId: string }[];
+  content: { targetType: EnforcementTargetType; targetId: string; status: ContentStatus }[];
   accounts: AccountRestriction[];
   /** When the list was fetched; it is cached so it still applies offline. */
   fetchedAt: string;
@@ -24,7 +27,7 @@ export function parseEnforcement(body: unknown, fetchedAt: Date): Enforcement {
   const content = (Array.isArray(input.content) ? input.content : []).flatMap((item) => {
     const entry = (item ?? {}) as Record<string, unknown>;
     return TARGET_TYPES.includes(entry.targetType as EnforcementTargetType) && isString(entry.targetId)
-      ? [{ targetType: entry.targetType as EnforcementTargetType, targetId: entry.targetId }] : [];
+      ? [{ targetType: entry.targetType as EnforcementTargetType, targetId: entry.targetId, status: entry.status === 'held' ? 'held' as const : 'removed' as const }] : [];
   });
   const accounts = (Array.isArray(input.accounts) ? input.accounts : []).flatMap((item): AccountRestriction[] => {
     const entry = (item ?? {}) as Record<string, unknown>;
@@ -38,8 +41,14 @@ export function parseEnforcement(body: unknown, fetchedAt: Date): Enforcement {
   return { content, accounts, fetchedAt: fetchedAt.toISOString() };
 }
 
+/** Whether content is hidden, and why; a removal outranks a hold. */
+export function contentStatus(enforcement: Enforcement, targetType: EnforcementTargetType, targetId: string): ContentStatus | undefined {
+  const matches = enforcement.content.filter((item) => item.targetType === targetType && item.targetId === targetId);
+  return matches.some((item) => item.status === 'removed') ? 'removed' : matches.length ? 'held' : undefined;
+}
+
 export function isContentRemoved(enforcement: Enforcement, targetType: EnforcementTargetType, targetId: string) {
-  return enforcement.content.some((item) => item.targetType === targetType && item.targetId === targetId);
+  return contentStatus(enforcement, targetType, targetId) !== undefined;
 }
 
 /** The restriction on an account right now; a suspension ends at its `until` time. */

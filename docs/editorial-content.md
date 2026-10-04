@@ -39,10 +39,11 @@ aesthetics only, never personal traits.
 - **Freshness:** Home's editors' picks show the 3 newest pieces, so publishing weekly
   keeps the fallback current.
 
-## Ownership and moderation (Proposed, needs a decision)
+## Ownership and moderation
 
-- **Editorial lead (Atinuda):** owns the calendar, writes or commissions pieces, and
-  approves publication.
+- **Editorial owner (decided 2026-10-04): the product owner, Timothy Corbette.** Owns the
+  calendar, writes or commissions pieces, approves publication, and replaces the
+  placeholder seed copy before launch.
 - Editorial posts go through the same moderation and reporting paths as member posts.
   The Official badge does not exempt them.
 - Featuring a member's outfit in a gallery requires that member's opt-in, and credits

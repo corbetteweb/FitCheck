@@ -31,17 +31,21 @@ export function PostCard({ post, showAuthor = true, reason, showFeedback = false
   const author = creator ? `${creator.displayName}${creator.isOfficial ? ' · Official' : ''}` : undefined;
   const [optionsOpen, setOptionsOpen] = useState(false);
   const { showMoreLike, showLessLike, markNotInterested, muteTag, mutedTags } = usePreferences();
-  const { isRemoved } = useEnforcement();
+  const { statusOf } = useEnforcement();
+  const enforced = statusOf('post', post.id);
   const act = (action: () => void) => {
     action();
     setOptionsOpen(false);
   };
 
-  if (post.moderationStatus === 'removed' || isRemoved('post', post.id)) {
+  if (post.moderationStatus === 'removed' || enforced) {
+    const [label, message] = enforced === 'held'
+      ? ['Under review', 'This post is hidden while our team reviews a report about it.']
+      : ['Removed', 'This post was removed for breaking the community guidelines.'];
     return (
-      <View accessible accessibilityLabel="Removed post. This post was removed for breaking the community guidelines." className="gap-1 rounded-card border border-border bg-muted p-5">
-        <Text className="text-xs font-bold uppercase tracking-widest text-foreground">Removed</Text>
-        <Text className="text-sm leading-5 text-foreground">This post was removed for breaking the community guidelines.</Text>
+      <View accessible accessibilityLabel={`${label === 'Removed' ? 'Removed' : 'Hidden'} post. ${message}`} className="gap-1 rounded-card border border-border bg-muted p-5">
+        <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{label}</Text>
+        <Text className="text-sm leading-5 text-foreground">{message}</Text>
       </View>
     );
   }
