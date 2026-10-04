@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { type CatalogSearchKind, findCatalogEntity, MAX_SEARCH_LIMIT, searchCatalogEntities } from '@fitcheck/catalog';
 
 import { handleCareRoute } from './care/routes.ts';
+import { handleScreeningRoute, type PhotoScreeningService } from './content/screening.ts';
 import type { CareProviderService } from './care/service.ts';
 import { ApiError, type Reply, type StaffToken } from './http.ts';
 import { handleModerationRoute } from './moderation/routes.ts';
@@ -19,6 +20,8 @@ export type ApiOptions = {
   /** Role verification; omitted, the /verification and /review routes are not served. */
   /** `reviewerServices` may act for a named staff member (X-Acting-Reviewer), e.g. the atinuda.io review page. */
   verification?: { service: VerificationService; reviewers: StaffToken[]; reviewerServices?: StaffToken[]; now?: () => Date };
+  /** Photo screening before sharing (Google Cloud Vision); omitted, /content/screen is not served. */
+  screening?: PhotoScreeningService;
   /** Local care providers from OpenStreetMap; omitted, /care is not served. */
   care?: CareProviderService;
   /** Reports and moderation; omitted, /reports and /moderation are not served. */
@@ -74,11 +77,11 @@ function handleSearch(params: URLSearchParams, response: ServerResponse) {
   return sendJson(response, 200, { kind, results });
 }
 
-export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care }: ApiOptions = {}) {
+export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care, screening }: ApiOptions = {}) {
   applyCors(request, response, corsOrigins);
 
   if (request.method === 'OPTIONS') {
-    response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '600' });
+    response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Age-Band', 'Access-Control-Max-Age': '600' });
     return response.end();
   }
 
@@ -87,6 +90,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
   try {
     let reply: Reply | undefined;
     if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()), verification.reviewerServices);
+    if (!reply && screening) reply = await handleScreeningRoute(request, url, screening);
     if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()));
     // Pages opened from email links (parental approval) are HTML, private and locked down.
     if (reply?.html !== undefined) {

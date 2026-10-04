@@ -1,4 +1,5 @@
 import { CareProviderService, DEFAULT_CARE_CONFIG } from './care/service.ts';
+import { PhotoScreeningService } from './content/screening.ts';
 import { parseStaffTokens } from './http.ts';
 import { DEFAULT_MODERATION_POLICY, ModerationService } from './moderation/service.ts';
 import { createApiServer } from './server.ts';
@@ -55,6 +56,13 @@ const care = new CareProviderService((url, init) => fetch(url, { ...init, signal
   userAgent: process.env.OSM_CONTACT ? `FitCheck/0.1 (${process.env.OSM_CONTACT})` : DEFAULT_CARE_CONFIG.userAgent,
 });
 
-createApiServer({ corsOrigins, verification, moderation, care }).listen(port, host, () => {
+// Photos are screened with Google Cloud Vision SafeSearch before they are shared. Without a
+// key (development) photos pass unscreened; production refuses to start without one.
+const visionKey = process.env.GOOGLE_VISION_API_KEY;
+if (!visionKey && process.env.NODE_ENV === 'production') throw new Error('GOOGLE_VISION_API_KEY is required in production (photo screening).');
+if (!visionKey) console.warn('No GOOGLE_VISION_API_KEY: photos are not screened (development).');
+const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, maxPerHour: Number(process.env.SCREENING_MAX_PER_HOUR) || 60, endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
+
+createApiServer({ corsOrigins, verification, moderation, care, screening }).listen(port, host, () => {
   console.log(`FitCheck API listening on http://${host}:${port}`);
 });

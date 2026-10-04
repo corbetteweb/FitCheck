@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   CONSENT_AGE_BY_COUNTRY, countryFromLocale, minimumAgeFor, SIGNUP_COUNTRIES,
   ageBand,
+  screeningDecision,
   ageGateForAge,
   assertCanCreateChildAccount,
   canReleaseCommercialInsight,
@@ -113,4 +114,22 @@ test('the sign-up country is suggested from the device locale', () => {
   assert.equal(countryFromLocale('zh-Hant-TW'), undefined, 'not offered');
   assert.equal(countryFromLocale('en'), undefined);
   assert.equal(countryFromLocale(undefined), undefined);
+});
+
+test('photo screening blocks likely sexual content and limits borderline photos', () => {
+  const clear = { adult: 'VERY_UNLIKELY', racy: 'UNLIKELY' } as const;
+  assert.equal(screeningDecision(clear).outcome, 'allowed');
+  assert.equal(screeningDecision({ adult: 'UNLIKELY', racy: 'LIKELY' }).outcome, 'allowed', 'swimwear and athletic wear are fine for adults');
+  assert.equal(screeningDecision({ adult: 'UNLIKELY', racy: 'VERY_LIKELY' }).outcome, 'limited');
+  assert.equal(screeningDecision({ adult: 'POSSIBLE', racy: 'LIKELY' }).outcome, 'limited');
+  assert.equal(screeningDecision({ adult: 'LIKELY' }).outcome, 'blocked');
+  assert.equal(screeningDecision({ adult: 'VERY_LIKELY' }).outcome, 'blocked');
+  assert.equal(screeningDecision({}).outcome, 'limited', 'no answer is not treated as fine');
+  assert.equal(screeningDecision({ adult: 'UNKNOWN', racy: 'UNLIKELY' }).outcome, 'limited');
+});
+
+test('members under 18 get stricter screening', () => {
+  assert.equal(screeningDecision({ adult: 'UNLIKELY', racy: 'LIKELY' }, { minor: true }).outcome, 'blocked');
+  assert.equal(screeningDecision({ adult: 'POSSIBLE', racy: 'UNLIKELY' }, { minor: true }).outcome, 'blocked');
+  assert.equal(screeningDecision({ adult: 'VERY_UNLIKELY', racy: 'POSSIBLE' }, { minor: true }).outcome, 'allowed');
 });

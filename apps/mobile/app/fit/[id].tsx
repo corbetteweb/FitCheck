@@ -4,6 +4,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { GuideCard } from '@/components/knowledge/GuideCard';
 import { ScreenShell } from '@/components/ScreenShell';
+import { screeningNote } from '@/features/fitcheck/screening';
 import { describeAppError } from '@/features/errors/appError';
 import { materialsInText } from '@/features/knowledge/graph';
 import { guidesForTaggedGarment } from '@/features/knowledge/garmentGuides';
@@ -37,6 +38,12 @@ export default function FitDetailScreen() {
   return (
     <ScreenShell eyebrow="Outfit" title="Outfit details" description={`Published ${new Date(fit.publishedAt).toLocaleDateString()}`}>
       <View className="gap-4">
+        {screeningNote(fit.screening) ? (
+          <View role="status" className="gap-1 rounded-card border border-control-border bg-muted p-4">
+            <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{fit.screening?.status === 'blocked' ? 'Not shared' : 'Only you'}</Text>
+            <Text className="text-sm leading-5 text-foreground">{screeningNote(fit.screening)}</Text>
+          </View>
+        ) : null}
         <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
         {fit.garments.map((garment, index) => (
           <View key={garment.id} className="gap-2 rounded-card border border-border bg-surface p-5">

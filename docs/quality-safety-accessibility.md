@@ -86,7 +86,7 @@ Prohibited:
 
 Context matters. Ordinary non-sexual fashion presentation, standard swimwear, athletic wear, editorial/artistic fashion, and lingerie are not automatically sexual content. Moderation uses the presentation, pose, framing, caption, audience, and other contextual signals. Borderline content may be held for review.
 
-Implementation: `contentPolicyDecision` in `packages/safety` (`@fitcheck/safety`, shared by the app and API) separates ordinary fashion contexts from prohibited sexual content and automatically escalates sexualized/exploitative minor content.
+Implementation: photos are screened before sharing with Google Cloud Vision SafeSearch (`screeningDecision` in `packages/safety/src/screening.ts`, `POST /content/screen`; see `docs/safety.md`). `contentPolicyDecision` in `packages/safety` (`@fitcheck/safety`, shared by the app and API) separates ordinary fashion contexts from prohibited sexual content and automatically escalates sexualized/exploitative minor content.
 
 Platform references:
 - Apple App Review Guidelines, User-Generated Content: https://developer.apple.com/app-store/review/guidelines/
