@@ -152,6 +152,27 @@ VerificationRequest
   reviewerId?, decisionReason?, createdAt, decidedAt?
 ```
 
+## Professional profiles
+
+Profile → Roles → **View profile** opens the member's stylist, brand or store profile
+(`app/pro-profile/[role].tsx`), built from their setup answers by
+`features/account/profiles.ts`.
+
+- **Visibility:** until the role is verified, only the member can see the profile, and it
+  says so along with the review reason and an **Edit setup** button. Once verified it shows a
+  verified badge.
+- **Stylists:** specialties, where they work (area and remote), how clients contact them,
+  links, and their published outfits as the portfolio.
+- **Brands:** website, products from the catalog, the retailers that stock them, the team
+  (the applicant as owner), and the rule that promoted posts are always labelled and never
+  shown to under-18s.
+- **Stores:** website, locations and brands carried from the catalog, and the team.
+- **Proposed organizations:** a brand or store that isn't in the catalog yet says it joins
+  once the application is reviewed.
+
+**Still to come:** public profiles served by the API, and stylist discovery. Team
+invitations, analytics and promoted content are business tools, listed below.
+
 ## Out of scope here
 
 These belong to other stories or later work:
