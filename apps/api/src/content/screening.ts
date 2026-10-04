@@ -15,8 +15,12 @@ export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const VISION_URL = 'https://vision.googleapis.com/v1/images:annotate';
 
-/** `endpoint` defaults to Google's; it can point at a regional endpoint or a test stand-in. */
-export type ScreeningConfig = { apiKey?: string; maxPerHour: number; endpoint?: string };
+/**
+ * Vision is called either with an API key or, on Google Cloud (Cloud Run), with the
+ * service account's access token, so no key is needed there. `endpoint` defaults to
+ * Google's; it can point at a regional endpoint or a test stand-in.
+ */
+export type ScreeningConfig = { apiKey?: string; accessToken?: () => Promise<string>; maxPerHour: number; endpoint?: string };
 
 export class PhotoScreeningService {
   private readonly fetcher: VisionFetcher;
@@ -31,7 +35,7 @@ export class PhotoScreeningService {
   }
 
   get configured() {
-    return Boolean(this.config.apiKey);
+    return Boolean(this.config.apiKey || this.config.accessToken);
   }
 
   private throttle(source: string) {
@@ -41,15 +45,18 @@ export class PhotoScreeningService {
     this.sent.set(source, [...recent, now]);
   }
 
-  /** Screen one photo. Without an API key (development) photos pass unscreened. */
+  /** Screen one photo. Without credentials (development) photos pass unscreened. */
   async screen(image: Buffer, { minor = false, source = 'unknown' }: { minor?: boolean; source?: string } = {}) {
-    if (!this.config.apiKey) return { outcome: 'allowed' as const, screened: false };
+    if (!this.configured) return { outcome: 'allowed' as const, screened: false };
     this.throttle(source);
     let response;
     try {
-      response = await this.fetcher(`${this.config.endpoint ?? VISION_URL}?key=${encodeURIComponent(this.config.apiKey)}`, {
+      const endpoint = this.config.endpoint ?? VISION_URL;
+      const url = this.config.apiKey ? `${endpoint}?key=${encodeURIComponent(this.config.apiKey)}` : endpoint;
+      const auth: Record<string, string> = this.config.apiKey ? {} : { Authorization: `Bearer ${await this.config.accessToken!()}` };
+      response = await this.fetcher(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...auth },
         body: JSON.stringify({ requests: [{ image: { content: image.toString('base64') }, features: [{ type: 'SAFE_SEARCH_DETECTION' }] }] }),
       });
     } catch {

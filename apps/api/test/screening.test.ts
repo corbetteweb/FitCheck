@@ -75,3 +75,29 @@ test('without a key photos pass unscreened, and screening is rate limited per se
   await limited.screen(photo, { source: 'ip' });
   await assert.rejects(limited.screen(photo, { source: 'ip' }), { code: 'too_many_photos' });
 });
+
+test('on Cloud Run, Vision is called with the service account token instead of a key', async () => {
+  const { metadataAccessToken, METADATA_TOKEN_URL } = await import('../src/content/googleAuth.ts');
+  let now = 0;
+  const tokenCalls: { url: string; headers: Record<string, string> }[] = [];
+  const token = metadataAccessToken(async (url, init) => {
+    tokenCalls.push({ url, headers: init.headers });
+    return { ok: true, status: 200, json: async () => ({ access_token: `tok-${tokenCalls.length}`, expires_in: 3600 }) };
+  }, () => now);
+  const seen: { url: string; headers: Record<string, string> }[] = [];
+  const viaAccount = new PhotoScreeningService(async (url, init) => {
+    seen.push({ url, headers: init.headers });
+    return { ok: true, status: 200, json: async () => ({ responses: [{ safeSearchAnnotation: { adult: 'VERY_UNLIKELY', racy: 'UNLIKELY' } }] }) };
+  }, { accessToken: token, maxPerHour: 100 });
+  assert.equal(viaAccount.configured, true);
+  assert.deepEqual(await viaAccount.screen(photo), { outcome: 'allowed', screened: true });
+  await viaAccount.screen(photo);
+  assert.equal(seen[0].url, 'https://vision.googleapis.com/v1/images:annotate', 'no key in the URL');
+  assert.equal(seen[0].headers.Authorization, 'Bearer tok-1');
+  assert.equal(tokenCalls.length, 1, 'token is reused while valid');
+  assert.equal(tokenCalls[0].url, METADATA_TOKEN_URL);
+  assert.equal(tokenCalls[0].headers['Metadata-Flavor'], 'Google');
+  now = 3600_000;
+  await viaAccount.screen(photo);
+  assert.equal(seen.at(-1)!.headers.Authorization, 'Bearer tok-2', 'refreshed near expiry');
+});
