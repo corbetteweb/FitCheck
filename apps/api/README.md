@@ -26,6 +26,9 @@ catalog on-device.
 | `CORS_ORIGINS` | none | Comma-separated browser origins allowed to call the API, or `*` |
 | `REVIEWER_TOKENS` | none | `name:token` pairs (comma-separated, tokens at least 16 characters) for the review team |
 | `MODERATOR_TOKENS` | none | `name:token` pairs for the moderation team, in the same format. Without them, reports are still accepted but nobody can review them. |
+| `OSM_CONTACT` | none | Contact email sent to OpenStreetMap's services in the User-Agent header, as their usage policies ask. Set it in production. |
+| `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` | Overpass server used for care-provider listings |
+| `NOMINATIM_URL` | `https://nominatim.openstreetmap.org/search` | Nominatim server used for town and postcode lookups |
 | `REVIEW_TARGET_HOURS` | `48` | How long a manual review should take before it is flagged overdue |
 | `SMTP_USER` / `SMTP_PASS` | none | Hostinger Email mailbox (full address) and its password. Required in production. |
 | `SMTP_HOST` | `smtp.hostinger.com` | SMTP server |
@@ -145,6 +148,16 @@ Moderator calls send `Authorization: Bearer <moderator token>`.
   Child-safety cases are kept, because they may have to be preserved for authorities.
 
 Cases are kept in memory for now and are lost on restart, like applications.
+
+## Care and repair providers
+
+Tailors, shoe repairers and dry cleaners come from OpenStreetMap; see `docs/care-providers.md`.
+Responses include `attribution` (© OpenStreetMap contributors), which the app must show.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /care/places?q=` | Town, city or postcode lookup (Nominatim): `{ places: [{ label, latitude, longitude }] }` |
+| `GET /care/providers?lat=&lon=&radiusKm=&category=` | Providers nearest first. `radiusKm` up to 25 (default 10). `category` takes a comma-separated list of `tailor`, `alterations`, `dry_cleaner`, `cobbler`, and the other `CareProviderCategory` values. Results are cached per area for a week, and served stale if OSM is down. |
 
 ## Catalog data
 

@@ -1,3 +1,4 @@
+import { CareProviderService, DEFAULT_CARE_CONFIG } from './care/service.ts';
 import { parseStaffTokens } from './http.ts';
 import { ModerationService } from './moderation/service.ts';
 import { createApiServer } from './server.ts';
@@ -34,6 +35,15 @@ setInterval(() => {
   if (removed) console.log(`Deleted ${removed} closed moderation cases past retention.`);
 }, 86_400_000).unref();
 
-createApiServer({ corsOrigins, verification, moderation }).listen(port, host, () => {
+// Care providers come from OpenStreetMap. Its usage policies ask apps to identify
+// themselves, ideally with a contact address (OSM_CONTACT).
+const care = new CareProviderService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(30_000) }), {
+  ...DEFAULT_CARE_CONFIG,
+  overpassUrl: process.env.OVERPASS_URL || DEFAULT_CARE_CONFIG.overpassUrl,
+  nominatimUrl: process.env.NOMINATIM_URL || DEFAULT_CARE_CONFIG.nominatimUrl,
+  userAgent: process.env.OSM_CONTACT ? `FitCheck/0.1 (${process.env.OSM_CONTACT})` : DEFAULT_CARE_CONFIG.userAgent,
+});
+
+createApiServer({ corsOrigins, verification, moderation, care }).listen(port, host, () => {
   console.log(`FitCheck API listening on http://${host}:${port}`);
 });

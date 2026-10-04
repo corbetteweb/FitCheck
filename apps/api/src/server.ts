@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { type CatalogSearchKind, findCatalogEntity, MAX_SEARCH_LIMIT, searchCatalogEntities } from '@fitcheck/catalog';
 
+import { handleCareRoute } from './care/routes.ts';
+import type { CareProviderService } from './care/service.ts';
 import { ApiError, type Reply, type StaffToken } from './http.ts';
 import { handleModerationRoute } from './moderation/routes.ts';
 import type { ModerationService } from './moderation/service.ts';
@@ -16,6 +18,8 @@ export type ApiOptions = {
   corsOrigins?: string[];
   /** Role verification; omitted, the /verification and /review routes are not served. */
   verification?: { service: VerificationService; reviewers: StaffToken[]; now?: () => Date };
+  /** Local care providers from OpenStreetMap; omitted, /care is not served. */
+  care?: CareProviderService;
   /** Reports and moderation; omitted, /reports and /moderation are not served. */
   moderation?: { service: ModerationService; moderators: StaffToken[]; now?: () => Date };
 };
@@ -69,7 +73,7 @@ function handleSearch(params: URLSearchParams, response: ServerResponse) {
   return sendJson(response, 200, { kind, results });
 }
 
-export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation }: ApiOptions = {}) {
+export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care }: ApiOptions = {}) {
   applyCors(request, response, corsOrigins);
 
   if (request.method === 'OPTIONS') {
@@ -85,6 +89,9 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
     if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()));
     // Verification and moderation responses are private and never cached.
     if (reply) return sendJson(response, reply.status, reply.body, reply.headers, false);
+    // Provider listings are public and change slowly.
+    const careReply = care ? await handleCareRoute(request, url, care) : undefined;
+    if (careReply) return sendJson(response, careReply.status, careReply.body, { 'Cache-Control': 'public, max-age=3600' }, false);
   } catch (error) {
     if (error instanceof ApiError) {
       return sendJson(response, error.status, { error: { code: error.code, message: error.message } }, error.retryAfterSeconds ? { 'Retry-After': String(error.retryAfterSeconds) } : {}, false);
