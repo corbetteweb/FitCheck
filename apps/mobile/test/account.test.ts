@@ -5,6 +5,7 @@ import {
   ADULT_DEFAULTS, ageBand, applyServerApplication, needsSetup, submitRoleSetup, canUseRoleTools, chooseRoles, isSignupPaused, newAccount, parseAccount, parseBirthDate,
   serializeAccount, setBirthDate, TEEN_DEFAULTS,
 } from '../src/features/account/account.ts';
+import { validateRoleSetup, verificationInputFor } from '../src/features/account/roleSetup.ts';
 
 const now = new Date('2026-10-03T12:00:00Z');
 
@@ -123,4 +124,14 @@ test('the country sets the minimum age, and is kept with the account', () => {
   const restored = parseAccount(serializeAccount(us), now);
   assert.equal(restored.countryCode, 'US');
   assert.equal(ageBand('2013-01-01', now, 'OTHER'), 'teen', 'elsewhere the baseline is 13');
+});
+
+test('a maker shop name is optional and checked for length; the website is not repeated as evidence', () => {
+  const base = { role: 'maker' as const, makes: ['Knitwear'], materials: [], website: 'www.brooklyncafe.com', portfolioLinks: ['www.brooklyncafe.com', 'etsy.com/shop/bck', 'ETSY.com/shop/bck'] };
+  assert.deepEqual(validateRoleSetup({ ...base, shopName: '' }), {});
+  assert.match(validateRoleSetup({ ...base, shopName: 'x'.repeat(81) }).shopName ?? '', /80 characters/);
+  assert.deepEqual(verificationInputFor(base).evidenceLinks, ['etsy.com/shop/bck']);
+  let state = chooseRoles(setBirthDate(newAccount(now), '1990-05-05', now), ['maker'], now);
+  state = submitRoleSetup(state, { ...base, shopName: 'Brooklyn Cafe Knits' }, now).state;
+  assert.equal(state.roles.find((m) => m.role === 'maker')!.verification!.reason, 'Our team will review your website and links.');
 });

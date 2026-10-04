@@ -51,6 +51,7 @@ export async function handleVerificationRoute(
       role: String(body.role ?? ''),
       organizationId: body.organizationId as string | undefined,
       proposedName: body.proposedName as string | undefined,
+      shopName: body.shopName as string | undefined,
       website: body.website as string | undefined,
       workEmail: body.workEmail as string | undefined,
       evidenceLinks: body.evidenceLinks as string[] | undefined,

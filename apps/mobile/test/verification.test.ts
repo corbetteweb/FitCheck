@@ -51,6 +51,8 @@ test('validates each role setup', () => {
 
 test('stylists and makers verify with their own site and links, never an email code', () => {
   const input = verificationInputFor({ role: 'maker', makes: ['Shoes'], materials: [], website: 'cobbler.co', portfolioLinks: ['instagram.com/cobbler'] });
-  assert.deepEqual(input.evidenceLinks, ['cobbler.co', 'instagram.com/cobbler']);
+  // The website goes in its own field, so evidence holds only the other links.
+  assert.equal(input.website, 'cobbler.co');
+  assert.deepEqual(input.evidenceLinks, ['instagram.com/cobbler']);
   assert.equal(chooseVerification(input, now).method, 'manual');
 });

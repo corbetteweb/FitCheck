@@ -25,7 +25,7 @@ type Errors = Record<string, string | undefined>;
 function initialSetup(role: Role, existing?: RoleSetup): RoleSetup | undefined {
   if (existing) return existing;
   if (role === 'stylist') return { role, specialties: [], serviceArea: '', remote: false, website: '', portfolioLinks: [], contactPreference: 'in_app' };
-  if (role === 'maker') return { role, makes: [], materials: [], website: '', portfolioLinks: [] };
+  if (role === 'maker') return { role, shopName: '', makes: [], materials: [], website: '', portfolioLinks: [] };
   if (role === 'brand' || role === 'retailer') return { role, website: '', jobTitle: '', workEmail: '', evidenceLinks: [] };
   return undefined;
 }
@@ -183,6 +183,7 @@ export default function RoleSetupScreen() {
           </>
         ) : setup.role === 'maker' ? (
           <>
+            <TextField label="Shop or label name" hint="optional, if you sell under a name" value={setup.shopName ?? ''} onChangeText={(shopName) => update({ shopName } as Partial<MakerSetup>)} error={errors.shopName} autoCapitalize="words" />
             <ChipMultiSelect label="What do you make?" options={MAKES} selected={setup.makes} onChange={(makes) => update({ makes } as Partial<MakerSetup>)} error={errors.makes} />
             <ChipMultiSelect label="Materials you work with" options={MATERIALS} selected={setup.materials} onChange={(next) => update({ materials: next } as Partial<MakerSetup>)} />
             <TextField label="Shop or website" hint="optional" value={setup.website} onChangeText={(website) => update({ website })} error={errors.website} keyboardType="url" autoCapitalize="none" />
