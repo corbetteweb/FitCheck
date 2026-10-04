@@ -38,11 +38,26 @@ export type VerificationPolicy = {
   maxCodeAttempts: number;
   resendCooldownSeconds: number;
   maxSendsPerHour: number;
-  /** Proposed 48h until the product owner decides (docs/persona-onboarding.md). */
-  reviewTargetHours: number;
+  /** Decided 2026-10-04: manual reviews within 2 business days (docs/persona-onboarding.md). */
+  reviewTargetBusinessDays: number;
 };
 
-export const DEFAULT_POLICY: VerificationPolicy = { codeTtlMinutes: 15, maxCodeAttempts: 5, resendCooldownSeconds: 60, maxSendsPerHour: 5, reviewTargetHours: 48 };
+export const DEFAULT_POLICY: VerificationPolicy = { codeTtlMinutes: 15, maxCodeAttempts: 5, resendCooldownSeconds: 60, maxSendsPerHour: 5, reviewTargetBusinessDays: 2 };
+
+/** Who is told when an application needs a person to review it (verify@atinuda.io). */
+export type ReviewAlerts = { to: string; reviewUrl: string };
+
+/** The same time of day `days` working days later, skipping Saturdays and Sundays (UTC). */
+export function addBusinessDays(from: Date, days: number) {
+  const due = new Date(from.getTime());
+  let added = 0;
+  while (added < days) {
+    due.setUTCDate(due.getUTCDate() + 1);
+    const weekday = due.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) added += 1;
+  }
+  return due;
+}
 
 /** Verification failures; an ApiError so the server answers them like any other. */
 export class VerificationError extends ApiError {}
@@ -104,11 +119,41 @@ export class VerificationService {
   private readonly email: EmailSender;
   private readonly policy: VerificationPolicy;
   private readonly clock: () => Date;
+  private readonly reviewAlerts?: ReviewAlerts;
 
-  constructor(email: EmailSender, policy: VerificationPolicy = DEFAULT_POLICY, clock: () => Date = () => new Date()) {
+  constructor(email: EmailSender, policy: VerificationPolicy = DEFAULT_POLICY, clock: () => Date = () => new Date(), reviewAlerts?: ReviewAlerts) {
     this.email = email;
     this.policy = policy;
     this.clock = clock;
+    this.reviewAlerts = reviewAlerts;
+  }
+
+  /**
+   * Tell the review team an application is waiting. Only the role, organisation and due
+   * time are sent; the details are in the review page. A failed email never blocks the
+   * application, and is recorded in its audit trail.
+   */
+  private async notifyReviewers(application: Application) {
+    if (!this.reviewAlerts) return;
+    const organisation = application.proposedName ? `${application.proposedName} (new, not in the catalog)` : application.organizationId;
+    try {
+      await this.email.send({
+        to: this.reviewAlerts.to,
+        subject: `[FitCheck] ${application.role} verification to review`,
+        text: [
+          `A ${application.role} application needs review.`,
+          `Application: ${application.id}`,
+          ...(organisation ? [`Organisation: ${organisation}`] : []),
+          `Why it needs a person: ${application.reason}`,
+          `Review by: ${application.dueAt}`,
+          '',
+          `Review it at ${this.reviewAlerts.reviewUrl}`,
+        ].join('\n'),
+      });
+      this.log(application, 'system', 'review_alert_sent', this.reviewAlerts.to);
+    } catch (error) {
+      this.log(application, 'system', 'review_alert_failed', error instanceof Error ? error.message.slice(0, 200) : 'unknown error');
+    }
   }
 
   private now() {
@@ -125,7 +170,7 @@ export class VerificationService {
     application.method = 'manual';
     application.status = 'pending_review';
     application.reason = reason;
-    application.dueAt = new Date(this.now().getTime() + this.policy.reviewTargetHours * 3_600_000).toISOString();
+    application.dueAt = addBusinessDays(this.now(), this.policy.reviewTargetBusinessDays).toISOString();
     delete application.code;
   }
 
@@ -191,6 +236,7 @@ export class VerificationService {
     if (application.status === 'awaiting_code') await this.sendCode(application);
     else this.toManual(application, application.reason);
     this.applications.set(application.id, application);
+    if (application.status === 'pending_review') void this.notifyReviewers(application);
     return { application, applicantToken };
   }
 
@@ -220,6 +266,7 @@ export class VerificationService {
       if (application.code.attempts >= this.policy.maxCodeAttempts) {
         this.toManual(application, 'Too many incorrect codes, so our team will review your application instead.');
         this.log(application, 'system', 'moved_to_review', 'too many incorrect codes');
+        void this.notifyReviewers(application);
         throw new VerificationError(423, 'moved_to_review', application.reason);
       }
       const left = this.policy.maxCodeAttempts - application.code.attempts;

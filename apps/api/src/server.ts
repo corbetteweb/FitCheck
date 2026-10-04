@@ -17,7 +17,8 @@ export type ApiOptions = {
   /** Origins allowed to call the API from a browser; '*' allows any. */
   corsOrigins?: string[];
   /** Role verification; omitted, the /verification and /review routes are not served. */
-  verification?: { service: VerificationService; reviewers: StaffToken[]; now?: () => Date };
+  /** `reviewerServices` may act for a named staff member (X-Acting-Reviewer), e.g. the atinuda.io review page. */
+  verification?: { service: VerificationService; reviewers: StaffToken[]; reviewerServices?: StaffToken[]; now?: () => Date };
   /** Local care providers from OpenStreetMap; omitted, /care is not served. */
   care?: CareProviderService;
   /** Reports and moderation; omitted, /reports and /moderation are not served. */
@@ -85,7 +86,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
 
   try {
     let reply: Reply | undefined;
-    if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()));
+    if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()), verification.reviewerServices);
     if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()));
     // Verification and moderation responses are private and never cached.
     if (reply) return sendJson(response, reply.status, reply.body, reply.headers, false);
