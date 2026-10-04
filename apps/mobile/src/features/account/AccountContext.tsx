@@ -11,7 +11,8 @@ type AccountContextValue = A.AccountState & {
   storageError?: string;
   ageBand?: A.AgeBand;
   isSignupPaused: boolean;
-  setBirthDate: (birthDate: string) => A.AgeBand;
+  /** Record date of birth and country together; the country decides the minimum age. */
+  setBirthDate: (birthDate: string, countryCode?: string) => A.AgeBand;
   chooseRoles: (roles: A.Role[]) => void;
   completeOnboarding: () => void;
   /** Returns field errors, or undefined when the setup was saved. */
@@ -51,11 +52,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     ...state,
     isHydrated,
     storageError,
-    ageBand: state.birthDate ? A.ageBand(state.birthDate) : undefined,
+    ageBand: state.birthDate ? A.ageBand(state.birthDate, new Date(), state.countryCode) : undefined,
     isSignupPaused: A.isSignupPaused(state),
-    setBirthDate: (birthDate) => {
-      setState((current) => A.setBirthDate(current, birthDate));
-      return A.ageBand(birthDate);
+    setBirthDate: (birthDate, countryCode) => {
+      setState((current) => A.setBirthDate(current, birthDate, new Date(), countryCode ?? current.countryCode));
+      return A.ageBand(birthDate, new Date(), countryCode ?? state.countryCode);
     },
     chooseRoles: (roles) => setState((current) => A.chooseRoles(current, roles)),
     completeOnboarding: () => setState((current) => A.completeOnboarding(current)),
