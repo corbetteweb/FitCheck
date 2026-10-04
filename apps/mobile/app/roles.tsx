@@ -16,7 +16,10 @@ export default function RolesScreen() {
     <ScreenShell eyebrow="Profile" title="Your roles" description="Add the ways you take part. Professional and business roles stay pending until verified, and removing a role ends any verification for it.">
       <View className="gap-5">
         {allowed.length > 1 ? (
-          <RolePicker selected={roles} allowed={allowed} onChange={setRoles} />
+          <>
+            <RolePicker selected={roles} allowed={allowed} onChange={setRoles} />
+            {account.ageBand === 'teen' ? <Text className="text-sm leading-5 text-subtle">Stylist and maker roles need a parent or guardian's approval. Brand and store roles are for members aged 18 and over.</Text> : null}
+          </>
         ) : (
           <Text className="text-sm leading-5 text-subtle">Professional and business roles are not available on your account yet.</Text>
         )}

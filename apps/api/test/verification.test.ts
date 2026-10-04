@@ -11,7 +11,7 @@ let now = new Date('2026-10-03T12:00:00Z');
 const clock = () => now;
 const advance = (ms: number) => { now = new Date(now.getTime() + ms); };
 const email = new MemoryEmailSender();
-const service = new VerificationService(email, DEFAULT_POLICY, clock, { to: 'verify@atinuda.io', reviewUrl: 'https://atinuda.io/fitcheck/verification' });
+const service = new VerificationService(email, DEFAULT_POLICY, clock, { to: 'verify@atinuda.io', reviewUrl: 'https://atinuda.io/fitcheck/verification' }, 'https://api.fitcheck.test/');
 const REVIEWER = 'reviewer-token-0123456789';
 const SERVICE = 'atinuda-service-token-0123456789';
 const server = createApiServer({ verification: { service, reviewers: parseReviewerTokens(`alex:${REVIEWER},short:abc`), reviewerServices: parseReviewerTokens(`atinuda.io:${SERVICE}`), now: clock } });
@@ -191,4 +191,82 @@ test('a reviewer service acts for a named staff member', async () => {
   assert.equal(body.application.decision.by, 'atinuda.io/tcorbette');
   assert.ok(body.application.audit.some((entry) => entry.actor === 'reviewer:atinuda.io/tcorbette'));
   assert.equal((await fetch(`${base}/review/applications`, { headers: { Authorization: 'Bearer atinuda-service-token-wrong-99', 'X-Acting-Reviewer': 'tcorbette' } })).status, 401);
+});
+
+const parentLink = () => email.sent.filter((message) => /Your child asked/.test(message.subject)).at(-1)!.text.match(/https:\/\/api\.fitcheck\.test(\/parental-approvals\/[A-Za-z0-9_-]+)/)![1];
+const teen = (overrides: Record<string, unknown> = {}) => apply({ role: 'stylist', website: 'jane.style', evidenceLinks: ['jane.style/work'], applicantAgeBand: 'teen', parentEmail: 'Parent@Example.com', ...overrides });
+
+test('teens need a parent email, and only stylist and maker roles are open to them', async () => {
+  assert.equal((await teen({ role: 'brand', organizationId: 'brand-koio' })).response.status, 403);
+  assert.equal((await teen({ parentEmail: '' })).response.status, 400);
+  assert.equal((await teen({ role: 'maker', parentEmail: 'not-an-email' })).response.status, 400);
+});
+
+test('a parent approves a teen application from their email, then it goes to review', async () => {
+  const reviewBefore = email.sent.filter((message) => message.to === 'verify@atinuda.io').length;
+  const { response, json } = await teen();
+  assert.equal(response.status, 201);
+  assert.equal(json.application.status, 'awaiting_parent');
+  assert.equal(json.application.parentEmail, 'p•••••@example.com', 'masked for the applicant');
+  const request = email.sent.at(-1)!;
+  assert.equal(request.to, 'parent@example.com');
+  assert.match(request.text, /private profile, no messages from people they do not follow back, and no promoted content/);
+  assert.equal(email.sent.filter((message) => message.to === 'verify@atinuda.io').length, reviewBefore, 'reviewers wait for the parent');
+
+  const path = parentLink();
+  const page = await fetch(`${base}${path}`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type') ?? '', /text\/html/);
+  assert.match(page.headers.get('content-security-policy') ?? '', /default-src 'none'/);
+  assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(page.headers.get('cache-control'), 'no-store');
+  const html = await page.text();
+  assert.match(html, /asked to be verified as a stylist/);
+  assert.match(html, /value="approve"/);
+  assert.ok(!/<script/i.test(html), 'no scripts');
+
+  const approved = await fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'decision=approve' });
+  assert.equal(approved.status, 200);
+  assert.match(await approved.text(), /you approved this/);
+  await new Promise((resolve) => setImmediate(resolve));
+  const view = await (await get(`/verification/applications/${json.application.id}`, json.applicantToken)).json() as { application: { status: string; reason: string } };
+  assert.equal(view.application.status, 'pending_review');
+  assert.match(view.application.reason, /parent or guardian approved/);
+  assert.equal(email.sent.filter((message) => message.to === 'verify@atinuda.io').length, reviewBefore + 1, 'now reviewers are told');
+  const detail = await (await get(`/review/applications/${json.application.id}`, REVIEWER)).json() as { application: Record<string, any> };
+  assert.equal(detail.application.parentApproval.outcome, 'approved');
+  assert.ok(!JSON.stringify(detail.application).includes('tokenHash'), 'no link secrets for reviewers');
+
+  const again = await fetch(`${base}${path}`);
+  assert.equal(again.status, 410);
+  assert.match(await again.text(), /already recorded/);
+});
+
+test('reviewers cannot decide before the parent has', async () => {
+  const { json } = await teen();
+  assert.equal((await post(`/review/applications/${json.application.id}/decision`, { outcome: 'approved' }, REVIEWER)).status, 409);
+});
+
+test('a parent can decline, and the teen sees why', async () => {
+  const { json } = await teen({ role: 'maker' });
+  const declined = await fetch(`${base}${parentLink()}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'decision=decline' });
+  assert.match(await declined.text(), /You declined this/);
+  const view = await (await get(`/verification/applications/${json.application.id}`, json.applicantToken)).json() as { application: { status: string; reason: string } };
+  assert.equal(view.application.status, 'rejected');
+  assert.equal(view.application.reason, 'Your parent or guardian did not approve this role.');
+});
+
+test('links expire after a week; the teen can send a new one, which replaces the old', async () => {
+  const { json } = await teen();
+  const oldPath = parentLink();
+  advance(169 * 3_600_000);
+  assert.equal((await fetch(`${base}${oldPath}`)).status, 410);
+  const resent = await post(`/verification/applications/${json.application.id}/parent-resend`, {}, json.applicantToken);
+  assert.equal(resent.status, 200);
+  const newPath = parentLink();
+  assert.notEqual(newPath, oldPath);
+  assert.equal((await fetch(`${base}${oldPath}`)).status, 404, 'the old link stops working');
+  assert.equal((await fetch(`${base}${newPath}`)).status, 200);
+  assert.equal((await post(`/verification/applications/${json.application.id}/parent-resend`, {}, json.applicantToken)).status, 429, 'resends are rate limited');
+  assert.equal((await fetch(`${base}/parental-approvals/not-a-real-token-at-all-000`)).status, 404);
 });

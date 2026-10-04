@@ -3,7 +3,7 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { CreatorRow } from '@/components/social/CreatorRow';
 import { needsSetup, ROLE_INFO, ROLE_STATUS_LABELS } from '@/features/account/account';
 import { VERIFICATION_STATUS_LABELS } from '@/features/account/verification';
-import { fetchApplication } from '@/features/account/verificationService';
+import { fetchApplication, resendParentRequest } from '@/features/account/verificationService';
 import { CodeEntry } from '@/components/account/CodeEntry';
 import { useState } from 'react';
 import { useAccount } from '@/features/account/AccountContext';
@@ -37,6 +37,22 @@ export default function ProfileScreen() {
       setChecking(undefined);
     }
   };
+  /** Send the parent or guardian a fresh approval link. */
+  const resendToParent = async (role: (typeof account.roles)[number]) => {
+    const verification = role.verification;
+    if (!verification?.applicationId || !verification.applicantToken) return;
+    setChecking(role.role);
+    setCheckMessage(undefined);
+    try {
+      const view = await resendParentRequest(verification.applicationId, verification.applicantToken);
+      account.syncApplication(role.role, view);
+      setCheckMessage(`${ROLE_INFO[role.role].label}: we sent your parent or guardian a new link.`);
+    } catch (error) {
+      setCheckMessage(error instanceof Error && error.message ? error.message : 'Could not send it right now. Try again in a moment.');
+    } finally {
+      setChecking(undefined);
+    }
+  };
 
   return (
     <ScreenShell title="Your style" description="A living record of what you wear, keep, care for, repair, and make your own.">
@@ -61,7 +77,12 @@ export default function ProfileScreen() {
                 {membership.status === 'pending_verification' && membership.verification?.status === 'awaiting_code' && membership.verification.applicationId && membership.verification.applicantToken ? (
                   <CodeEntry role={membership.role} applicationId={membership.verification.applicationId} applicantToken={membership.verification.applicantToken} workEmail={membership.verification.workEmail} />
                 ) : null}
-                {membership.status === 'pending_verification' && membership.verification?.status === 'pending_review' && membership.verification.applicationId ? (
+                {membership.status === 'pending_verification' && membership.verification?.status === 'awaiting_parent' && membership.verification.applicationId ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Email my parent or guardian again about ${label}`} accessibilityState={{ busy: checking === membership.role }} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => void resendToParent(membership)}>
+                    <Text className="text-sm font-semibold text-foreground">{checking === membership.role ? 'Sending…' : 'Email my parent again'}</Text>
+                  </Pressable>
+                ) : null}
+                {membership.status === 'pending_verification' && (membership.verification?.status === 'pending_review' || membership.verification?.status === 'awaiting_parent') && membership.verification.applicationId ? (
                   <Pressable accessibilityRole="button" accessibilityLabel={`Check for updates on ${label}`} accessibilityState={{ busy: checking === membership.role }} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => void checkStatus(membership)}>
                     <Text className="text-sm font-semibold text-foreground">{checking === membership.role ? 'Checking…' : 'Check for updates'}</Text>
                   </Pressable>

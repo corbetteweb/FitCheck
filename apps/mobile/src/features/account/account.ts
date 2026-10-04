@@ -1,7 +1,7 @@
 import { ADULT_DEFAULTS, ADULT_AGE, type AgeBand, ageBand as bandForMinimum, ageOn, MINIMUM_AGE, minimumAgeFor, safetyDefaultsFor, type SafetyDefaults, TEEN_DEFAULTS } from '@fitcheck/safety';
 
 import { type RoleSetup, validateRoleSetup, verificationInputFor } from './roleSetup.ts';
-import { chooseVerification, type VerificationRequest } from './verification.ts';
+import { chooseVerification, PARENTAL_APPROVAL_REASON, TEEN_ROLES_WITH_PARENTAL_APPROVAL, type VerificationRequest } from './verification.ts';
 
 /**
  * Account basics for onboarding: date of birth and age band, roles and their verification
@@ -74,9 +74,17 @@ export function parseBirthDate(day: string, month: string, year: string, now = n
   return { birthDate: date.toISOString().slice(0, 10) };
 }
 
-/** Roles a member of this age band may request. Teens are enthusiasts only at launch. */
+/**
+ * Roles a member of this age band may request. Teens may add stylist and maker roles with a
+ * parent or guardian's approval (decided 2026-10-04); brand and store roles are 18+.
+ */
 export function allowedRoles(band: AgeBand): Role[] {
-  return band === 'adult' ? ROLES : band === 'teen' ? ['enthusiast'] : [];
+  return band === 'adult' ? ROLES : band === 'teen' ? ['enthusiast', ...TEEN_ROLES_WITH_PARENTAL_APPROVAL] : [];
+}
+
+/** Whether this account is in the 13–17 band (parental approval applies). */
+export function isTeenAccount(state: AccountState, now = new Date()) {
+  return Boolean(state.birthDate) && ageBand(state.birthDate!, now, state.countryCode) === 'teen';
 }
 
 /**
@@ -133,11 +141,15 @@ export function needsSetup(membership: RoleMembership) {
  * their status; a rejected role reapplies and becomes pending again.
  */
 export function submitRoleSetup(state: AccountState, setup: RoleSetup, now = new Date()): { state: AccountState; errors?: Record<string, string | undefined> } {
-  const errors = validateRoleSetup(setup);
+  const teen = isTeenAccount(state, now);
+  const errors = validateRoleSetup(setup, { teen });
   if (Object.keys(errors).length) return { state, errors };
   const membership = state.roles.find((item) => item.role === setup.role);
   if (!membership) return { state, errors: { role: 'Add this role before setting it up.' } };
-  const verification = membership.status === 'verified' ? membership.verification : chooseVerification(verificationInputFor(setup), now);
+  const chosen = chooseVerification(verificationInputFor(setup), now);
+  // A teen's application waits for a parent or guardian before anyone reviews it.
+  const fresh: VerificationRequest = teen ? { ...chosen, method: 'manual', status: 'awaiting_parent', reason: PARENTAL_APPROVAL_REASON } : chosen;
+  const verification = membership.status === 'verified' ? membership.verification : fresh;
   const updated: RoleMembership = {
     ...membership,
     setup,

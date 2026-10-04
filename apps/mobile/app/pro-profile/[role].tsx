@@ -123,6 +123,10 @@ export default function ProfessionalProfileScreen() {
           ) : null}
         </View>
 
+        {account.ageBand === 'teen' ? (
+          <Text className="text-sm leading-5 text-subtle">Because you are under 18, your profile stays private to people you approve, and only people you follow back can contact you, even after verification.</Text>
+        ) : null}
+
         {stylist ? (
           <>
             <Section title="Specialties">

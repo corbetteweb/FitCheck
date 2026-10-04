@@ -1,8 +1,9 @@
 import { isValidEmail, isValidWebsite } from './verification.ts';
 
 /** Answers from each role's setup form (docs/persona-onboarding.md, "Role setup"). */
-export type StylistSetup = { role: 'stylist'; specialties: string[]; serviceArea: string; remote: boolean; website: string; portfolioLinks: string[]; contactPreference: 'in_app' | 'email' | 'website' };
-export type MakerSetup = { role: 'maker'; makes: string[]; materials: string[]; website: string; portfolioLinks: string[] };
+/** `parentEmail`: members under 18 need a parent or guardian to approve stylist and maker roles. */
+export type StylistSetup = { role: 'stylist'; specialties: string[]; serviceArea: string; remote: boolean; website: string; portfolioLinks: string[]; contactPreference: 'in_app' | 'email' | 'website'; parentEmail?: string };
+export type MakerSetup = { role: 'maker'; makes: string[]; materials: string[]; website: string; portfolioLinks: string[]; parentEmail?: string };
 export type OrganizationSetup = { role: 'brand' | 'retailer'; organizationId?: string; proposedName?: string; website: string; jobTitle: string; workEmail: string; evidenceLinks: string[] };
 export type RoleSetup = StylistSetup | MakerSetup | OrganizationSetup;
 
@@ -16,9 +17,21 @@ function checkLinks(links: string[], errors: FieldErrors, field: string) {
   else if (filled.some((link) => !isValidWebsite(link))) errors[field] = 'Check that each link is a web address, like example.com/portfolio.';
 }
 
-/** Validate a setup form; an empty object means it can be submitted. */
-export function validateRoleSetup(setup: RoleSetup): FieldErrors {
+/**
+ * Validate a setup form; an empty object means it can be submitted. Members under 18 must
+ * give a parent or guardian's email, and cannot set up brand or store roles.
+ */
+export function validateRoleSetup(setup: RoleSetup, { teen = false }: { teen?: boolean } = {}): FieldErrors {
   const errors: FieldErrors = {};
+  if (teen) {
+    if (setup.role === 'brand' || setup.role === 'retailer') {
+      errors.role = 'Brand and store roles are for members aged 18 and over.';
+      return errors;
+    }
+    const parentEmail = 'parentEmail' in setup ? setup.parentEmail?.trim() : undefined;
+    if (!parentEmail) errors.parentEmail = "Enter your parent or guardian's email so they can approve this.";
+    else if (!isValidEmail(parentEmail)) errors.parentEmail = 'Enter an email address, like name@example.com.';
+  }
   if (setup.role === 'stylist') {
     if (!setup.specialties.length) errors.specialties = 'Choose at least one specialty.';
     if (!setup.remote && !setup.serviceArea.trim()) errors.serviceArea = 'Add where you work, or choose remote.';

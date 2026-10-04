@@ -100,6 +100,7 @@ export default function RoleSetupScreen() {
   }
 
   const info = ROLE_INFO[role];
+  const teen = account.ageBand === 'teen';
   const update = (patch: Partial<RoleSetup>) => setSetup((current) => ({ ...current, ...patch } as RoleSetup));
   const done = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
@@ -109,7 +110,7 @@ export default function RoleSetupScreen() {
     setSending(true);
     setSendError(undefined);
     try {
-      const { application, applicantToken } = await submitApplication(toSend);
+      const { application, applicantToken } = await submitApplication(toSend, { teen });
       account.syncApplication(role, application, applicantToken);
     } catch (caught) {
       setSendError(toAppError(caught));
@@ -136,7 +137,9 @@ export default function RoleSetupScreen() {
             <Text accessibilityLiveRegion="polite" className="text-base font-semibold leading-6 text-foreground">Confirmed. Your {info.label.toLowerCase()} role is verified, and its tools and badge are now on.</Text>
           ) : (
             <Text className="text-sm leading-5 text-subtle">
-              {verification.status === 'awaiting_code'
+              {verification.status === 'awaiting_parent'
+                ? `We ${live ? 'emailed' : 'will email'} your parent or guardian${'parentEmail' in setup && setup.parentEmail ? ` at ${setup.parentEmail}` : ''} to approve this. Once they do, our team reviews your links, and you will see the outcome here in Profile.`
+                : verification.status === 'awaiting_code'
                 ? `We will send a one-time code to ${verification.workEmail}. Email codes are not live yet, so your application is saved and will move ahead as soon as they are.`
                 : 'Our team will review your application and links. You will see the outcome here in Profile.'}
               {' '}Until then, {info.label.toLowerCase()} tools and badges stay off.
@@ -190,6 +193,14 @@ export default function RoleSetupScreen() {
             <LinksField label="Other links that show you work there" links={setup.evidenceLinks} onChange={(evidenceLinks) => update({ evidenceLinks } as Partial<OrganizationSetup>)} error={errors.evidenceLinks} />
           </>
         )}
+
+        {teen && (setup.role === 'stylist' || setup.role === 'maker') ? (
+          <View className="gap-2 rounded-card border border-border bg-surface p-4">
+            <Text accessibilityRole="header" className="font-semibold text-foreground">Your parent or guardian</Text>
+            <Text className="text-sm leading-5 text-subtle">Because you are under 18, a parent or guardian approves this role first. We email them a link to approve or decline. Your account keeps its under-18 protections either way.</Text>
+            <TextField label="Parent or guardian's email" value={setup.parentEmail ?? ''} onChangeText={(parentEmail) => update({ parentEmail } as Partial<StylistSetup>)} error={errors.parentEmail} keyboardType="email-address" autoCapitalize="none" />
+          </View>
+        ) : null}
 
         <FieldError message={errors.role} />
         <Pressable accessibilityRole="button" accessibilityLabel={`Submit ${info.label.toLowerCase()} setup`} className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-4" onPress={submit}>

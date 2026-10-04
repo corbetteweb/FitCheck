@@ -129,7 +129,8 @@ It also pulls in the neutral age screen from **Define age-gating and minor prote
   - The parent-created child accounts story is the separate route for children.
 - **13–17:** minor-safe defaults.
   - A private profile by default.
-  - No professional or business roles.
+  - Stylist and maker roles only, with a parent or guardian's approval (decided 2026-10-04).
+    Brand and store roles are 18+. See [Parental approval](#parental-approval-for-teen-roles).
   - Not suggested to adult accounts.
   - Contact limited to people they follow back. This covers messaging once it exists, and goes
     through the `canInteract` gate.
@@ -161,6 +162,28 @@ VerificationRequest
   status               awaiting_code | pending_review | approved | rejected
   reviewerId?, decisionReason?, createdAt, decidedAt?
 ```
+
+## Parental approval for teen roles
+
+13–17-year-olds may request stylist or maker roles if a parent or guardian approves.
+
+1. **Request:** in role setup, the teen gives a parent or guardian's email. The application
+   starts as "Waiting for a parent or guardian". The API re-checks the age band, the role
+   (stylist or maker only) and the email.
+2. **Email to the parent:** the email explains the role and the under-18 protections, and
+   links to an approve/decline page served by the API. The link:
+   - works for 7 days and is single-use
+   - can be re-sent from Profile (rate-limited), which replaces the old link
+   - is stored only as a hash
+3. **Approve:** the application goes to the normal review queue (verify@atinuda.io, 2 business
+   days).
+4. **Decline:** the application is closed, and the teen sees "Your parent or guardian did not
+   approve this role."
+5. **What doesn't change:** the teen's minor-safe defaults stay in place, even after
+   verification.
+
+This is email-based approval, chosen by the product owner. It does not prove the person is the
+parent. Stronger checks belong with the parent-created child accounts story.
 
 ## Professional profiles
 

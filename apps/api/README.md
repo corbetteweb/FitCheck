@@ -33,6 +33,7 @@ catalog on-device.
 | `REVIEW_TARGET_BUSINESS_DAYS` | `2` | Business days (weekends skipped) before a manual review is flagged overdue |
 | `VERIFY_EMAIL` | `verify@atinuda.io` | Told when an application needs a person to review it |
 | `REVIEW_URL` | `https://atinuda.io/fitcheck/verification` | Review page linked from that email |
+| `PUBLIC_API_URL` | `http://localhost:<PORT>` | This API's public address, used in the approval links emailed to parents |
 | `REVIEWER_SERVICE_TOKENS` | none | `name:token` pairs for services that review on behalf of signed-in staff, such as the atinuda.io review page. Each request must name the staff member in `X-Acting-Reviewer`. |
 | `SMTP_USER` / `SMTP_PASS` | none | Hostinger Email mailbox (full address) and its password. Required in production. |
 | `SMTP_HOST` | `smtp.hostinger.com` | SMTP server |
@@ -86,6 +87,16 @@ nodemailer).
 
 Creating an application returns an `applicantToken`. Every later applicant call sends it as
 `Authorization: Bearer <token>`.
+
+**Applicants under 18:** send `applicantAgeBand: "teen"` and `parentEmail`.
+- Only `stylist` and `maker` are allowed; other roles get 403.
+- The application starts as `awaiting_parent`, and the parent is emailed a link to
+  `GET /parental-approvals/:token`. This is a plain HTML page with no scripts, `no-store`,
+  `no-referrer` and a strict CSP. It has Approve and Decline buttons, which POST
+  `decision=approve|decline`.
+- Approval moves the application to `pending_review`. Declining rejects it.
+- The link lasts 7 days and works once. `POST /verification/applications/:id/parent-resend`
+  sends a new link (rate-limited) and replaces the old one.
 
 | Route | Purpose |
 | --- | --- |

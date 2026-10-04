@@ -31,14 +31,29 @@ test('under the minimum age keeps nothing but a pause', () => {
   assert.ok(!isSignupPaused(state, new Date(now.getTime() + 25 * 3600_000)), 'pause expires');
 });
 
-test('teens get safe defaults and cannot hold professional or business roles', () => {
-  let state = chooseRoles(setBirthDate(newAccount(now), '2010-05-05', now), ['stylist', 'brand'], now);
+test('teens get safe defaults, may add stylist and maker roles, and never brand or store', () => {
+  let state = chooseRoles(setBirthDate(newAccount(now), '2010-05-05', now), ['stylist', 'brand', 'maker', 'retailer'], now);
   assert.deepEqual(state.safety, TEEN_DEFAULTS);
-  assert.deepEqual(state.roles.map((m) => m.role), ['enthusiast']);
-  // An adult who later corrects their birth date into the teen band loses those roles.
-  state = chooseRoles(setBirthDate(newAccount(now), '1990-05-05', now), ['stylist'], now);
+  assert.deepEqual(state.roles.map((m) => m.role), ['enthusiast', 'stylist', 'maker']);
+  // An adult who later corrects their birth date into the teen band loses business roles.
+  state = chooseRoles(setBirthDate(newAccount(now), '1990-05-05', now), ['stylist', 'brand'], now);
   assert.deepEqual(state.safety, ADULT_DEFAULTS);
-  assert.deepEqual(setBirthDate(state, '2010-05-05', now).roles.map((m) => m.role), ['enthusiast']);
+  assert.deepEqual(setBirthDate(state, '2010-05-05', now).roles.map((m) => m.role), ['enthusiast', 'stylist']);
+});
+
+test("a teen's stylist setup needs a parent's email and waits for their approval", () => {
+  const state = chooseRoles(setBirthDate(newAccount(now), '2010-05-05', now), ['stylist'], now);
+  const setup = { role: 'stylist' as const, specialties: ['vintage'], serviceArea: '', remote: true, website: '', portfolioLinks: ['jane.style/work'], contactPreference: 'in_app' as const };
+  assert.match(submitRoleSetup(state, setup, now).errors?.parentEmail ?? '', /parent or guardian's email/);
+  assert.match(submitRoleSetup(state, { ...setup, parentEmail: 'nope' }, now).errors?.parentEmail ?? '', /email address/);
+  const saved = submitRoleSetup(state, { ...setup, parentEmail: 'parent@example.com' }, now).state;
+  const stylist = saved.roles.find((m) => m.role === 'stylist')!;
+  assert.equal(stylist.status, 'pending_verification');
+  assert.equal(stylist.verification?.status, 'awaiting_parent');
+  assert.match(stylist.verification?.reason ?? '', /parent or guardian to approve/);
+
+  const adult = chooseRoles(setBirthDate(newAccount(now), '1990-05-05', now), ['stylist'], now);
+  assert.equal(submitRoleSetup(adult, setup, now).state.roles.find((m) => m.role === 'stylist')!.verification?.status, 'pending_review', 'adults need no parent');
 });
 
 test('adults choose roles; gated roles start pending and keep their status', () => {

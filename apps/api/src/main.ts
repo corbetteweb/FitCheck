@@ -29,7 +29,9 @@ const email = await emailSender();
 const reviewAlerts = { to: process.env.VERIFY_EMAIL || 'verify@atinuda.io', reviewUrl: process.env.REVIEW_URL || 'https://atinuda.io/fitcheck/verification' };
 // The atinuda.io review page calls the API with a service token (REVIEWER_SERVICE_TOKENS="atinuda.io:token").
 const reviewerServices = parseStaffTokens(process.env.REVIEWER_SERVICE_TOKENS);
-const verification = { service: new VerificationService(email, policy, () => new Date(), reviewAlerts), reviewers, reviewerServices };
+// Parents' approval links point at this API's public address (PUBLIC_API_URL).
+const publicUrl = process.env.PUBLIC_API_URL || `http://localhost:${port}`;
+const verification = { service: new VerificationService(email, policy, () => new Date(), reviewAlerts, publicUrl), reviewers, reviewerServices };
 
 // Moderators are a separate group from verification reviewers (MODERATOR_TOKENS="name:token").
 // Urgent reports are emailed the moment they arrive, so they are handled out of hours too.

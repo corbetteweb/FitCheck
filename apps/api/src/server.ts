@@ -88,6 +88,17 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
     let reply: Reply | undefined;
     if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()), verification.reviewerServices);
     if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()));
+    // Pages opened from email links (parental approval) are HTML, private and locked down.
+    if (reply?.html !== undefined) {
+      response.writeHead(reply.status, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      });
+      return response.end(reply.html);
+    }
     // Verification and moderation responses are private and never cached.
     if (reply) return sendJson(response, reply.status, reply.body, reply.headers, false);
     // Provider listings are public and change slowly.
