@@ -4,6 +4,7 @@ import {
 } from '@fitcheck/safety';
 
 import { ApiError } from '../http.ts';
+import { Collection } from '../storage/collection.ts';
 import type { EmailSender } from '../verification/email.ts';
 
 export const REPORT_TARGET_TYPES = ['user', 'post', 'comment', 'message'] as const;
@@ -85,6 +86,9 @@ export const DEFAULT_MODERATION_POLICY: ModerationPolicy = {
   maxSuspensionDays: 90,
 };
 
+/** Firestore collection for moderation cases, with their reports. */
+export const CASES_COLLECTION = 'moderation_cases';
+
 export class ModerationError extends ApiError {}
 
 const MAX_ID = 100;
@@ -122,7 +126,7 @@ export function moderatorView(item: ModerationCase, now: Date) {
  * Every change is recorded in the case's audit trail.
  */
 export class ModerationService {
-  private readonly cases = new Map<string, ModerationCase>();
+  private readonly cases: Collection<ModerationCase>;
   private readonly submissions = new Map<string, string[]>();
   private sequence = 0;
 
@@ -130,7 +134,8 @@ export class ModerationService {
   private readonly clock: () => Date;
   private readonly alerts?: UrgentAlerts;
 
-  constructor(policy: ModerationPolicy = DEFAULT_MODERATION_POLICY, clock: () => Date = () => new Date(), alerts?: UrgentAlerts) {
+  constructor(policy: ModerationPolicy = DEFAULT_MODERATION_POLICY, clock: () => Date = () => new Date(), alerts?: UrgentAlerts, cases = new Collection<ModerationCase>(CASES_COLLECTION)) {
+    this.cases = cases;
     this.policy = policy;
     this.clock = clock;
     this.alerts = alerts;
@@ -188,6 +193,8 @@ export class ModerationService {
     const at = this.now().toISOString();
     item.audit.push({ at, actor, action, ...(detail ? { detail } : {}) });
     item.updatedAt = at;
+    // Every change is logged, so logging marks the case for saving.
+    this.cases.touch(item.id);
   }
 
   private dueFor(priority: ReportPriority) {
@@ -253,7 +260,7 @@ export class ModerationService {
     let item = [...this.cases.values()].find((open) => open.state !== 'closed' && open.targetType === targetType && open.targetId === targetId);
     if (!item) {
       item = { id: this.nextId('case'), targetType, targetId, targetOwnerUserId, state: 'received', priority, reports: [], actions: [], audit: [], createdAt: receivedAt, updatedAt: receivedAt, dueAt: this.dueFor(priority) };
-      this.cases.set(item.id, item);
+      this.cases.set(item);
       this.log(item, 'system', 'opened', `${priority} ${targetType}`);
     }
     item.reports.push(report);
@@ -275,8 +282,18 @@ export class ModerationService {
       item.hold = { at: receivedAt, reason: 'child_safety' };
       this.log(item, 'system', 'interim_hold', 'child safety report');
     }
-    if (priority === 'urgent') void this.alert(item, reason);
+    if (priority === 'urgent') this.cases.track(this.alert(item, reason));
     return { id: report.id, status: 'received' as const, receivedAt };
+  }
+
+  /** Load saved cases (Firestore). Call once, before serving. */
+  load() {
+    return this.cases.load();
+  }
+
+  /** Save changed cases, after background alerts finish. The API calls this before answering. */
+  flush() {
+    return this.cases.flush();
   }
 
   /** Re-send alerts that failed, for urgent cases still open. Returns how many were tried. */
@@ -375,7 +392,7 @@ export class ModerationService {
   purgeExpired() {
     const cutoff = this.now().getTime() - this.policy.retentionDays * 86_400_000;
     let removed = 0;
-    for (const [caseId, item] of this.cases) {
+    for (const [caseId, item] of this.cases.entries()) {
       if (item.state === 'closed' && item.closedAt && Date.parse(item.closedAt) < cutoff && !isChildSafety(item)) {
         this.cases.delete(caseId);
         removed += 1;

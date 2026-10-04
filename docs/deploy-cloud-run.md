@@ -7,22 +7,25 @@ which is more than FitCheck uses today.
 All commands run in **Google Cloud Shell** (the `>_` button in the console), which already
 has `gcloud`, from a clone of this repository. Replace `PROJECT_ID` with your project.
 
-## Before you start: one limitation
+## How data is kept
 
-Until the API has a database, it keeps applications, reports, moderation cases and caches
-in memory. Cloud Run stops the server when it is idle, and **that data is lost**.
+Verification applications and moderation cases (reports) are saved in **Firestore**, in the
+same project, within its free tier. The API loads them when it starts and saves every change
+before it answers, so nothing is lost when Cloud Run stops the server while it is idle.
 
-- Fine for testing.
-- Real users need the database step: Firestore, in the same project, free tier.
-- The service must run as **one instance** (`--max-instances 1`), so all requests see the
-  same data.
+- Reads come from the server's memory, so the service must run as **one instance**
+  (`--max-instances 1`).
+- Not saved, and rebuilt as needed: the care-provider cache from OpenStreetMap, and
+  rate-limit counters.
 
 ## 1. Project, billing and APIs
 
 ```sh
 gcloud config set project PROJECT_ID
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  vision.googleapis.com secretmanager.googleapis.com
+  vision.googleapis.com secretmanager.googleapis.com firestore.googleapis.com
+# The Firestore database. Its location can't be changed later; keep it next to Cloud Run.
+gcloud firestore databases create --location=us-central1
 ```
 
 **Billing:** Vision and Cloud Run need billing enabled, even within the free tiers. Under
@@ -39,6 +42,9 @@ SA=fitcheck-api@PROJECT_ID.iam.gserviceaccount.com
 # Lets the account use the project's Vision quota.
 gcloud projects add-iam-policy-binding PROJECT_ID \
   --member "serviceAccount:$SA" --role roles/serviceusage.serviceUsageConsumer
+# Lets the account read and write Firestore.
+gcloud projects add-iam-policy-binding PROJECT_ID \
+  --member "serviceAccount:$SA" --role roles/datastore.user
 # New projects don't give the default build account any access, so source deploys fail with
 # "does not have storage.objects.get access". Let it build Cloud Run services.
 PROJECT_NUMBER=$(gcloud projects describe PROJECT_ID --format='value(projectNumber)')
@@ -79,14 +85,14 @@ running in the wrong folder.
 gcloud run deploy fitcheck-api --source . --region us-central1 \
   --service-account "$SA" --allow-unauthenticated \
   --min-instances 0 --max-instances 1 \
-  --set-env-vars "NODE_ENV=production,SMTP_USER=verify@atinuda.io,EMAIL_FROM=FitCheck <verify@atinuda.io>,VERIFY_EMAIL=verify@atinuda.io,REPORTS_EMAIL=reports@atinuda.io,OSM_CONTACT=verify@atinuda.io" \
+  --set-env-vars "NODE_ENV=production,DATA_STORE=firestore,SMTP_USER=verify@atinuda.io,EMAIL_FROM=FitCheck <verify@atinuda.io>,VERIFY_EMAIL=verify@atinuda.io,REPORTS_EMAIL=reports@atinuda.io,OSM_CONTACT=verify@atinuda.io" \
   --set-secrets "SMTP_PASS=smtp-pass:latest,REVIEWER_SERVICE_TOKENS=reviewer-service-tokens:latest,MODERATOR_TOKENS=moderator-tokens:latest"
 ```
 
 | Flag | Why |
 | --- | --- |
 | `--allow-unauthenticated` | The app and parents' approval links call the API directly. The API does its own authorisation (applicant, reviewer, moderator and service tokens). |
-| `--max-instances 1` | Keeps one copy of the in-memory data, until the database step |
+| `--max-instances 1` | The API reads from memory, so all requests must reach the same server |
 | `--min-instances 0` | Free when idle. The first request after a pause takes a few seconds. |
 | `us-central1` | A Tier 1 region, with the lowest prices and the free tier |
 
@@ -119,7 +125,21 @@ curl "$URL/health"                                   # {"status":"ok"}
 gcloud run services logs read fitcheck-api --region us-central1 --limit 20
 ```
 
-The logs should include `Photo screening: Cloud Vision with the Cloud Run service account.`
+The logs should include `Photo screening: Cloud Vision with the Cloud Run service account.` and
+`Data: Firestore PROJECT_ID/(default); loaded … applications and … moderation cases.`
+
+## Adding Firestore to a service deployed without it
+
+```sh
+gcloud services enable firestore.googleapis.com
+gcloud firestore databases create --location=us-central1
+gcloud projects add-iam-policy-binding PROJECT_ID \
+  --member "serviceAccount:$SA" --role roles/datastore.user
+gcloud run deploy fitcheck-api --source . --region us-central1 --update-env-vars DATA_STORE=firestore
+```
+
+To see the saved records, open **Firestore → Data** in the console: `verification_applications`
+and `moderation_cases`.
 
 ## Updating
 

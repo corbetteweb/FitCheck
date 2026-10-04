@@ -56,7 +56,7 @@ This uses no Google API, needs no key and costs nothing.
 - **Heavy traffic:** if traffic outgrows the free public OSM services (Nominatim allows about
   one request a second), run our own Overpass and Nominatim, or use a hosted OSM provider.
   Then set `OVERPASS_URL` and `NOMINATIM_URL`.
-- **Storage:** cached areas are in memory, like the rest of the API, until the database
-  arrives.
+- **Storage:** cached areas are kept in memory only. After a restart they are fetched from
+  OpenStreetMap again; applications and reports are the data saved in Firestore.
 - **Later:** add a "Use my location" option (it needs location permission), and let owners
   claim and correct their listing.
