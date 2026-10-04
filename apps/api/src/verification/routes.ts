@@ -1,10 +1,30 @@
 import type { IncomingMessage } from 'node:http';
 
-import { bearer, readJson, type Reply, requireStaff, parseStaffTokens, type StaffToken } from '../http.ts';
+import { ApiError, bearer, readJson, type Reply, parseStaffTokens, type StaffToken } from '../http.ts';
+import { matchesHash } from './secrets.ts';
 import { applicantView, type ApplicationStatus, reviewerView, VerificationError, type VerificationService } from './service.ts';
 
 /** Reviewer tokens come from REVIEWER_TOKENS="name:token,name2:token2"; only hashes are kept. */
 export const parseReviewerTokens = parseStaffTokens;
+
+/** Who may act as a reviewer of record, e.g. "atinuda.io/tcorbette". */
+const ACTING_REVIEWER = /^[A-Za-z0-9._@-]{1,64}$/;
+
+/**
+ * The reviewer behind a /review request. Reviewers use their own token; a trusted service
+ * such as the atinuda.io review page uses a service token and names the signed-in staff
+ * member in X-Acting-Reviewer, so each decision is still recorded against a person.
+ */
+function reviewerFor(request: IncomingMessage, reviewers: StaffToken[], services: StaffToken[]) {
+  const token = bearer(request);
+  const reviewer = token ? reviewers.find((item) => matchesHash(token, item.hash)) : undefined;
+  if (reviewer) return reviewer.name;
+  const service = token ? services.find((item) => matchesHash(token, item.hash)) : undefined;
+  if (!service) throw new ApiError(401, 'unauthorized', 'Reviewer token required.');
+  const acting = String(request.headers['x-acting-reviewer'] ?? '').trim();
+  if (!ACTING_REVIEWER.test(acting)) throw new ApiError(400, 'acting_reviewer_required', 'X-Acting-Reviewer must name the staff member making this request.');
+  return `${service.name}/${acting}`;
+}
 
 const STATUSES: ApplicationStatus[] = ['awaiting_code', 'pending_review', 'approved', 'rejected'];
 
@@ -19,6 +39,7 @@ export async function handleVerificationRoute(
   service: VerificationService,
   reviewers: StaffToken[],
   now: () => Date,
+  services: StaffToken[] = [],
 ): Promise<Reply | undefined> {
   const { pathname } = url;
   const method = request.method;
@@ -52,7 +73,7 @@ export async function handleVerificationRoute(
   }
 
   if (pathname.startsWith('/review/')) {
-    const reviewer = requireStaff(request, reviewers, 'Reviewer');
+    const reviewer = { name: reviewerFor(request, reviewers, services) };
 
     if (pathname === '/review/applications' && method === 'GET') {
       const status = (url.searchParams.get('status') ?? 'pending_review') as ApplicationStatus;

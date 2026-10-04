@@ -5,15 +5,16 @@ import { after, before, test } from 'node:test';
 import { createApiServer } from '../src/server.ts';
 import { MemoryEmailSender } from '../src/verification/email.ts';
 import { parseReviewerTokens } from '../src/verification/routes.ts';
-import { DEFAULT_POLICY, VerificationService } from '../src/verification/service.ts';
+import { addBusinessDays, DEFAULT_POLICY, VerificationService } from '../src/verification/service.ts';
 
 let now = new Date('2026-10-03T12:00:00Z');
 const clock = () => now;
 const advance = (ms: number) => { now = new Date(now.getTime() + ms); };
 const email = new MemoryEmailSender();
-const service = new VerificationService(email, DEFAULT_POLICY, clock);
+const service = new VerificationService(email, DEFAULT_POLICY, clock, { to: 'verify@atinuda.io', reviewUrl: 'https://atinuda.io/fitcheck/verification' });
 const REVIEWER = 'reviewer-token-0123456789';
-const server = createApiServer({ verification: { service, reviewers: parseReviewerTokens(`alex:${REVIEWER},short:abc`), now: clock } });
+const SERVICE = 'atinuda-service-token-0123456789';
+const server = createApiServer({ verification: { service, reviewers: parseReviewerTokens(`alex:${REVIEWER},short:abc`), reviewerServices: parseReviewerTokens(`atinuda.io:${SERVICE}`), now: clock } });
 let base = '';
 
 before(async () => {
@@ -105,7 +106,12 @@ test('review queue requires a reviewer token, flags overdue items, and audits de
   const item = queue.applications.find((entry) => entry.id === id)!;
   assert.ok(item && !item.overdue && item.dueAt);
   assert.ok(!('applicantTokenHash' in item) && !('code' in item), 'reviewers never see secrets');
-  advance(49 * 3_600_000);
+  // Submitted on Saturday 2026-10-03, so 2 business days runs to Tuesday.
+  assert.ok(item.dueAt.startsWith('2026-10-06T'), `due ${item.dueAt}`);
+  advance(48 * 3_600_000);
+  queue = await (await get('/review/applications', REVIEWER)).json() as typeof queue;
+  assert.ok(!queue.applications.find((entry) => entry.id === id)!.overdue, 'Monday is not overdue');
+  advance(25 * 3_600_000);
   queue = await (await get('/review/applications', REVIEWER)).json() as typeof queue;
   assert.ok(queue.applications.find((entry) => entry.id === id)!.overdue);
 
@@ -114,7 +120,7 @@ test('review queue requires a reviewer token, flags overdue items, and audits de
   const body = await decided.json() as { application: { status: string; decision: { by: string }; audit: { actor: string; action: string }[] } };
   assert.equal(body.application.status, 'rejected');
   assert.equal(body.application.decision.by, 'alex');
-  assert.deepEqual(body.application.audit.map((entry) => `${entry.actor}:${entry.action}`), ['applicant:created', 'reviewer:alex:rejected']);
+  assert.deepEqual(body.application.audit.map((entry) => `${entry.actor}:${entry.action}`), ['applicant:created', 'system:review_alert_sent', 'reviewer:alex:rejected']);
   assert.equal((await post(`/review/applications/${id}/decision`, { outcome: 'approved' }, REVIEWER)).status, 409);
 
   const applicantView = await (await get(`/verification/applications/${id}`, json.applicantToken)).json() as { application: { status: string; reason: string } };
@@ -142,4 +148,47 @@ test('a failed email does not create a half-made application', async () => {
   const failing = new VerificationService({ send: async () => { throw new Error('SMTP down'); } }, DEFAULT_POLICY, clock);
   await assert.rejects(failing.create({ role: 'brand', organizationId: 'brand-koio', website: 'koio.com', workEmail: 'jane@koio.com' }), /SMTP down/);
   assert.equal(failing.queue('awaiting_code').length, 0);
+});
+
+test('review due times skip weekends', () => {
+  assert.equal(addBusinessDays(new Date('2026-10-02T15:00:00Z'), 2).toISOString(), '2026-10-06T15:00:00.000Z', 'Friday → Tuesday');
+  assert.equal(addBusinessDays(new Date('2026-10-05T09:00:00Z'), 2).toISOString(), '2026-10-07T09:00:00.000Z', 'Monday → Wednesday');
+  assert.equal(addBusinessDays(new Date('2026-10-04T09:00:00Z'), 1).toISOString(), '2026-10-05T09:00:00.000Z', 'Sunday → Monday');
+});
+
+test('applications that need a person are emailed to the review team', async () => {
+  const before = email.sent.length;
+  const { json } = await apply({ role: 'retailer', proposedName: 'Corner Thread', website: 'cornerthread.ca', workEmail: 'owner@gmail.com' });
+  await new Promise((resolve) => setImmediate(resolve));
+  const alerts = email.sent.slice(before).filter((message) => message.to === 'verify@atinuda.io');
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0].subject, /^\[FitCheck\] retailer verification to review$/);
+  assert.match(alerts[0].text, /Corner Thread \(new, not in the catalog\)/);
+  assert.match(alerts[0].text, /https:\/\/atinuda\.io\/fitcheck\/verification/);
+  assert.ok(!alerts[0].text.includes('owner@gmail.com'), "the applicant's email is not sent");
+  const detail = await (await get(`/review/applications/${json.application.id}`, REVIEWER)).json() as { application: { audit: { action: string }[] } };
+  assert.ok(detail.application.audit.some((entry) => entry.action === 'review_alert_sent'));
+
+  const codeBefore = email.sent.filter((message) => message.to === 'verify@atinuda.io').length;
+  await apply({ role: 'brand', organizationId: 'brand-koio', website: 'koio.com', workEmail: 'kim@koio.com' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(email.sent.filter((message) => message.to === 'verify@atinuda.io').length, codeBefore, 'email-code applications need no reviewer');
+});
+
+test('a reviewer service acts for a named staff member', async () => {
+  const { json } = await apply({ role: 'stylist', website: 'jane.style', evidenceLinks: ['jane.style/work'] });
+  const id = json.application.id as string;
+  const asService = (path: string, body?: unknown, acting?: string) => fetch(`${base}${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SERVICE}`, ...(acting ? { 'X-Acting-Reviewer': acting } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  assert.equal((await asService('/review/applications')).status, 400, 'must name the staff member');
+  assert.equal((await asService('/review/applications', undefined, 'bad name!')).status, 400);
+  assert.equal((await asService('/review/applications', undefined, 'tcorbette')).status, 200);
+  const decided = await asService(`/review/applications/${id}/decision`, { outcome: 'approved' }, 'tcorbette');
+  const body = await decided.json() as { application: { decision: { by: string }; audit: { actor: string }[] } };
+  assert.equal(body.application.decision.by, 'atinuda.io/tcorbette');
+  assert.ok(body.application.audit.some((entry) => entry.actor === 'reviewer:atinuda.io/tcorbette'));
+  assert.equal((await fetch(`${base}/review/applications`, { headers: { Authorization: 'Bearer atinuda-service-token-wrong-99', 'X-Acting-Reviewer': 'tcorbette' } })).status, 401);
 });

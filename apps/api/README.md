@@ -29,7 +29,10 @@ catalog on-device.
 | `OSM_CONTACT` | none | Contact email sent to OpenStreetMap's services in the User-Agent header, as their usage policies ask. Set it in production. |
 | `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` | Overpass server used for care-provider listings |
 | `NOMINATIM_URL` | `https://nominatim.openstreetmap.org/search` | Nominatim server used for town and postcode lookups |
-| `REVIEW_TARGET_HOURS` | `48` | How long a manual review should take before it is flagged overdue |
+| `REVIEW_TARGET_BUSINESS_DAYS` | `2` | Business days (weekends skipped) before a manual review is flagged overdue |
+| `VERIFY_EMAIL` | `verify@atinuda.io` | Told when an application needs a person to review it |
+| `REVIEW_URL` | `https://atinuda.io/fitcheck/verification` | Review page linked from that email |
+| `REVIEWER_SERVICE_TOKENS` | none | `name:token` pairs for services that review on behalf of signed-in staff, such as the atinuda.io review page. Each request must name the staff member in `X-Acting-Reviewer`. |
 | `SMTP_USER` / `SMTP_PASS` | none | Hostinger Email mailbox (full address) and its password. Required in production. |
 | `SMTP_HOST` | `smtp.hostinger.com` | SMTP server |
 | `SMTP_PORT` | `465` | `465` uses SSL. `587` uses STARTTLS, Hostinger's fallback. |
@@ -99,7 +102,14 @@ Creating an application returns an `applicantToken`. Every later applicant call 
 
 ### Review team
 
-Reviewer calls send `Authorization: Bearer <reviewer token>`.
+Reviewer calls send `Authorization: Bearer <reviewer token>`. The atinuda.io review page
+(signed-in Atinuda owners and admins) uses a service token from `REVIEWER_SERVICE_TOKENS`
+instead, and sends `X-Acting-Reviewer: <staff username>`. Decisions are then recorded as
+`atinuda.io/<username>`.
+
+When an application needs a person, an email goes to `VERIFY_EMAIL` with the role,
+organisation, reason and due time, plus a link to `REVIEW_URL`. It never contains the
+applicant's email. Due times are 2 business days.
 
 | Route | Purpose |
 | --- | --- |

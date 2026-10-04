@@ -98,7 +98,7 @@ It also pulls in the neutral age screen from **Define age-gating and minor prote
   applicant asks for review.
 - **What the applicant can submit:** links (portfolio, social, store listing), a business
   registration number, and a short note.
-- **Review queue:** the Atinuda team works through it. Each decision records who made it, when,
+- **Review queue:** the Atinuda team works through it on atinuda.io (dashboard → FitCheck reviews), alerted by email at verify@atinuda.io, within 2 business days. Each decision records who made it, when,
   and why. Applicants see "Pending review" and get the outcome in the app.
 - **Feedback on rejection:** the applicant gets a reason they can act on, and may reapply.
 
@@ -195,7 +195,9 @@ These belong to other stories or later work:
 
 ## Open questions
 
-1. **Who reviews applications, and how fast?** Proposed: within 2 business days.
+1. ~~Who reviews applications, and how fast?~~ **Decided 2026-10-04:** the Atinuda team
+   reviews on atinuda.io (dashboard → FitCheck reviews), within 2 business days. New
+   applications that need a person are emailed to verify@atinuda.io.
 2. ~~Which email provider sends the codes?~~ **Decided: Hostinger Email (SMTP).**
 3. **Age of digital consent by region:** use 13 everywhere at launch, or apply the higher ages
    in countries that set them (up to 16 in parts of the EU)?
