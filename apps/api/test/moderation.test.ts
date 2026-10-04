@@ -4,6 +4,7 @@ import { after, before, test } from 'node:test';
 
 import { parseStaffTokens } from '../src/http.ts';
 import { DEFAULT_MODERATION_POLICY, ModerationService } from '../src/moderation/service.ts';
+import { MemoryEmailSender } from '../src/verification/email.ts';
 import { createApiServer } from '../src/server.ts';
 
 let now = new Date('2026-10-03T12:00:00Z');
@@ -174,4 +175,60 @@ test('closed cases are deleted after the retention period, except child safety',
   advance(2 * 86_400_000);
   assert.equal(store.purgeExpired(), 1);
   assert.deepEqual(store.queue('closed').map((item) => item.targetId), ['p-child']);
+});
+
+test('urgent reports are escalated and emailed; child-safety content is held until a moderator decides', async () => {
+  const email = new MemoryEmailSender();
+  const urgent = new ModerationService({ ...DEFAULT_MODERATION_POLICY, maxReportsPerHour: 1000 }, clock, { email, to: 'reports@atinuda.io' });
+  const file = (n: number, overrides: Record<string, unknown>) => urgent.submit({ clientId: `u${n}`, reporterUserId: 'user-ada', targetType: 'post', targetOwnerUserId: 'user-bo', details: 'Private note from the reporter', evidence: { text: 'Evidence text' }, ...overrides });
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+  file(1, { targetId: 'post-cs', reason: 'child_safety' });
+  file(2, { targetId: 'post-cs', reason: 'child_safety', reporterUserId: 'user-cy' });
+  await settle();
+  const held = urgent.queue().find((item) => item.targetId === 'post-cs')!;
+  assert.equal(held.state, 'escalated');
+  assert.equal(held.hold?.reason, 'child_safety');
+  assert.deepEqual(urgent.enforcement().content, [{ targetType: 'post', targetId: 'post-cs', status: 'held' }]);
+  assert.equal(email.sent.length, 1, 'one alert per case, not per report');
+  const alert = email.sent[0];
+  assert.equal(alert.to, 'reports@atinuda.io');
+  assert.match(alert.subject, /^\[Urgent report\] Child safety: case /);
+  assert.match(alert.text, /content hidden until a moderator decides/);
+  assert.ok(!/user-ada|Private note|Evidence text/.test(alert.text), 'no reporter or evidence in email');
+  assert.ok(held.audit.some((entry) => entry.action === 'alert_sent'));
+
+  file(3, { targetId: 'post-threat', reason: 'threats' });
+  file(4, { targetType: 'user', targetId: 'user-bo', reason: 'child_safety' });
+  await settle();
+  const threat = urgent.queue().find((item) => item.targetId === 'post-threat')!;
+  const account = urgent.queue().find((item) => item.targetId === 'user-bo')!;
+  assert.equal(threat.state, 'escalated');
+  assert.equal(threat.hold, undefined, 'threats are escalated, not hidden');
+  assert.equal(account.hold, undefined, 'accounts are never restricted automatically');
+  assert.equal(email.sent.length, 3);
+
+  urgent.transition(held.id, 'kim', 'closed', 'Reviewed: a family beach photo, no breach.');
+  assert.deepEqual(urgent.enforcement().content, [], 'closing the case releases the hold');
+  assert.ok(held.audit.some((entry) => entry.action === 'hold_released'));
+
+  file(5, { targetId: 'post-cs2', reason: 'child_safety' });
+  const second = urgent.queue().find((item) => item.targetId === 'post-cs2')!;
+  urgent.act(second.id, 'kim', { action: 'content_removal', reason: 'Confirmed breach; reported.' });
+  assert.deepEqual(urgent.enforcement().content, [{ targetType: 'post', targetId: 'post-cs2', status: 'removed' }], 'the decision replaces the hold');
+});
+
+test('a failed alert email is recorded and never loses the report', async () => {
+  const failing: { send: () => Promise<void> } = { send: async () => { throw new Error('SMTP down'); } };
+  const service = new ModerationService(DEFAULT_MODERATION_POLICY, clock, { email: failing, to: 'reports@atinuda.io' });
+  const receipt = service.submit({ clientId: 'f1', reporterUserId: 'user-ada', targetType: 'post', targetId: 'post-f', targetOwnerUserId: 'user-bo', reason: 'threats' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(receipt.status, 'received');
+  const item = service.queue()[0];
+  assert.ok(item.audit.some((entry) => entry.action === 'alert_failed' && entry.detail === 'SMTP down'));
+  assert.equal(item.alertedAt, undefined, 'can be alerted again');
+  failing.send = async () => {};
+  assert.equal(await service.retryAlerts(), 1);
+  assert.ok(item.alertedAt && item.audit.some((entry) => entry.action === 'alert_sent'));
+  assert.equal(await service.retryAlerts(), 0, 'not sent twice');
 });

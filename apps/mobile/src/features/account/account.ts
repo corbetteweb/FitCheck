@@ -1,4 +1,4 @@
-import { ADULT_DEFAULTS, ADULT_AGE, type AgeBand, ageBand, ageOn, MINIMUM_AGE, safetyDefaultsFor, type SafetyDefaults, TEEN_DEFAULTS } from '@fitcheck/safety';
+import { ADULT_DEFAULTS, ADULT_AGE, type AgeBand, ageBand as bandForMinimum, ageOn, MINIMUM_AGE, minimumAgeFor, safetyDefaultsFor, type SafetyDefaults, TEEN_DEFAULTS } from '@fitcheck/safety';
 
 import { type RoleSetup, validateRoleSetup, verificationInputFor } from './roleSetup.ts';
 import { chooseVerification, type VerificationRequest } from './verification.ts';
@@ -10,7 +10,12 @@ import { chooseVerification, type VerificationRequest } from './verification.ts'
 export type Role = 'enthusiast' | 'stylist' | 'maker' | 'brand' | 'retailer';
 export type RoleStatus = 'active' | 'pending_verification' | 'verified' | 'rejected' | 'revoked';
 // Age rules and safety defaults come from @fitcheck/safety; re-exported for existing callers.
-export { ADULT_AGE, ADULT_DEFAULTS, type AgeBand, ageBand, ageOn, MINIMUM_AGE, type SafetyDefaults, TEEN_DEFAULTS };
+export { ADULT_AGE, ADULT_DEFAULTS, type AgeBand, ageOn, MINIMUM_AGE, minimumAgeFor, type SafetyDefaults, TEEN_DEFAULTS };
+
+/** Age band using the minimum age where the member lives (13 when the country is unknown). */
+export function ageBand(birthDate: string, now = new Date(), countryCode?: string): AgeBand {
+  return bandForMinimum(birthDate, now, minimumAgeFor(countryCode));
+}
 /** After an under-minimum answer, sign-up on this device pauses for this long. */
 export const SIGNUP_PAUSE_MS = 24 * 60 * 60 * 1000;
 
@@ -40,6 +45,8 @@ export type RoleMembership = {
 export type AccountState = {
   /** ISO date (YYYY-MM-DD). Private: never displayed, only used to derive the age band. */
   birthDate?: string;
+  /** Where the member lives (ISO code, or OTHER); decides the minimum sign-up age. */
+  countryCode?: string;
   roles: RoleMembership[];
   safety: SafetyDefaults;
   onboardingCompletedAt?: string;
@@ -76,8 +83,8 @@ export function allowedRoles(band: AgeBand): Role[] {
  * Record the date of birth. Under the minimum age, nothing is kept except a pause on
  * retrying; otherwise the age band sets the safety defaults and removes disallowed roles.
  */
-export function setBirthDate(state: AccountState, birthDate: string, now = new Date()): AccountState {
-  const band = ageBand(birthDate, now);
+export function setBirthDate(state: AccountState, birthDate: string, now = new Date(), countryCode = state.countryCode): AccountState {
+  const band = ageBand(birthDate, now, countryCode);
   if (band === 'under_minimum') {
     return { ...newAccount(now), signupPausedUntil: new Date(now.getTime() + SIGNUP_PAUSE_MS).toISOString() };
   }
@@ -86,6 +93,7 @@ export function setBirthDate(state: AccountState, birthDate: string, now = new D
   return {
     ...rest,
     birthDate,
+    ...(countryCode ? { countryCode } : {}),
     safety: safetyDefaultsFor(band),
     roles: state.roles.filter((membership) => allowed.includes(membership.role)),
   };
@@ -100,7 +108,7 @@ export function isSignupPaused(state: AccountState, now = new Date()) {
  * roles start pending verification; roles already held keep their status.
  */
 export function chooseRoles(state: AccountState, roles: Role[], now = new Date()): AccountState {
-  const band = state.birthDate ? ageBand(state.birthDate, now) : 'teen';
+  const band = state.birthDate ? ageBand(state.birthDate, now, state.countryCode) : 'teen';
   const allowed = allowedRoles(band);
   const wanted = new Set<Role>(['enthusiast', ...roles.filter((role) => allowed.includes(role))]);
   const kept = state.roles.filter((membership) => wanted.has(membership.role));
@@ -195,6 +203,7 @@ export function parseAccount(serialized: string | null, now = new Date()): Accou
     if (parsed.version !== STORAGE_VERSION || !Array.isArray(parsed.roles) || !parsed.safety) return newAccount(now);
     const state: AccountState = { roles: parsed.roles, safety: parsed.safety };
     if (typeof parsed.birthDate === 'string') state.birthDate = parsed.birthDate;
+    if (typeof parsed.countryCode === 'string') state.countryCode = parsed.countryCode;
     if (typeof parsed.onboardingCompletedAt === 'string') state.onboardingCompletedAt = parsed.onboardingCompletedAt;
     if (typeof parsed.signupPausedUntil === 'string') state.signupPausedUntil = parsed.signupPausedUntil;
     return state;

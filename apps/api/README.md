@@ -25,6 +25,7 @@ catalog on-device.
 | `HOST` | `0.0.0.0` | Listen address |
 | `CORS_ORIGINS` | none | Comma-separated browser origins allowed to call the API, or `*` |
 | `REVIEWER_TOKENS` | none | `name:token` pairs (comma-separated, tokens at least 16 characters) for the review team |
+| `REPORTS_EMAIL` | `reports@atinuda.io` | Where urgent reports (child safety, threats) are emailed the moment they arrive. Uses the SMTP settings below. |
 | `MODERATOR_TOKENS` | none | `name:token` pairs for the moderation team, in the same format. Without them, reports are still accepted but nobody can review them. |
 | `OSM_CONTACT` | none | Contact email sent to OpenStreetMap's services in the User-Agent header, as their usage policies ask. Set it in production. |
 | `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` | Overpass server used for care-provider listings |
@@ -153,9 +154,13 @@ Moderator calls send `Authorization: Bearer <moderator token>`.
   serious report raises the case's priority and brings its due time forward.
 - **Review targets (proposed):** urgent within 1 hour, high within 24 hours, normal within
   72 hours.
-- **Child safety:** these reports skip triage and open as `escalated`.
-- **Retention (proposed):** closed cases and their evidence are deleted after 12 months.
-  Child-safety cases are kept, because they may have to be preserved for authorities.
+- **Urgent reports:** child safety and threats skip triage and open as `escalated`.
+  - An alert is emailed to `REPORTS_EMAIL` (default `reports@atinuda.io`) once per case,
+    with ids and categories only. Failed alerts are retried every 5 minutes.
+  - Content reported for child safety is put on an interim hold. `GET /moderation/enforcement`
+    lists it as `status: "held"` until a moderator acts or closes the case.
+- **Retention:** closed cases and their evidence are deleted after 12 months. Child-safety
+  cases are kept, because they may have to be preserved for authorities.
 
 Cases are kept in memory for now and are lost on restart, like applications.
 

@@ -61,11 +61,21 @@ On the API:
 2. **Actions:** content removal, warnings, feature restrictions, temporary suspensions, bans
    and child-safety referrals. Each needs a recorded reason, and an appeal can reverse them.
    The app can read the actions in force from `GET /moderation/enforcement`.
-3. **Retention:** closed cases and their evidence are deleted after 12 months, except
-   child-safety cases, which may have to be preserved for authorities. *(Proposed, needs a
-   decision.)*
-4. **Urgent reports:** these are due within 1 hour, so someone has to cover the queue outside
-   normal working hours as well. *(Who covers it needs a decision.)*
+3. **Retention (decided 2026-10-04):** closed cases and their evidence are deleted after 12
+   months, except child-safety cases, which may have to be preserved for authorities.
+4. **Urgent reports (decided 2026-10-04):** child safety and threats are handled
+   automatically the moment they arrive, including out of hours:
+   - **Escalation:** the case skips triage and opens as `escalated`, due within 1 hour.
+   - **Alert:** an email goes to **reports@atinuda.io** (`REPORTS_EMAIL`), once per case. It
+     contains only the case id, reason, what was reported, the number of reports, the steps
+     taken and the due time. Evidence and the reporter's details stay in the queue. A failed
+     email is recorded in the audit trail and retried every 5 minutes.
+   - **Interim hold:** a post, comment or message reported for child safety is hidden from
+     everyone at once, and shows as "Under review", until a moderator acts or closes the
+     case. Closing without action releases it.
+   - **What isn't automatic:** threats are escalated and alerted but not hidden, and accounts
+     are never suspended automatically, so a single false report can't take a post or
+     account down.
 
 **In the app:** on launch the app fetches `GET /moderation/enforcement` and caches it, so it
 still applies offline.

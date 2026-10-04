@@ -112,7 +112,17 @@ It also pulls in the neutral age screen from **Define age-gating and minor prote
 
 - **How it's asked:** date of birth, collected neutrally. There's no default year, no hint about
   any threshold, and the answer isn't read back.
-- **Under 13** (or the local age of digital consent, where that's higher):
+- **Where the member lives:** the same step asks "Where do you live?". The answer is suggested
+  from the device's region and the member can change it. The country sets the minimum age
+  (`minimumAgeFor` in `packages/safety/src/regions.ts`, decided 2026-10-04):
+  - EU/EEA countries and the UK use their GDPR digital age of consent, from 13 to 16. For
+    example Germany, Ireland and the Netherlands use 16, France 15, Italy and Spain 14, and
+    the UK and Sweden 13.
+  - Everywhere else, including the US, uses 13.
+  - The table must be confirmed by legal review before launch. Some rows come from a 2019
+    list.
+  - Members who joined before the question existed have no country, so 13 applies to them.
+- **Under the minimum age** (13, or the country's age where that's higher):
   - Account creation stops with a neutral message.
   - Nothing is stored except a short-lived flag that stops an immediate retry on the same
     device.
@@ -199,7 +209,7 @@ These belong to other stories or later work:
    reviews on atinuda.io (dashboard → FitCheck reviews), within 2 business days. New
    applications that need a person are emailed to verify@atinuda.io.
 2. ~~Which email provider sends the codes?~~ **Decided: Hostinger Email (SMTP).**
-3. **Age of digital consent by region:** use 13 everywhere at launch, or apply the higher ages
-   in countries that set them (up to 16 in parts of the EU)?
-4. **Teen stylists and makers:** should 13–17s be able to request these roles with guardian
-   consent? Proposed: not at launch.
+3. ~~Age of digital consent by region?~~ **Decided 2026-10-04: apply each country's age.**
+   Countries that set a higher age, up to 16 in parts of the EU, use it.
+4. ~~Teen stylists and makers?~~ **Decided 2026-10-04: yes, with parental approval.**
+   Brand and retailer roles stay 18+.

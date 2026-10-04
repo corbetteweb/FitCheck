@@ -94,3 +94,18 @@ test('server decisions update the role: approved verifies, rejected allows reapp
   state = applyServerApplication(state, 'maker', { id: 'app_1', status: 'approved', method: 'manual', reason: 'Approved by our team.' }, undefined, now);
   assert.equal(state.roles.find((m) => m.role === 'maker')!.status, 'verified');
 });
+
+test('the country sets the minimum age, and is kept with the account', () => {
+  const now = new Date('2026-10-04T12:00:00Z');
+  const fifteen = '2011-06-01';
+  const us = setBirthDate(newAccount(now), fifteen, now, 'US');
+  assert.equal(us.countryCode, 'US');
+  assert.equal(ageBand(fifteen, now, us.countryCode), 'teen');
+  const germany = setBirthDate(newAccount(now), fifteen, now, 'DE');
+  assert.ok(isSignupPaused(germany, now), 'under 16 in Germany pauses sign-up');
+  assert.equal(germany.countryCode, undefined, 'nothing kept for an under-minimum answer');
+  assert.equal(ageBand(fifteen, now, 'FR'), 'teen', 'France allows 15');
+  const restored = parseAccount(serializeAccount(us), now);
+  assert.equal(restored.countryCode, 'US');
+  assert.equal(ageBand('2013-01-01', now, 'OTHER'), 'teen', 'elsewhere the baseline is 13');
+});
