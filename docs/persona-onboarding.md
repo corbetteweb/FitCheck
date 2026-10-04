@@ -112,7 +112,17 @@ It also pulls in the neutral age screen from **Define age-gating and minor prote
 
 - **How it's asked:** date of birth, collected neutrally. There's no default year, no hint about
   any threshold, and the answer isn't read back.
-- **Under 13** (or the local age of digital consent, where that's higher):
+- **Where the member lives:** the same step asks "Where do you live?". The answer is suggested
+  from the device's region and the member can change it. The country sets the minimum age
+  (`minimumAgeFor` in `packages/safety/src/regions.ts`, decided 2026-10-04):
+  - EU/EEA countries and the UK use their GDPR digital age of consent, from 13 to 16. For
+    example Germany, Ireland and the Netherlands use 16, France 15, Italy and Spain 14, and
+    the UK and Sweden 13.
+  - Everywhere else, including the US, uses 13.
+  - The table must be confirmed by legal review before launch. Some rows come from a 2019
+    list.
+  - Members who joined before the question existed have no country, so 13 applies to them.
+- **Under the minimum age** (13, or the country's age where that's higher):
   - Account creation stops with a neutral message.
   - Nothing is stored except a short-lived flag that stops an immediate retry on the same
     device.

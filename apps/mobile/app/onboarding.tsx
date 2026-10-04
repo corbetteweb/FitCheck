@@ -7,6 +7,9 @@ import { RolePicker } from '@/components/onboarding/RolePicker';
 import { ScreenShell } from '@/components/ScreenShell';
 import { CreatorRow } from '@/components/social/CreatorRow';
 import { brand } from '@/config/brand';
+import { countryFromLocale, SIGNUP_COUNTRIES } from '@fitcheck/safety';
+
+import { RadioChoice } from '@/components/forms/FormControls';
 import { allowedRoles, needsSetup, parseBirthDate, type Role, ROLE_INFO, ROLE_STATUS_LABELS } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';
 import type { StyleTag } from '@/features/feed/styleTags';
@@ -52,6 +55,15 @@ function DateField({ label, hint, value, onChangeText, maxLength }: { label: str
   );
 }
 
+/** The device's locale, used only to suggest the country; the member confirms it. */
+function deviceLocale() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function OnboardingScreen() {
   const account = useAccount();
   const { styleInterests, setStyleInterests, dismissInterestsPrompt, isHydrated: preferencesHydrated } = usePreferences();
@@ -64,6 +76,8 @@ export default function OnboardingScreen() {
   const [month, setMonth] = useState('');
   const [year, setYear] = useState('');
   const [dateError, setDateError] = useState<string>();
+  const [country, setCountry] = useState<string | undefined>(() => account.countryCode ?? countryFromLocale(deviceLocale()));
+  const [choosingCountry, setChoosingCountry] = useState(false);
   const [roles, setRoles] = useState<Role[]>(() => account.roles.map((membership) => membership.role));
   const [interests, setInterests] = useState<StyleTag[]>(styleInterests);
 
@@ -110,20 +124,37 @@ export default function OnboardingScreen() {
         setDateError(result.error);
         return;
       }
+      if (!country) {
+        setDateError('Choose where you live.');
+        return;
+      }
       setDateError(undefined);
-      const nextBand = account.setBirthDate(result.birthDate);
+      const nextBand = account.setBirthDate(result.birthDate, country);
       if (nextBand === 'under_minimum') return; // The paused screen renders on the next pass.
       setRoles((current) => current.filter((role) => allowedRoles(nextBand).includes(role)));
       setStep(nextBand === 'teen' ? 'interests' : 'roles');
     };
     return (
-      <ScreenShell eyebrow={eyebrow} title="When were you born?" description="We use this to set up the right account settings for you. It is never shown on your profile.">
+      <ScreenShell eyebrow={eyebrow} title="When were you born?" description="We use these to set up the right account settings for you. Neither is shown on your profile.">
         <View className="gap-5">
           <View className="flex-row gap-3">
             <DateField label="Day" hint="DD" value={day} onChangeText={setDay} maxLength={2} />
             <DateField label="Month" hint="MM" value={month} onChangeText={setMonth} maxLength={2} />
             <DateField label="Year" hint="YYYY" value={year} onChangeText={setYear} maxLength={4} />
           </View>
+          {country && !choosingCountry ? (
+            <View className="gap-2">
+              <Text className="font-semibold text-foreground">Where do you live?</Text>
+              <View className="flex-row flex-wrap items-center gap-3">
+                <Text className="text-base text-foreground">{SIGNUP_COUNTRIES.find((item) => item.code === country)?.name}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Change where you live, currently ${SIGNUP_COUNTRIES.find((item) => item.code === country)?.name}`} className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-4 py-2" onPress={() => setChoosingCountry(true)}>
+                  <Text className="text-sm font-semibold text-foreground">Change</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <RadioChoice label="Where do you live?" options={SIGNUP_COUNTRIES.map((item) => ({ value: item.code, label: item.name }))} value={country ?? ''} onChange={(code) => { setCountry(code); setChoosingCountry(false); }} />
+          )}
           {dateError ? <Text accessibilityRole="alert" className="text-sm font-semibold text-danger">{dateError}</Text> : null}
           <PrimaryButton label="Continue" onPress={submit} />
           <SecondaryButton label="Back" onPress={back} />

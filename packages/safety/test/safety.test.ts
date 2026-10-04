@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  CONSENT_AGE_BY_COUNTRY, countryFromLocale, minimumAgeFor, SIGNUP_COUNTRIES,
+  ageBand,
   ageGateForAge,
   assertCanCreateChildAccount,
   canReleaseCommercialInsight,
@@ -87,4 +89,28 @@ test('one age rule: birthdays count exactly, and each band has its own defaults'
   assert.equal(safetyDefaultsFor('teen').profileVisibility, 'private');
   assert.equal(safetyDefaultsFor('adult').profileVisibility, 'public');
   assert.equal(ageGate('under_minimum').independentAccountAllowed, false, 'no self sign-up under the minimum age');
+});
+
+test('minimum age follows the country, with 13 as the baseline', () => {
+  assert.equal(minimumAgeFor('DE'), 16);
+  assert.equal(minimumAgeFor('fr'), 15);
+  assert.equal(minimumAgeFor('ES'), 14);
+  assert.equal(minimumAgeFor('GB'), 13);
+  assert.equal(minimumAgeFor('US'), 13);
+  assert.equal(minimumAgeFor('OTHER'), 13);
+  assert.equal(minimumAgeFor(undefined), 13);
+  const born = '2011-06-01'; // 15 on 2026-10-04
+  const now = new Date('2026-10-04T00:00:00Z');
+  assert.equal(ageBand(born, now, minimumAgeFor('US')), 'teen');
+  assert.equal(ageBand(born, now, minimumAgeFor('DE')), 'under_minimum');
+  assert.ok(Object.values(CONSENT_AGE_BY_COUNTRY).every((age) => age >= 13 && age <= 16), 'GDPR allows 13 to 16');
+  assert.ok(Object.keys(CONSENT_AGE_BY_COUNTRY).every((code) => SIGNUP_COUNTRIES.some((country) => country.code === code)), 'every country with its own age is offered');
+});
+
+test('the sign-up country is suggested from the device locale', () => {
+  assert.equal(countryFromLocale('de-DE'), 'DE');
+  assert.equal(countryFromLocale('en_GB'), 'GB');
+  assert.equal(countryFromLocale('zh-Hant-TW'), undefined, 'not offered');
+  assert.equal(countryFromLocale('en'), undefined);
+  assert.equal(countryFromLocale(undefined), undefined);
 });
