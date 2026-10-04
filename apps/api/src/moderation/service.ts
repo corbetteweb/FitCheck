@@ -177,6 +177,7 @@ export class ModerationService {
     } catch (error) {
       delete item.alertedAt;
       this.log(item, 'system', 'alert_failed', error instanceof Error ? error.message.slice(0, 200) : 'unknown error');
+      console.error(`Urgent-report alert for ${item.id} to ${this.alerts.to} failed:`, error instanceof Error ? error.message : error);
     }
   }
 

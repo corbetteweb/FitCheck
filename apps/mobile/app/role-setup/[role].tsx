@@ -141,7 +141,11 @@ export default function RoleSetupScreen() {
                 ? `We ${live ? 'emailed' : 'will email'} your parent or guardian${'parentEmail' in setup && setup.parentEmail ? ` at ${setup.parentEmail}` : ''} to approve this. Once they do, our team reviews your links, and you will see the outcome here in Profile.`
                 : verification.status === 'awaiting_code'
                 ? `We will send a one-time code to ${verification.workEmail}. Email codes are not live yet, so your application is saved and will move ahead as soon as they are.`
-                : 'Our team will review your application and links. You will see the outcome here in Profile.'}
+                : live
+                ? 'Our team will review your application and links. You will see the outcome here in Profile.'
+                : verificationApiEnabled
+                ? 'Your application is saved on this device but has not been sent for review yet.'
+                : 'This version of the app is not connected to FitCheck, so your application is saved on this device only and has not been sent for review.'}
               {' '}Until then, {info.label.toLowerCase()} tools and badges stay off.
             </Text>
           )}
