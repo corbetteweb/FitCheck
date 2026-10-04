@@ -172,6 +172,8 @@ export class VerificationService {
       this.log(application, 'system', 'review_alert_sent', this.reviewAlerts.to);
     } catch (error) {
       this.log(application, 'system', 'review_alert_failed', error instanceof Error ? error.message.slice(0, 200) : 'unknown error');
+      // Also in the server log, so a broken mailbox is noticed without opening each application.
+      console.error(`Review alert for ${application.id} to ${this.reviewAlerts.to} failed:`, error instanceof Error ? error.message : error);
     }
   }
 
