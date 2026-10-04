@@ -32,3 +32,20 @@ test('brand and retailer setups map onto organization profiles with the applican
   assert.equal(retailer.displayName, 'Corner Thread');
   assert.equal(stylistProfileFor('me', state.roles.find((m) => m.role === 'brand')!), undefined, 'wrong role maps to nothing');
 });
+
+test('catalog brands and retailers fill their profiles from the catalog', () => {
+  let state = chooseRoles(adult(), ['brand', 'retailer', 'stylist'], now);
+  state = submitRoleSetup(state, { role: 'brand', organizationId: 'brand-levis', website: 'levi.com', jobTitle: 'Founder', workEmail: 'me@levi.com', evidenceLinks: [] }, now).state;
+  state = submitRoleSetup(state, { role: 'retailer', organizationId: 'retailer-nordstrom', website: 'nordstrom.com', jobTitle: 'Manager', workEmail: 'me@nordstrom.com', evidenceLinks: [] }, now).state;
+  const brand = brandProfileFor('me', state.roles.find((m) => m.role === 'brand')!)!;
+  assert.equal(brand.displayName, "Levi's");
+  assert.ok(brand.productIds.includes('product-levis-501'));
+  assert.ok(brand.retailerIds.length > 0, 'retailers that carry the brand');
+  const retailer = retailerProfileFor('me', state.roles.find((m) => m.role === 'retailer')!)!;
+  assert.equal(retailer.displayName, 'Nordstrom');
+  assert.ok(retailer.storeLocationIds.includes('store-nordstrom-seattle'));
+  assert.ok(retailer.brandsCarriedIds.length > 0);
+
+  state = submitRoleSetup(state, { role: 'stylist', specialties: ['tailored'], serviceArea: '', remote: true, website: '', portfolioLinks: ['https://jane.style'], contactPreference: 'in_app' }, now).state;
+  assert.deepEqual(stylistProfileFor('me', state.roles.find((m) => m.role === 'stylist')!, ['fit-1', 'fit-2'])!.portfolioFitCheckIds, ['fit-1', 'fit-2'], 'published outfits are the portfolio');
+});
