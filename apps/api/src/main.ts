@@ -1,4 +1,5 @@
 import { CareProviderService, DEFAULT_CARE_CONFIG } from './care/service.ts';
+import { metadataAccessToken, onCloudRun } from './content/googleAuth.ts';
 import { PhotoScreeningService } from './content/screening.ts';
 import { parseStaffTokens } from './http.ts';
 import { DEFAULT_MODERATION_POLICY, ModerationService } from './moderation/service.ts';
@@ -56,12 +57,16 @@ const care = new CareProviderService((url, init) => fetch(url, { ...init, signal
   userAgent: process.env.OSM_CONTACT ? `FitCheck/0.1 (${process.env.OSM_CONTACT})` : DEFAULT_CARE_CONFIG.userAgent,
 });
 
-// Photos are screened with Google Cloud Vision SafeSearch before they are shared. Without a
-// key (development) photos pass unscreened; production refuses to start without one.
+// Photos are screened with Google Cloud Vision SafeSearch before they are shared. On Cloud
+// Run the service account signs the calls, so no key is needed; elsewhere set
+// GOOGLE_VISION_API_KEY. Without either (development) photos pass unscreened, and
+// production refuses to start.
 const visionKey = process.env.GOOGLE_VISION_API_KEY;
-if (!visionKey && process.env.NODE_ENV === 'production') throw new Error('GOOGLE_VISION_API_KEY is required in production (photo screening).');
-if (!visionKey) console.warn('No GOOGLE_VISION_API_KEY: photos are not screened (development).');
-const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, maxPerHour: Number(process.env.SCREENING_MAX_PER_HOUR) || 60, endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
+const accessToken = !visionKey && onCloudRun() ? metadataAccessToken((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(5_000) })) : undefined;
+if (!visionKey && !accessToken && process.env.NODE_ENV === 'production') throw new Error('GOOGLE_VISION_API_KEY is required in production outside Google Cloud Run (photo screening).');
+if (accessToken) console.log('Photo screening: Cloud Vision with the Cloud Run service account.');
+else if (!visionKey) console.warn('No GOOGLE_VISION_API_KEY: photos are not screened (development).');
+const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Number(process.env.SCREENING_MAX_PER_HOUR) || 60, endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
 
 createApiServer({ corsOrigins, verification, moderation, care, screening }).listen(port, host, () => {
   console.log(`FitCheck API listening on http://${host}:${port}`);

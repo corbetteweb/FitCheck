@@ -1,0 +1,11 @@
+# Keep the API image small and free of local files.
+**/node_modules
+apps/mobile
+docs
+.git
+.github
+**/*.log
+**/.env
+**/.env.*
+apps/api/test
+packages/*/test

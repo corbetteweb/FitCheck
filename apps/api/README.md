@@ -15,6 +15,8 @@ npm run api                       # from the repo root, watches for changes
 PORT=4000 CORS_ORIGINS=http://localhost:8081 npm start --workspace @fitcheck/api
 ```
 
+**Deploying:** the API runs on Google Cloud Run from the root `Dockerfile`; see `docs/deploy-cloud-run.md`.
+
 Point the app at it with `EXPO_PUBLIC_CATALOG_API_URL` (see `apps/mobile/.env.example`).
 Without that variable, or when the API is unreachable, the app searches the same seed
 catalog on-device.
@@ -27,7 +29,7 @@ catalog on-device.
 | `REVIEWER_TOKENS` | none | `name:token` pairs (comma-separated, tokens at least 16 characters) for the review team |
 | `REPORTS_EMAIL` | `reports@atinuda.io` | Where urgent reports (child safety, threats) are emailed the moment they arrive. Uses the SMTP settings below. |
 | `MODERATOR_TOKENS` | none | `name:token` pairs for the moderation team, in the same format. Without them, reports are still accepted but nobody can review them. |
-| `GOOGLE_VISION_API_KEY` | none | Google Cloud Vision key used for photo screening; restrict it to the Vision API. Required in production. |
+| `GOOGLE_VISION_API_KEY` | none | Google Cloud Vision key for photo screening, restricted to the Vision API. Not needed on Cloud Run, where the service account is used. Required in production elsewhere. |
 | `GOOGLE_VISION_ENDPOINT` | Google's `images:annotate` | Override for a regional endpoint or a test stand-in |
 | `SCREENING_MAX_PER_HOUR` | `60` | Photos one address may screen per hour |
 | `OSM_CONTACT` | none | Contact email sent to OpenStreetMap's services in the User-Agent header, as their usage policies ask. Set it in production. |
