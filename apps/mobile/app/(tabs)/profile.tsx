@@ -66,6 +66,11 @@ export default function ProfileScreen() {
                     <Text className="text-sm font-semibold text-foreground">{checking === membership.role ? 'Checking…' : 'Check for updates'}</Text>
                   </Pressable>
                 ) : null}
+                {membership.setup && (membership.role === 'stylist' || membership.role === 'brand' || membership.role === 'retailer') ? (
+                  <Pressable accessibilityRole="link" accessibilityLabel={`View your ${label.toLowerCase()} profile`} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => router.push({ pathname: '/pro-profile/[role]', params: { role: membership.role } })}>
+                    <Text className="text-sm font-semibold text-foreground">View profile</Text>
+                  </Pressable>
+                ) : null}
                 {action ? (
                   <Pressable accessibilityRole="button" accessibilityLabel={`${action} for ${label}`} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => router.push({ pathname: '/role-setup/[role]', params: { role: membership.role } })}>
                     <Text className="text-sm font-semibold text-foreground">{action}</Text>
