@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   canManageOrganization,
+  distanceKm,
   filterCareProviders,
   isCommercialContent,
   type BrandProfile,
@@ -56,4 +57,13 @@ test('care provider discovery filters normalized provider data', () => {
     { id: '2', name: 'B', categories: ['cobbler'], serviceSpecialties: ['resoling'], city: 'Boston', region: 'MA', countryCode: 'US', source: { provider: 'approved-source' }, verification: 'source_verified' },
   ];
   assert.deepEqual(filterCareProviders(providers, { city: 'Worcester', categories: ['tailor'] }).map((p) => p.id), ['1']);
+});
+
+test('care providers filter by distance and sort nearest first', () => {
+  const at = (id: string, latitude: number, longitude: number): CareProvider => ({ id, name: id, categories: ['tailor'], serviceSpecialties: [], latitude, longitude, source: { provider: 'openstreetmap' }, verification: 'unverified' });
+  // Worcester, MA: ~0.9 km and ~4.5 km north, and Boston ~58 km east.
+  const providers = [at('far', 42.3601, -71.0589), at('mid', 42.3030, -71.8023), at('near', 42.2706, -71.8023), { ...at('nowhere', 0, 0), latitude: undefined }];
+  const found = filterCareProviders(providers, { latitude: 42.2626, longitude: -71.8023, radiusKm: 10 });
+  assert.deepEqual(found.map((item) => item.id), ['near', 'mid']);
+  assert.ok(Math.abs(distanceKm({ latitude: 42.2626, longitude: -71.8023 }, { latitude: 42.3601, longitude: -71.0589 }) - 61.6) < 2);
 });

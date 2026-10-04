@@ -33,6 +33,9 @@ export default function DiscoverScreen() {
             {materials.map((material) => <MaterialTile key={material.id} material={material} compact />)}
           </ScrollView>
           {CARE_HIGHLIGHTS.map((id) => findGuide(id)).filter((guide) => guide !== undefined).map((guide) => <GuideCard key={guide.id} guide={guide} />)}
+          <Pressable accessibilityRole="link" accessibilityLabel="Find care and repair near you" className="min-h-11 justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/care')}>
+            <Text className="font-semibold text-foreground">Care & repair near you</Text>
+          </Pressable>
           <Pressable accessibilityRole="link" accessibilityLabel="All care and knowledge guides" className="min-h-11 justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/knowledge')}>
             <Text className="font-semibold text-foreground">All care & knowledge</Text>
           </Pressable>

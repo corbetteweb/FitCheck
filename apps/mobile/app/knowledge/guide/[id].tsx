@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
+import { filterForCategories } from '@/features/care/links';
 import { findGuide, materialsForGuide, TOPIC_LABELS } from '@/features/knowledge/graph';
 
 export default function GuideScreen() {
@@ -36,6 +37,11 @@ export default function GuideScreen() {
           <View className="gap-1 rounded-card border border-border bg-muted p-4">
             <Text className="text-xs font-bold uppercase tracking-widest text-foreground">When to see a specialist</Text>
             <Text className="text-sm leading-5 text-foreground">{guide.seeASpecialist}</Text>
+            {guide.specialists?.length ? (
+              <Pressable accessibilityRole="link" accessibilityLabel="Find a specialist near you" className="min-h-11 justify-center self-start" onPress={() => router.push({ pathname: '/care', params: { filter: filterForCategories(guide.specialists ?? []).id } })}>
+                <Text className="text-sm font-semibold text-foreground underline">Find a specialist near you</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
         {linked.length ? (
