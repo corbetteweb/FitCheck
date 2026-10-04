@@ -13,6 +13,7 @@ import { describeReason, rankPosts } from '@/features/feed/ranking';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 import { careTipFor } from '@/features/knowledge/garmentGuides';
 import { usePreferences, useRankingSignals } from '@/features/preferences/PreferencesContext';
+import { useEnforcement } from '@/features/safety/EnforcementContext';
 import { creators, findCreator } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 
@@ -27,7 +28,8 @@ export default function HomeScreen() {
   const picks = feed.length ? [] : rankPosts(editorialPosts().sort(byNewest), signals).slice(0, EDITORS_PICKS);
   const reasonFor = (item: (typeof feed)[number]) => describeReason(item.reason, findCreator(item.post.creatorId)?.displayName);
   const { isBlocked } = useSocial();
-  const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none' && !isBlocked(creator.id));
+  const { isUnavailable } = useEnforcement();
+  const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none' && !isBlocked(creator.id) && !isUnavailable(creator.id));
   const { published } = useFitCheck();
   const careTip = careTipFor(published.flatMap((fit) => fit.garments));
 

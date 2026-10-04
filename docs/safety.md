@@ -67,9 +67,17 @@ On the API:
 4. **Urgent reports:** these are due within 1 hour, so someone has to cover the queue outside
    normal working hours as well. *(Who covers it needs a decision.)*
 
+**In the app:** on launch the app fetches `GET /moderation/enforcement` and caches it, so it
+still applies offline.
+
+- **Removed posts:** they never rank, and show a "Removed" placeholder wherever they're
+  opened directly.
+- **Suspended or banned accounts:** they're left out of feeds and suggestions, can't be
+  followed, and their profile shows "Account unavailable" until a suspension ends.
+- **Reversed actions:** when an appeal reverses an action, it stops applying at the next
+  launch.
+
 **Not built yet:**
 
-- Applying `GET /moderation/enforcement` in the app (hiding removed posts, suspended
-  accounts).
 - Storing cases in a database.
 - Linking reports to signed-in accounts instead of the device's member id.

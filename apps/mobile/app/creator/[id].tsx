@@ -8,6 +8,7 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { FollowButton } from '@/components/social/FollowButton';
 import { byNewest, postsByCreator } from '@/features/feed/posts';
 import { styleTagLabel } from '@/features/feed/styleTags';
+import { useEnforcement } from '@/features/safety/EnforcementContext';
 import { findCreator } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 
@@ -24,6 +25,7 @@ export default function CreatorProfileScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const creator = findCreator(id);
   const { statusFor, followerCountFor, followingCountFor, blockedIds, blockCreator, unblockCreator } = useSocial();
+  const { isUnavailable } = useEnforcement();
   const [confirmingBlock, setConfirmingBlock] = useState(false);
 
   if (!creator) {
@@ -41,6 +43,16 @@ export default function CreatorProfileScreen() {
       <ScreenShell eyebrow="Blocked" title={creator.displayName} description={`You blocked ${creator.displayName}. You will not see their posts, and they cannot follow or interact with you. They were not notified.`}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Unblock ${creator.displayName}`} className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => unblockCreator(creator.id)}>
           <Text className="font-semibold text-foreground">Unblock</Text>
+        </Pressable>
+      </ScreenShell>
+    );
+  }
+
+  if (isUnavailable(creator.id)) {
+    return (
+      <ScreenShell eyebrow="Profile" title="Account unavailable" description="This account is not available right now. Its posts are hidden.">
+        <Pressable accessibilityRole="button" className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/')}>
+          <Text className="font-semibold text-primary-foreground">Back to Home</Text>
         </Pressable>
       </ScreenShell>
     );
