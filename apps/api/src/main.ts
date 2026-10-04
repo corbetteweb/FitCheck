@@ -1,6 +1,6 @@
 import { CareProviderService, DEFAULT_CARE_CONFIG } from './care/service.ts';
 import { parseStaffTokens } from './http.ts';
-import { ModerationService } from './moderation/service.ts';
+import { DEFAULT_MODERATION_POLICY, ModerationService } from './moderation/service.ts';
 import { createApiServer } from './server.ts';
 import { ConsoleEmailSender, type EmailSender, SmtpEmailSender, smtpConfigFromEnv } from './verification/email.ts';
 import { parseReviewerTokens } from './verification/routes.ts';
@@ -24,11 +24,16 @@ async function emailSender(): Promise<EmailSender> {
 
 const reviewers = parseReviewerTokens(process.env.REVIEWER_TOKENS);
 const policy = { ...DEFAULT_POLICY, reviewTargetHours: Number(process.env.REVIEW_TARGET_HOURS) || DEFAULT_POLICY.reviewTargetHours };
-const verification = { service: new VerificationService(await emailSender(), policy), reviewers };
+const email = await emailSender();
+const verification = { service: new VerificationService(email, policy), reviewers };
 
 // Moderators are a separate group from verification reviewers (MODERATOR_TOKENS="name:token").
-const moderation = { service: new ModerationService(), moderators: parseStaffTokens(process.env.MODERATOR_TOKENS) };
+// Urgent reports are emailed the moment they arrive, so they are handled out of hours too.
+const reportsEmail = process.env.REPORTS_EMAIL || 'reports@atinuda.io';
+const moderation = { service: new ModerationService(DEFAULT_MODERATION_POLICY, () => new Date(), { email, to: reportsEmail }), moderators: parseStaffTokens(process.env.MODERATOR_TOKENS) };
 if (!moderation.moderators.length) console.warn('No MODERATOR_TOKENS: reports are accepted but nobody can review them.');
+// Retry urgent-report alerts that failed to send (for example while SMTP was down).
+setInterval(() => void moderation.service.retryAlerts(), 5 * 60_000).unref();
 // Apply the retention policy daily.
 setInterval(() => {
   const removed = moderation.service.purgeExpired();

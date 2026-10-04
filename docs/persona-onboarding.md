@@ -197,7 +197,7 @@ These belong to other stories or later work:
 
 1. **Who reviews applications, and how fast?** Proposed: within 2 business days.
 2. ~~Which email provider sends the codes?~~ **Decided: Hostinger Email (SMTP).**
-3. **Age of digital consent by region:** use 13 everywhere at launch, or apply the higher ages
-   in countries that set them (up to 16 in parts of the EU)?
-4. **Teen stylists and makers:** should 13–17s be able to request these roles with guardian
-   consent? Proposed: not at launch.
+3. ~~Age of digital consent by region?~~ **Decided 2026-10-04: apply each country's age.**
+   Countries that set a higher age, up to 16 in parts of the EU, use it.
+4. ~~Teen stylists and makers?~~ **Decided 2026-10-04: yes, with parental approval.**
+   Brand and retailer roles stay 18+.

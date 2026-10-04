@@ -3,13 +3,15 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 
 import { apiCall, apiEnabled } from '@/features/api/client';
 
-import { accountRestriction, EMPTY_ENFORCEMENT, type Enforcement, type EnforcementTargetType, isContentRemoved, parseEnforcement, removedPostIds } from './enforcement';
+import { accountRestriction, type ContentStatus, contentStatus, EMPTY_ENFORCEMENT, type Enforcement, type EnforcementTargetType, isContentRemoved, parseEnforcement, removedPostIds } from './enforcement';
 
 const STORAGE_KEY = '@fitcheck/enforcement';
 const STORAGE_VERSION = 1;
 
 type EnforcementContextValue = {
   isRemoved: (type: EnforcementTargetType, id: string) => boolean;
+  /** Why content is hidden: removed by a moderator, or held while a report is reviewed. */
+  statusOf: (type: EnforcementTargetType, id: string) => ContentStatus | undefined;
   /** Suspended or banned accounts are shown as unavailable. */
   isUnavailable: (userId: string) => boolean;
   removedPostIds: string[];
@@ -52,6 +54,7 @@ export function EnforcementProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<EnforcementContextValue>(() => ({
     isRemoved: (type, id) => isContentRemoved(enforcement, type, id),
+    statusOf: (type, id) => contentStatus(enforcement, type, id),
     isUnavailable: (userId) => Boolean(accountRestriction(enforcement, userId)),
     removedPostIds: removedPostIds(enforcement),
   }), [enforcement]);
