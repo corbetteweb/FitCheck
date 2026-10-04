@@ -270,3 +270,16 @@ test('links expire after a week; the teen can send a new one, which replaces the
   assert.equal((await post(`/verification/applications/${json.application.id}/parent-resend`, {}, json.applicantToken)).status, 429, 'resends are rate limited');
   assert.equal((await fetch(`${base}/parental-approvals/not-a-real-token-at-all-000`)).status, 404);
 });
+
+test('makers can give a shop or label name; repeated links are dropped and the reason fits a maker', async () => {
+  const { response, json } = await apply({ role: 'maker', shopName: '  Brooklyn Cafe Knits ', website: 'www.brooklyncafe.com', evidenceLinks: ['www.brooklyncafe.com', 'https://etsy.com/shop/bck', 'https://ETSY.com/shop/bck'] });
+  assert.equal(response.status, 201);
+  assert.equal(json.application.reason, 'Our team will review your website and links.');
+  const stored = service.get(json.application.id as string);
+  assert.equal(stored.shopName, 'Brooklyn Cafe Knits');
+  assert.deepEqual(stored.evidenceLinks, ['https://etsy.com/shop/bck']);
+  assert.match(email.sent.at(-1)!.text, /Shop or label: Brooklyn Cafe Knits/);
+
+  const stylist = await apply({ role: 'stylist', shopName: 'Not for stylists', evidenceLinks: ['https://portfolio.example'] });
+  assert.equal(service.get(stylist.json.application.id as string).shopName, undefined, 'only makers have a shop name');
+});

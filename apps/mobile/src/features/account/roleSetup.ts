@@ -3,13 +3,15 @@ import { isValidEmail, isValidWebsite } from './verification.ts';
 /** Answers from each role's setup form (docs/persona-onboarding.md, "Role setup"). */
 /** `parentEmail`: members under 18 need a parent or guardian to approve stylist and maker roles. */
 export type StylistSetup = { role: 'stylist'; specialties: string[]; serviceArea: string; remote: boolean; website: string; portfolioLinks: string[]; contactPreference: 'in_app' | 'email' | 'website'; parentEmail?: string };
-export type MakerSetup = { role: 'maker'; makes: string[]; materials: string[]; website: string; portfolioLinks: string[]; parentEmail?: string };
+/** `shopName`: the maker's shop or label, if they trade under one (optional). */
+export type MakerSetup = { role: 'maker'; shopName?: string; makes: string[]; materials: string[]; website: string; portfolioLinks: string[]; parentEmail?: string };
 export type OrganizationSetup = { role: 'brand' | 'retailer'; organizationId?: string; proposedName?: string; website: string; jobTitle: string; workEmail: string; evidenceLinks: string[] };
 export type RoleSetup = StylistSetup | MakerSetup | OrganizationSetup;
 
 export type FieldErrors = Partial<Record<string, string>>;
 
 export const MAX_LINKS = 5;
+export const MAX_SHOP_NAME = 80;
 
 function checkLinks(links: string[], errors: FieldErrors, field: string) {
   const filled = links.map((link) => link.trim()).filter(Boolean);
@@ -41,6 +43,7 @@ export function validateRoleSetup(setup: RoleSetup, { teen = false }: { teen?: b
     if (!setup.website.trim() && !setup.portfolioLinks.some((link) => link.trim())) errors.portfolioLinks = 'Add your website or at least one portfolio link so we can verify your work.';
   } else if (setup.role === 'maker') {
     if (!setup.makes.length) errors.makes = 'Choose at least one thing you make.';
+    if ((setup.shopName?.trim().length ?? 0) > MAX_SHOP_NAME) errors.shopName = `Keep the name to ${MAX_SHOP_NAME} characters.`;
     if (setup.website.trim() && !isValidWebsite(setup.website)) errors.website = 'Enter a web address, like yourshop.com.';
     checkLinks(setup.portfolioLinks, errors, 'portfolioLinks');
     if (!setup.website.trim() && !setup.portfolioLinks.some((link) => link.trim())) errors.portfolioLinks = 'Add your shop or website, or at least one link to your work.';
@@ -60,7 +63,10 @@ export function validateRoleSetup(setup: RoleSetup, { teen = false }: { teen?: b
 export function verificationInputFor(setup: RoleSetup): { website?: string; workEmail?: string; evidenceLinks: string[] } {
   if (setup.role === 'stylist' || setup.role === 'maker') {
     // Stylists and makers verify against their own site and links by manual review.
-    return { website: setup.website, evidenceLinks: [setup.website, ...setup.portfolioLinks].filter((link) => link.trim()) };
+    // The website is sent on its own, so links repeating it are left out.
+    const site = setup.website.trim().toLowerCase();
+    const links = setup.portfolioLinks.map((link) => link.trim()).filter((link, index, all) => link && link.toLowerCase() !== site && all.findIndex((other) => other.toLowerCase() === link.toLowerCase()) === index);
+    return { website: setup.website, evidenceLinks: links };
   }
   return { website: setup.website, workEmail: setup.workEmail, evidenceLinks: setup.evidenceLinks };
 }

@@ -22,7 +22,8 @@ const call = (path: string, init: Parameters<typeof apiCall>[1] = {}) => apiCall
 /** Send an application. Under-18s include a parent or guardian's email for approval. */
 export async function submitApplication(setup: RoleSetup, { teen = false }: { teen?: boolean } = {}): Promise<{ application: ServerApplication; applicantToken: string }> {
   const input = verificationInputFor(setup);
-  const organization = setup.role === 'brand' || setup.role === 'retailer' ? { organizationId: setup.organizationId, proposedName: setup.proposedName } : {};
+  const organization = setup.role === 'brand' || setup.role === 'retailer' ? { organizationId: setup.organizationId, proposedName: setup.proposedName }
+    : setup.role === 'maker' && setup.shopName?.trim() ? { shopName: setup.shopName.trim() } : {};
   const parental = teen && (setup.role === 'stylist' || setup.role === 'maker') ? { applicantAgeBand: 'teen', parentEmail: setup.parentEmail } : {};
   const body = await call('/verification/applications', { method: 'POST', body: { role: setup.role, ...organization, ...input, ...parental } });
   return { application: body.application as ServerApplication, applicantToken: String(body.applicantToken) };

@@ -73,6 +73,7 @@ export default function ProfileScreen() {
                   <Text className="font-semibold text-foreground">{label}</Text>
                   <Text className="text-sm font-semibold text-foreground">{membership.status === 'verified' ? '✓ ' : ''}{status}</Text>
                 </View>
+                {membership.setup?.role === 'maker' && membership.setup.shopName?.trim() ? <Text className="text-sm text-foreground">{membership.setup.shopName.trim()}</Text> : null}
                 {membership.verification && membership.status !== 'verified' ? <Text className="text-xs leading-5 text-subtle">{membership.verification.reason}</Text> : null}
                 {membership.status === 'pending_verification' && membership.verification?.status === 'awaiting_code' && membership.verification.applicationId && membership.verification.applicantToken ? (
                   <CodeEntry role={membership.role} applicationId={membership.verification.applicationId} applicantToken={membership.verification.applicantToken} workEmail={membership.verification.workEmail} />

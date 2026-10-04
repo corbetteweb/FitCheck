@@ -1,4 +1,4 @@
-import { chooseVerification, emailDomain, isValidEmail, isValidWebsite, PARENTAL_APPROVAL_REASON, TEEN_ROLES_WITH_PARENTAL_APPROVAL, type VerificationMethod } from '@fitcheck/verification';
+import { chooseVerification, emailDomain, isValidEmail, isValidWebsite, PARENTAL_APPROVAL_REASON, PORTFOLIO_REVIEW_REASON, TEEN_ROLES_WITH_PARENTAL_APPROVAL, type VerificationMethod } from '@fitcheck/verification';
 
 import { ApiError } from '../http.ts';
 import { Collection } from '../storage/collection.ts';
@@ -17,6 +17,8 @@ export type Application = {
   role: VerifiableRole;
   organizationId?: string;
   proposedName?: string;
+  /** A maker's shop or label name, if they trade under one. */
+  shopName?: string;
   website?: string;
   workEmail?: string;
   evidenceLinks: string[];
@@ -76,6 +78,7 @@ export type NewApplication = {
   role: string;
   organizationId?: string;
   proposedName?: string;
+  shopName?: string;
   website?: string;
   workEmail?: string;
   evidenceLinks?: string[];
@@ -154,7 +157,7 @@ export class VerificationService {
    */
   private async notifyReviewers(application: Application) {
     if (!this.reviewAlerts) return;
-    const organisation = application.proposedName ? `${application.proposedName} (new, not in the catalog)` : application.organizationId;
+    const organisation = application.shopName ?? (application.proposedName ? `${application.proposedName} (new, not in the catalog)` : application.organizationId);
     try {
       await this.email.send({
         to: this.reviewAlerts.to,
@@ -162,7 +165,7 @@ export class VerificationService {
         text: [
           `A ${application.role} application needs review.`,
           `Application: ${application.id}`,
-          ...(organisation ? [`Organisation: ${organisation}`] : []),
+          ...(organisation ? [`${application.shopName ? 'Shop or label' : 'Organisation'}: ${organisation}`] : []),
           `Why it needs a person: ${application.reason}`,
           `Review by: ${application.dueAt}`,
           '',
@@ -270,7 +273,9 @@ export class VerificationService {
     const role = input.role as VerifiableRole;
     const website = clean(input.website);
     const workEmail = clean(input.workEmail)?.toLowerCase();
-    const evidenceLinks = (Array.isArray(input.evidenceLinks) ? input.evidenceLinks : []).map((link) => clean(link)).filter((link): link is string => Boolean(link));
+    // Links repeating the website, or each other, are dropped.
+    const evidenceLinks = (Array.isArray(input.evidenceLinks) ? input.evidenceLinks : []).map((link) => clean(link)).filter((link, index, all): link is string => Boolean(link) && link!.toLowerCase() !== website?.toLowerCase() && all.findIndex((other) => other?.toLowerCase() === link!.toLowerCase()) === index);
+    const shopName = role === 'maker' ? clean(input.shopName, 80) : undefined;
     if (website && !isValidWebsite(website)) throw new VerificationError(400, 'invalid_website', 'website must be a web address.');
     if (workEmail && !isValidEmail(workEmail)) throw new VerificationError(400, 'invalid_email', 'workEmail must be an email address.');
     if (evidenceLinks.length > MAX_LINKS || evidenceLinks.some((link) => !isValidWebsite(link))) throw new VerificationError(400, 'invalid_links', `evidenceLinks must be up to ${MAX_LINKS} web addresses.`);
@@ -295,13 +300,15 @@ export class VerificationService {
       role,
       ...(clean(input.organizationId) ? { organizationId: clean(input.organizationId) } : {}),
       ...(clean(input.proposedName) ? { proposedName: clean(input.proposedName) } : {}),
+      ...(shopName ? { shopName } : {}),
       ...(website ? { website } : {}),
       ...(workEmail ? { workEmail } : {}),
       evidenceLinks,
       ...(clean(input.note, 1000) ? { note: clean(input.note, 1000) } : {}),
       method: decision.method,
       status: decision.status === 'awaiting_code' ? 'awaiting_code' : 'pending_review',
-      reason: decision.reason,
+      // Stylists and makers have no work email to check, whatever the general rule says.
+      reason: role === 'stylist' || role === 'maker' ? PORTFOLIO_REVIEW_REASON : decision.reason,
       createdAt,
       updatedAt: createdAt,
       applicantTokenHash: hashSecret(applicantToken),

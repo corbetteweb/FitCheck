@@ -70,6 +70,9 @@ export type VerificationStatus = 'awaiting_parent' | 'awaiting_code' | 'pending_
  */
 export const TEEN_ROLES_WITH_PARENTAL_APPROVAL = ['stylist', 'maker'] as const;
 
+/** Stylists and makers have no work email to check; a person reviews their site and links. */
+export const PORTFOLIO_REVIEW_REASON = 'Our team will review your website and links.';
+
 export const PARENTAL_APPROVAL_REASON = 'We emailed your parent or guardian to approve this. Once they do, our team will review your links.';
 
 export type VerificationRequest = {

@@ -1,7 +1,7 @@
 import { ADULT_DEFAULTS, ADULT_AGE, type AgeBand, ageBand as bandForMinimum, ageOn, MINIMUM_AGE, minimumAgeFor, safetyDefaultsFor, type SafetyDefaults, TEEN_DEFAULTS } from '@fitcheck/safety';
 
 import { type RoleSetup, validateRoleSetup, verificationInputFor } from './roleSetup.ts';
-import { chooseVerification, PARENTAL_APPROVAL_REASON, TEEN_ROLES_WITH_PARENTAL_APPROVAL, type VerificationRequest } from './verification.ts';
+import { chooseVerification, PARENTAL_APPROVAL_REASON, PORTFOLIO_REVIEW_REASON, TEEN_ROLES_WITH_PARENTAL_APPROVAL, type VerificationRequest } from './verification.ts';
 
 /**
  * Account basics for onboarding: date of birth and age band, roles and their verification
@@ -146,7 +146,8 @@ export function submitRoleSetup(state: AccountState, setup: RoleSetup, now = new
   if (Object.keys(errors).length) return { state, errors };
   const membership = state.roles.find((item) => item.role === setup.role);
   if (!membership) return { state, errors: { role: 'Add this role before setting it up.' } };
-  const chosen = chooseVerification(verificationInputFor(setup), now);
+  const decided = chooseVerification(verificationInputFor(setup), now);
+  const chosen = setup.role === 'stylist' || setup.role === 'maker' ? { ...decided, reason: PORTFOLIO_REVIEW_REASON } : decided;
   // A teen's application waits for a parent or guardian before anyone reviews it.
   const fresh: VerificationRequest = teen ? { ...chosen, method: 'manual', status: 'awaiting_parent', reason: PARENTAL_APPROVAL_REASON } : chosen;
   const verification = membership.status === 'verified' ? membership.verification : fresh;
