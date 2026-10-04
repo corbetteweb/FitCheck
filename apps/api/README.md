@@ -29,6 +29,10 @@ catalog on-device.
 | `REVIEWER_TOKENS` | none | `name:token` pairs (comma-separated, tokens at least 16 characters) for the review team |
 | `REPORTS_EMAIL` | `reports@atinuda.io` | Where urgent reports (child safety, threats) are emailed the moment they arrive. Uses the SMTP settings below. |
 | `MODERATOR_TOKENS` | none | `name:token` pairs for the moderation team, in the same format. Without them, reports are still accepted but nobody can review them. |
+| `DATA_STORE` | `memory` | `firestore` saves verification applications and moderation cases in Firestore. `memory` keeps them only in memory, so a restart loses them (development). |
+| `FIRESTORE_PROJECT` | the Cloud Run project | Google Cloud project for Firestore. Needed only outside Cloud Run. |
+| `FIRESTORE_DATABASE` | `(default)` | Firestore database id. The free tier covers `(default)`. |
+| `FIRESTORE_EMULATOR_HOST` | none | `host:port` of the local Firestore emulator, for testing without Google Cloud |
 | `GOOGLE_VISION_API_KEY` | none | Google Cloud Vision key for photo screening, restricted to the Vision API. Not needed on Cloud Run, where the service account is used. Required in production elsewhere. |
 | `GOOGLE_VISION_ENDPOINT` | Google's `images:annotate` | Override for a regional endpoint or a test stand-in |
 | `SCREENING_MAX_PER_HOUR` | `60` | Photos one address may screen per hour |
@@ -134,8 +138,8 @@ applicant's email. Due times are 2 business days.
 | `GET /review/applications/:id` | Full details and the audit trail (no secrets). |
 | `POST /review/applications/:id/decision` | `{ "outcome": "approved" \| "rejected", "reason": "..." }`. A rejection needs a reason of at least 10 characters that the applicant can act on. Each decision is recorded with the reviewer's name. |
 
-Applications are kept in memory for now and are lost on restart. Postgres arrives with the
-backend scaffold.
+Applications are saved in Firestore when `DATA_STORE=firestore` (the `verification_applications`
+collection); otherwise they live in memory and are lost on restart.
 
 ## Reports and moderation
 
@@ -178,7 +182,8 @@ Moderator calls send `Authorization: Bearer <moderator token>`.
 - **Retention:** closed cases and their evidence are deleted after 12 months. Child-safety
   cases are kept, because they may have to be preserved for authorities.
 
-Cases are kept in memory for now and are lost on restart, like applications.
+Cases, with their reports, are saved in Firestore when `DATA_STORE=firestore` (the
+`moderation_cases` collection), like applications.
 
 ## Photo screening
 

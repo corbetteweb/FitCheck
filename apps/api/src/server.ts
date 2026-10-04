@@ -87,24 +87,45 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
 
   const url = new URL(request.url || '/', 'http://localhost');
 
+  let reply: Reply | undefined;
+  let failure: unknown;
   try {
-    let reply: Reply | undefined;
     if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()), verification.reviewerServices);
     if (!reply && screening) reply = await handleScreeningRoute(request, url, screening);
     if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()));
-    // Pages opened from email links (parental approval) are HTML, private and locked down.
-    if (reply?.html !== undefined) {
-      response.writeHead(reply.status, {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'Referrer-Policy': 'no-referrer',
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-      });
-      return response.end(reply.html);
-    }
-    // Verification and moderation responses are private and never cached.
-    if (reply) return sendJson(response, reply.status, reply.body, reply.headers, false);
+  } catch (error) {
+    failure = error;
+  }
+
+  // Save what this request changed (failed requests too: a wrong code still counts as an
+  // attempt) before answering, so nothing is lost when Cloud Run stops the server.
+  try {
+    await Promise.all([verification?.service.flush(), moderation?.service.flush()]);
+  } catch (error) {
+    console.error(error);
+    return sendError(response, 503, 'storage_unavailable', 'Your change could not be saved. Try again in a moment.');
+  }
+
+  if (failure instanceof ApiError) {
+    return sendJson(response, failure.status, { error: { code: failure.code, message: failure.message } }, failure.retryAfterSeconds ? { 'Retry-After': String(failure.retryAfterSeconds) } : {}, false);
+  }
+  if (failure) throw failure;
+
+  // Pages opened from email links (parental approval) are HTML, private and locked down.
+  if (reply?.html !== undefined) {
+    response.writeHead(reply.status, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    });
+    return response.end(reply.html);
+  }
+  // Verification and moderation responses are private and never cached.
+  if (reply) return sendJson(response, reply.status, reply.body, reply.headers, false);
+
+  try {
     // Provider listings are public and change slowly.
     const careReply = care ? await handleCareRoute(request, url, care) : undefined;
     if (careReply) return sendJson(response, careReply.status, careReply.body, { 'Cache-Control': 'public, max-age=3600' }, false);

@@ -2,15 +2,41 @@ import { CareProviderService, DEFAULT_CARE_CONFIG } from './care/service.ts';
 import { metadataAccessToken, onCloudRun } from './content/googleAuth.ts';
 import { PhotoScreeningService } from './content/screening.ts';
 import { parseStaffTokens } from './http.ts';
-import { DEFAULT_MODERATION_POLICY, ModerationService } from './moderation/service.ts';
+import { CASES_COLLECTION, DEFAULT_MODERATION_POLICY, ModerationService } from './moderation/service.ts';
 import { createApiServer } from './server.ts';
+import { Collection, type DocumentBackend } from './storage/collection.ts';
+import { FirestoreBackend, metadataProjectId } from './storage/firestore.ts';
 import { ConsoleEmailSender, type EmailSender, SmtpEmailSender, smtpConfigFromEnv } from './verification/email.ts';
 import { parseReviewerTokens } from './verification/routes.ts';
-import { DEFAULT_POLICY, VerificationService } from './verification/service.ts';
+import { APPLICATIONS_COLLECTION, DEFAULT_POLICY, VerificationService } from './verification/service.ts';
 
 const port = Number(process.env.PORT || 4000);
 const host = process.env.HOST || '0.0.0.0';
 const corsOrigins = (process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean);
+const production = process.env.NODE_ENV === 'production';
+const googleFetch = (url: string, init: RequestInit) => fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
+// On Cloud Run the service account signs Google calls (Vision, Firestore); no keys needed.
+const googleToken = onCloudRun() ? metadataAccessToken(googleFetch) : undefined;
+
+/**
+ * Where applications and moderation cases are saved: Firestore (DATA_STORE=firestore), or
+ * nowhere (memory, the default for development), in which case a restart loses them.
+ */
+async function documentBackend(): Promise<{ backend?: DocumentBackend; label: string }> {
+  const store = process.env.DATA_STORE || 'memory';
+  if (store === 'memory') return { label: 'memory only (lost on restart)' };
+  if (store !== 'firestore') throw new Error(`DATA_STORE must be firestore or memory, not "${store}".`);
+  const emulator = process.env.FIRESTORE_EMULATOR_HOST;
+  const projectId = process.env.FIRESTORE_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || (onCloudRun() ? await metadataProjectId(googleFetch) : undefined);
+  if (!projectId) throw new Error('Set FIRESTORE_PROJECT to use Firestore outside Google Cloud Run.');
+  if (!emulator && !googleToken) throw new Error('Firestore needs Google Cloud Run, or FIRESTORE_EMULATOR_HOST for the local emulator.');
+  const database = process.env.FIRESTORE_DATABASE || '(default)';
+  return {
+    backend: new FirestoreBackend(googleFetch, { projectId, database, ...(emulator ? { baseUrl: `http://${emulator}` } : { accessToken: googleToken }) }),
+    label: `Firestore ${projectId}/${database}${emulator ? ` (emulator ${emulator})` : ''}`,
+  };
+}
+const { backend, label: storageLabel } = await documentBackend();
 
 async function emailSender(): Promise<EmailSender> {
   const smtp = smtpConfigFromEnv();
@@ -19,7 +45,7 @@ async function emailSender(): Promise<EmailSender> {
     return SmtpEmailSender.fromConfig(smtp);
   }
   // The console sender prints codes, so it must never serve real applicants.
-  if (process.env.NODE_ENV === 'production') throw new Error('SMTP_USER and SMTP_PASS are required in production (Hostinger Email).');
+  if (production) throw new Error('SMTP_USER and SMTP_PASS are required in production (Hostinger Email).');
   console.warn('No SMTP credentials: verification emails are only logged (development).');
   return new ConsoleEmailSender();
 }
@@ -33,20 +59,33 @@ const reviewAlerts = { to: process.env.VERIFY_EMAIL || 'verify@atinuda.io', revi
 const reviewerServices = parseStaffTokens(process.env.REVIEWER_SERVICE_TOKENS);
 // Parents' approval links point at this API's public address (PUBLIC_API_URL).
 const publicUrl = process.env.PUBLIC_API_URL || `http://localhost:${port}`;
-const verification = { service: new VerificationService(email, policy, () => new Date(), reviewAlerts, publicUrl), reviewers, reviewerServices };
+const verification = { service: new VerificationService(email, policy, () => new Date(), reviewAlerts, publicUrl, new Collection(APPLICATIONS_COLLECTION, backend)), reviewers, reviewerServices };
 
 // Moderators are a separate group from verification reviewers (MODERATOR_TOKENS="name:token").
 // Urgent reports are emailed the moment they arrive, so they are handled out of hours too.
 const reportsEmail = process.env.REPORTS_EMAIL || 'reports@atinuda.io';
-const moderation = { service: new ModerationService(DEFAULT_MODERATION_POLICY, () => new Date(), { email, to: reportsEmail }), moderators: parseStaffTokens(process.env.MODERATOR_TOKENS) };
+const moderation = { service: new ModerationService(DEFAULT_MODERATION_POLICY, () => new Date(), { email, to: reportsEmail }, new Collection(CASES_COLLECTION, backend)), moderators: parseStaffTokens(process.env.MODERATOR_TOKENS) };
 if (!moderation.moderators.length) console.warn('No MODERATOR_TOKENS: reports are accepted but nobody can review them.');
-// Retry urgent-report alerts that failed to send (for example while SMTP was down).
-setInterval(() => void moderation.service.retryAlerts(), 5 * 60_000).unref();
-// Apply the retention policy daily.
-setInterval(() => {
-  const removed = moderation.service.purgeExpired();
-  if (removed) console.log(`Deleted ${removed} closed moderation cases past retention.`);
-}, 86_400_000).unref();
+
+// Load saved records before answering any request.
+const [applicationCount, caseCount] = await Promise.all([verification.service.load(), moderation.service.load()]);
+console.log(`Data: ${storageLabel}; loaded ${applicationCount} applications and ${caseCount} moderation cases.`);
+if (!backend && production) console.warn('DATA_STORE is not firestore: applications and reports are lost whenever the server restarts.');
+
+/** Upkeep that runs outside requests: retry failed urgent alerts, apply retention, save. */
+async function upkeep() {
+  try {
+    await moderation.service.retryAlerts();
+    const removed = moderation.service.purgeExpired();
+    if (removed) console.log(`Deleted ${removed} closed moderation cases past retention.`);
+    await Promise.all([moderation.service.flush(), verification.service.flush()]);
+  } catch (error) {
+    console.error('Upkeep failed:', error);
+  }
+}
+// At start (Cloud Run starts the server on demand), then every 5 minutes while it runs.
+void upkeep();
+setInterval(() => void upkeep(), 5 * 60_000).unref();
 
 // Care providers come from OpenStreetMap. Its usage policies ask apps to identify
 // themselves, ideally with a contact address (OSM_CONTACT).
@@ -62,12 +101,20 @@ const care = new CareProviderService((url, init) => fetch(url, { ...init, signal
 // GOOGLE_VISION_API_KEY. Without either (development) photos pass unscreened, and
 // production refuses to start.
 const visionKey = process.env.GOOGLE_VISION_API_KEY;
-const accessToken = !visionKey && onCloudRun() ? metadataAccessToken((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(5_000) })) : undefined;
-if (!visionKey && !accessToken && process.env.NODE_ENV === 'production') throw new Error('GOOGLE_VISION_API_KEY is required in production outside Google Cloud Run (photo screening).');
+const accessToken = visionKey ? undefined : googleToken;
+if (!visionKey && !accessToken && production) throw new Error('GOOGLE_VISION_API_KEY is required in production outside Google Cloud Run (photo screening).');
 if (accessToken) console.log('Photo screening: Cloud Vision with the Cloud Run service account.');
 else if (!visionKey) console.warn('No GOOGLE_VISION_API_KEY: photos are not screened (development).');
 const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Number(process.env.SCREENING_MAX_PER_HOUR) || 60, endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
 
-createApiServer({ corsOrigins, verification, moderation, care, screening }).listen(port, host, () => {
+const server = createApiServer({ corsOrigins, verification, moderation, care, screening }).listen(port, host, () => {
   console.log(`FitCheck API listening on http://${host}:${port}`);
+});
+
+// Cloud Run sends SIGTERM before stopping the server: save anything still pending first.
+process.once('SIGTERM', () => {
+  server.close();
+  void Promise.all([verification.service.flush(), moderation.service.flush()])
+    .catch((error: unknown) => console.error('Could not save before stopping:', error))
+    .finally(() => process.exit(0));
 });

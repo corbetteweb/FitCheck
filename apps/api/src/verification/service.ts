@@ -1,6 +1,7 @@
 import { chooseVerification, emailDomain, isValidEmail, isValidWebsite, PARENTAL_APPROVAL_REASON, TEEN_ROLES_WITH_PARENTAL_APPROVAL, type VerificationMethod } from '@fitcheck/verification';
 
 import { ApiError } from '../http.ts';
+import { Collection } from '../storage/collection.ts';
 
 import type { EmailSender } from './email.ts';
 import { generateCode, generateSalt, generateToken, hashSecret, matchesHash } from './secrets.ts';
@@ -49,6 +50,9 @@ export type VerificationPolicy = {
 export const DEFAULT_POLICY: VerificationPolicy = { codeTtlMinutes: 15, maxCodeAttempts: 5, resendCooldownSeconds: 60, maxSendsPerHour: 5, reviewTargetBusinessDays: 2, parentalLinkTtlHours: 168 };
 
 const ROLE_NOUNS: Record<VerifiableRole, string> = { stylist: 'stylist', maker: 'independent maker', brand: 'brand', retailer: 'store' };
+
+/** Firestore collection for applications. */
+export const APPLICATIONS_COLLECTION = 'verification_applications';
 
 /** Who is told when an application needs a person to review it (verify@atinuda.io). */
 export type ReviewAlerts = { to: string; reviewUrl: string };
@@ -124,7 +128,7 @@ export function reviewerView(application: Application, now: Date) {
  * trail for everything else.
  */
 export class VerificationService {
-  private readonly applications = new Map<string, Application>();
+  private readonly applications: Collection<Application>;
   private sequence = 0;
 
   private readonly email: EmailSender;
@@ -134,8 +138,9 @@ export class VerificationService {
   /** Public address of this API, for the links in parents' emails. */
   private readonly publicUrl: string;
 
-  constructor(email: EmailSender, policy: VerificationPolicy = DEFAULT_POLICY, clock: () => Date = () => new Date(), reviewAlerts?: ReviewAlerts, publicUrl = 'http://localhost:4000') {
+  constructor(email: EmailSender, policy: VerificationPolicy = DEFAULT_POLICY, clock: () => Date = () => new Date(), reviewAlerts?: ReviewAlerts, publicUrl = 'http://localhost:4000', applications = new Collection<Application>(APPLICATIONS_COLLECTION)) {
     this.email = email;
+    this.applications = applications;
     this.publicUrl = publicUrl.replace(/\/$/, '');
     this.policy = policy;
     this.clock = clock;
@@ -178,6 +183,8 @@ export class VerificationService {
     const at = this.now().toISOString();
     application.audit.push({ at, actor, action, ...(detail ? { detail } : {}) });
     application.updatedAt = at;
+    // Every change is logged, so logging marks the application for saving.
+    this.applications.touch(application.id);
   }
 
   private toManual(application: Application, reason: string) {
@@ -306,9 +313,19 @@ export class VerificationService {
       await this.sendParentRequest(application, parentEmail);
     } else if (application.status === 'awaiting_code') await this.sendCode(application);
     else this.toManual(application, application.reason);
-    this.applications.set(application.id, application);
-    if (application.status === 'pending_review') void this.notifyReviewers(application);
+    this.applications.set(application);
+    if (application.status === 'pending_review') this.applications.track(this.notifyReviewers(application));
     return { application, applicantToken };
+  }
+
+  /** Load saved applications (Firestore). Call once, before serving. */
+  load() {
+    return this.applications.load();
+  }
+
+  /** Save changed applications, after background alerts finish. The API calls this before answering. */
+  flush() {
+    return this.applications.flush();
   }
 
   /** The application, if this token belongs to its applicant. */
@@ -349,7 +366,7 @@ export class VerificationService {
       parental.outcome = 'approved';
       this.log(application, 'parent', 'parent_approved');
       this.toManual(application, 'Your parent or guardian approved this. Our team will review your links.');
-      void this.notifyReviewers(application);
+      this.applications.track(this.notifyReviewers(application));
     } else {
       parental.outcome = 'declined';
       application.status = 'rejected';
@@ -379,7 +396,7 @@ export class VerificationService {
       if (application.code.attempts >= this.policy.maxCodeAttempts) {
         this.toManual(application, 'Too many incorrect codes, so our team will review your application instead.');
         this.log(application, 'system', 'moved_to_review', 'too many incorrect codes');
-        void this.notifyReviewers(application);
+        this.applications.track(this.notifyReviewers(application));
         throw new VerificationError(423, 'moved_to_review', application.reason);
       }
       const left = this.policy.maxCodeAttempts - application.code.attempts;
