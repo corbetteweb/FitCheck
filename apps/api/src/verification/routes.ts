@@ -1,42 +1,10 @@
 import type { IncomingMessage } from 'node:http';
 
-import { matchesHash, hashSecret } from './secrets.ts';
+import { bearer, readJson, type Reply, requireStaff, parseStaffTokens, type StaffToken } from '../http.ts';
 import { applicantView, type ApplicationStatus, reviewerView, VerificationError, type VerificationService } from './service.ts';
 
-export const MAX_BODY_BYTES = 16 * 1024;
-
-export type Reply = { status: number; body: unknown; headers?: Record<string, string> };
-
 /** Reviewer tokens come from REVIEWER_TOKENS="name:token,name2:token2"; only hashes are kept. */
-export function parseReviewerTokens(value = '') {
-  return value.split(',').map((pair) => pair.trim()).filter(Boolean).flatMap((pair) => {
-    const index = pair.indexOf(':');
-    const name = pair.slice(0, index).trim();
-    const token = pair.slice(index + 1).trim();
-    return index > 0 && name && token.length >= 16 ? [{ name, hash: hashSecret(token) }] : [];
-  });
-}
-
-export async function readJson(request: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request) {
-    size += (chunk as Buffer).length;
-    if (size > MAX_BODY_BYTES) throw new VerificationError(413, 'body_too_large', 'Request body is too large.');
-    chunks.push(chunk as Buffer);
-  }
-  if (!size) return {};
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } catch {
-    throw new VerificationError(400, 'invalid_json', 'Request body must be JSON.');
-  }
-}
-
-function bearer(request: IncomingMessage) {
-  const header = request.headers.authorization;
-  return header?.startsWith('Bearer ') ? header.slice(7).trim() : undefined;
-}
+export const parseReviewerTokens = parseStaffTokens;
 
 const STATUSES: ApplicationStatus[] = ['awaiting_code', 'pending_review', 'approved', 'rejected'];
 
@@ -49,7 +17,7 @@ export async function handleVerificationRoute(
   request: IncomingMessage,
   url: URL,
   service: VerificationService,
-  reviewers: { name: string; hash: string }[],
+  reviewers: StaffToken[],
   now: () => Date,
 ): Promise<Reply | undefined> {
   const { pathname } = url;
@@ -84,9 +52,7 @@ export async function handleVerificationRoute(
   }
 
   if (pathname.startsWith('/review/')) {
-    const token = bearer(request);
-    const reviewer = token ? reviewers.find((item) => matchesHash(token, item.hash)) : undefined;
-    if (!reviewer) throw new VerificationError(401, 'unauthorized', 'Reviewer token required.');
+    const reviewer = requireStaff(request, reviewers, 'Reviewer');
 
     if (pathname === '/review/applications' && method === 'GET') {
       const status = (url.searchParams.get('status') ?? 'pending_review') as ApplicationStatus;

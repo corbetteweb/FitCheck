@@ -46,15 +46,30 @@ the shared `@fitcheck/safety` package (`packages/safety`), so the app and API ag
 - **Removed content:** a post with `moderationStatus: 'removed'` never ranks, and shows a
   "Removed" placeholder wherever it's rendered directly.
 
-## Until there is a moderation API
+## Moderation API
 
-Reports are saved on the device with status `queued`. Each submit is written before the
-confirmation appears, so a confirmed report is never lost.
+Each report is saved on the device first, so a confirmed report is never lost. It is then
+sent to `POST /reports` (see `apps/api/README.md`) and marked `submitted` with the API's
+receipt. Reports that can't be sent stay `queued` and are sent on the next launch or report;
+the API ignores repeats.
 
-When `/reports` exists (see `docs/architecture.md`), the API needs to:
+On the API:
 
-1. Accept queued reports, then mark them `submitted`.
-2. Keep evidence and audit history under a written retention policy. *(Proposed, needs a
-   decision: keep resolved reports and evidence for 12 months, longer when legally required, for
-   example child-safety reports that must be escalated to authorities.)*
-3. Route urgent reports to a reviewer immediately, outside normal working hours as well.
+1. **Cases:** reports about the same item join one moderation case. The moderation team
+   works the queue urgent first, then oldest first, and every step is recorded in the case's
+   audit trail with the moderator's name.
+2. **Actions:** content removal, warnings, feature restrictions, temporary suspensions, bans
+   and child-safety referrals. Each needs a recorded reason, and an appeal can reverse them.
+   The app can read the actions in force from `GET /moderation/enforcement`.
+3. **Retention:** closed cases and their evidence are deleted after 12 months, except
+   child-safety cases, which may have to be preserved for authorities. *(Proposed, needs a
+   decision.)*
+4. **Urgent reports:** these are due within 1 hour, so someone has to cover the queue outside
+   normal working hours as well. *(Who covers it needs a decision.)*
+
+**Not built yet:**
+
+- Applying `GET /moderation/enforcement` in the app (hiding removed posts, suspended
+  accounts).
+- Storing cases in a database.
+- Linking reports to signed-in accounts instead of the device's member id.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { block, canInteract, isBlockedEitherWay, unblock } from '../src/features/safety/blocks.ts';
-import { createReport, hasReported, MAX_REPORT_DETAILS, publicReportView, REPORT_REASONS, reviewQueue } from '../src/features/safety/reports.ts';
+import { createReport, hasReported, markSubmitted, MAX_REPORT_DETAILS, publicReportView, REPORT_REASONS, reportUpload, reviewQueue } from '../src/features/safety/reports.ts';
 import { follow, relationshipStatus } from '../src/features/social/followGraph.ts';
 
 const pub = (id: string) => ({ id, visibility: 'public' as const });
@@ -60,4 +60,20 @@ test('the reported account never sees who reported', () => {
   assert.ok(!JSON.stringify(view).includes('reporter-42') && !('details' in view) && !('reporterUserId' in view));
   assert.ok(hasReported([report], 'reporter-42', 'user', 'maya'));
   assert.ok(!hasReported([report], 'other', 'user', 'maya'));
+});
+
+test('uploads use the report id for safe retries, and receipts mark only those reports submitted', () => {
+  const target = { type: 'post' as const, id: 'post-1', ownerUserId: 'user-bo' };
+  const first = createReport({ reporterUserId: 'me', target, reason: 'spam_scam', details: ' Fake link ', evidence: { title: 'Free shoes' }, id: 'r1', now: new Date('2026-10-03T12:00:00Z') });
+  const second = createReport({ reporterUserId: 'me', target, reason: 'hate', id: 'r2' });
+  const body = reportUpload(first);
+  assert.equal(body.clientId, 'r1');
+  assert.equal(body.details, 'Fake link');
+  assert.deepEqual(body.evidence, { title: 'Free shoes' });
+  assert.ok(!('priority' in body), 'the API works out priority itself');
+
+  const next = markSubmitted([first, second], { r1: { id: 'rpt_1', receivedAt: '2026-10-03T12:00:05Z' } });
+  assert.deepEqual([next[0].status, next[0].serverId, next[0].submittedAt], ['submitted', 'rpt_1', '2026-10-03T12:00:05Z']);
+  assert.equal(next[1].status, 'queued');
+  assert.equal(next[1], second, 'untouched reports are kept as they were');
 });

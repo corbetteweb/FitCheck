@@ -1,13 +1,10 @@
-import { type AppError, appErrorFromResponse, toAppError } from '@/features/errors/appError';
+import { apiCall, apiEnabled } from '@/features/api/client';
+import type { AppError } from '@/features/errors/appError';
 
 import type { RoleSetup } from './roleSetup';
 import { verificationInputFor } from './roleSetup';
 
-/** The verification API (apps/api). Falls back to the catalog API URL for single-server setups. */
-const API_URL = (process.env.EXPO_PUBLIC_API_URL || process.env.EXPO_PUBLIC_CATALOG_API_URL)?.replace(/\/$/, '');
-const TIMEOUT_MS = 8000;
-
-export const verificationApiEnabled = Boolean(API_URL);
+export const verificationApiEnabled = apiEnabled;
 
 export type ServerApplication = {
   id: string;
@@ -19,26 +16,7 @@ export type ServerApplication = {
   codeExpiresAt?: string;
 };
 
-async function call(path: string, init: { method?: string; token?: string; body?: unknown } = {}): Promise<Record<string, unknown>> {
-  if (!API_URL) throw toAppError(new Error('Verification is not available yet.'), { fallback: 'server' });
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const response = await fetch(`${API_URL}${path}`, {
-      method: init.method ?? 'GET',
-      headers: { 'Content-Type': 'application/json', ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}) },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      signal: controller.signal,
-    });
-    const body = await response.json().catch(() => ({})) as Record<string, unknown>;
-    if (!response.ok) throw appErrorFromResponse(response.status, body);
-    return body;
-  } catch (error) {
-    throw toAppError(error);
-  } finally {
-    clearTimeout(timeout);
-  }
-}
+const call = (path: string, init: Parameters<typeof apiCall>[1] = {}) => apiCall(path, { unavailable: 'Verification is not available yet.', ...init });
 
 export async function submitApplication(setup: RoleSetup): Promise<{ application: ServerApplication; applicantToken: string }> {
   const input = verificationInputFor(setup);

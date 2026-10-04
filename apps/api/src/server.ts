@@ -2,8 +2,11 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { type CatalogSearchKind, findCatalogEntity, MAX_SEARCH_LIMIT, searchCatalogEntities } from '@fitcheck/catalog';
 
+import { ApiError, type Reply, type StaffToken } from './http.ts';
+import { handleModerationRoute } from './moderation/routes.ts';
+import type { ModerationService } from './moderation/service.ts';
 import { handleVerificationRoute } from './verification/routes.ts';
-import { VerificationError, type VerificationService } from './verification/service.ts';
+import type { VerificationService } from './verification/service.ts';
 
 const SEARCH_KINDS: CatalogSearchKind[] = ['brand', 'retailer', 'location', 'product'];
 const MAX_QUERY_LENGTH = 100;
@@ -12,7 +15,9 @@ export type ApiOptions = {
   /** Origins allowed to call the API from a browser; '*' allows any. */
   corsOrigins?: string[];
   /** Role verification; omitted, the /verification and /review routes are not served. */
-  verification?: { service: VerificationService; reviewers: { name: string; hash: string }[]; now?: () => Date };
+  verification?: { service: VerificationService; reviewers: StaffToken[]; now?: () => Date };
+  /** Reports and moderation; omitted, /reports and /moderation are not served. */
+  moderation?: { service: ModerationService; moderators: StaffToken[]; now?: () => Date };
 };
 
 function isSearchKind(value: string | null): value is CatalogSearchKind {
@@ -64,7 +69,7 @@ function handleSearch(params: URLSearchParams, response: ServerResponse) {
   return sendJson(response, 200, { kind, results });
 }
 
-export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification }: ApiOptions = {}) {
+export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation }: ApiOptions = {}) {
   applyCors(request, response, corsOrigins);
 
   if (request.method === 'OPTIONS') {
@@ -74,17 +79,17 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
 
   const url = new URL(request.url || '/', 'http://localhost');
 
-  if (verification) {
-    try {
-      const reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()));
-      // Verification responses are private and never cached.
-      if (reply) return sendJson(response, reply.status, reply.body, reply.headers, false);
-    } catch (error) {
-      if (error instanceof VerificationError) {
-        return sendJson(response, error.status, { error: { code: error.code, message: error.message } }, error.retryAfterSeconds ? { 'Retry-After': String(error.retryAfterSeconds) } : {}, false);
-      }
-      throw error;
+  try {
+    let reply: Reply | undefined;
+    if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()));
+    if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()));
+    // Verification and moderation responses are private and never cached.
+    if (reply) return sendJson(response, reply.status, reply.body, reply.headers, false);
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return sendJson(response, error.status, { error: { code: error.code, message: error.message } }, error.retryAfterSeconds ? { 'Retry-After': String(error.retryAfterSeconds) } : {}, false);
     }
+    throw error;
   }
 
   if (request.method !== 'GET') return sendError(response, 405, 'method_not_allowed', 'Only GET is supported.');
