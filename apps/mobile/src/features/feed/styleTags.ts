@@ -1,7 +1,9 @@
 /**
- * Shared style vocabulary for posts, creators and (later) member interests. Tags describe
+ * Shared style vocabulary for posts, creators and member interests. Tags describe
  * clothing and aesthetics only; nothing here encodes, or should be used to infer, a
  * member's religion, gender identity, body or other sensitive traits.
+ *
+ * Care/repair belongs to Wearence knowledge + garment lifecycle, not style identity.
  */
 export const STYLE_TAGS = {
   goth: 'Goth',
@@ -14,13 +16,13 @@ export const STYLE_TAGS = {
   athletic: 'Athletic',
   'avant-garde': 'Avant-garde',
   minimalist: 'Minimalist',
+  maximalist: 'Maximalist',
   menswear: 'Menswear',
   womenswear: 'Womenswear',
   unisex: 'Unisex',
   tailored: 'Tailored',
   denim: 'Denim',
   layering: 'Layering',
-  'care-repair': 'Care & repair',
   craft: 'Craft & makers',
 } as const;
 
