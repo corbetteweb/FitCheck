@@ -39,6 +39,11 @@ SA=fitcheck-api@PROJECT_ID.iam.gserviceaccount.com
 # Lets the account use the project's Vision quota.
 gcloud projects add-iam-policy-binding PROJECT_ID \
   --member "serviceAccount:$SA" --role roles/serviceusage.serviceUsageConsumer
+# New projects don't give the default build account any access, so source deploys fail with
+# "does not have storage.objects.get access". Let it build Cloud Run services.
+PROJECT_NUMBER=$(gcloud projects describe PROJECT_ID --format='value(projectNumber)')
+gcloud projects add-iam-policy-binding PROJECT_ID \
+  --member "serviceAccount:$PROJECT_NUMBER-compute@developer.gserviceaccount.com" --role roles/run.builder
 ```
 
 ## 3. Secrets
@@ -66,7 +71,9 @@ gcloud secrets versions access latest --secret reviewer-service-tokens
 
 ## 4. Deploy
 
-From the repository root, which contains the `Dockerfile`:
+From the repository root, which contains the `Dockerfile` (`cd ~/FitCheck` in Cloud Shell).
+The deploy should say **Building using Dockerfile**; "Building using Buildpacks" means it is
+running in the wrong folder.
 
 ```sh
 gcloud run deploy fitcheck-api --source . --region us-central1 \
