@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 
-import { ApiError, bearer, readJson, type Reply, parseStaffTokens, type StaffToken } from '../http.ts';
+import { ApiError, bearer, readForm, readJson, type Reply, parseStaffTokens, type StaffToken } from '../http.ts';
+import { parentalRequestPage, parentalResultPage } from './parentalPage.ts';
 import { matchesHash } from './secrets.ts';
 import { applicantView, type ApplicationStatus, reviewerView, VerificationError, type VerificationService } from './service.ts';
 
@@ -55,15 +56,42 @@ export async function handleVerificationRoute(
       evidenceLinks: body.evidenceLinks as string[] | undefined,
       note: body.note as string | undefined,
       preferManual: body.preferManual === true,
+      applicantAgeBand: body.applicantAgeBand as string | undefined,
+      parentEmail: body.parentEmail as string | undefined,
     });
     return { status: 201, body: { application: applicantView(application), applicantToken } };
   }
 
-  const applicant = pathname.match(/^\/verification\/applications\/([A-Za-z0-9_]+)(\/code|\/resend)?$/);
+  // Parents and guardians approve a teen's application from the link in their email.
+  const parental = pathname.match(/^\/parental-approvals\/([A-Za-z0-9_-]{20,100})$/);
+  if (parental) {
+    const [, token] = parental;
+    const found = service.forParent(token);
+    if (method === 'GET') {
+      if (!found) return { status: 404, body: null, html: parentalResultPage('invalid') };
+      if (found.state !== 'open') return { status: 410, body: null, html: parentalResultPage(found.state) };
+      return { status: 200, body: null, html: parentalRequestPage(found.application.role, pathname) };
+    }
+    if (method === 'POST') {
+      const form = await readForm(request);
+      try {
+        const application = service.parentDecides(token, form.get('decision'));
+        return { status: 200, body: null, html: parentalResultPage(application.status === 'rejected' ? 'declined' : 'approved') };
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        const kind = error.code === 'link_expired' ? 'expired' : error.code === 'link_decided' ? 'decided' : 'invalid';
+        return { status: error.status, body: null, html: parentalResultPage(kind) };
+      }
+    }
+    throw new ApiError(405, 'method_not_allowed', 'Method not allowed.');
+  }
+
+  const applicant = pathname.match(/^\/verification\/applications\/([A-Za-z0-9_]+)(\/code|\/resend|\/parent-resend)?$/);
   if (applicant) {
     const [, id, action] = applicant;
     const token = bearer(request);
     if (!action && method === 'GET') return { status: 200, body: { application: applicantView(service.forApplicant(id, token)) } };
+    if (action === '/parent-resend' && method === 'POST') return { status: 200, body: { application: applicantView(await service.resendParentRequest(id, token)) } };
     if (action === '/resend' && method === 'POST') return { status: 200, body: { application: applicantView(await service.resendCode(id, token)) } };
     if (action === '/code' && method === 'POST') {
       const body = (await readJson(request)) as Record<string, unknown>;

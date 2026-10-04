@@ -1,4 +1,4 @@
-import { chooseVerification, emailDomain, isValidEmail, isValidWebsite, type VerificationMethod } from '@fitcheck/verification';
+import { chooseVerification, emailDomain, isValidEmail, isValidWebsite, PARENTAL_APPROVAL_REASON, TEEN_ROLES_WITH_PARENTAL_APPROVAL, type VerificationMethod } from '@fitcheck/verification';
 
 import { ApiError } from '../http.ts';
 
@@ -7,7 +7,7 @@ import { generateCode, generateSalt, generateToken, hashSecret, matchesHash } fr
 
 export const VERIFIABLE_ROLES = ['stylist', 'maker', 'brand', 'retailer'] as const;
 export type VerifiableRole = (typeof VERIFIABLE_ROLES)[number];
-export type ApplicationStatus = 'awaiting_code' | 'pending_review' | 'approved' | 'rejected';
+export type ApplicationStatus = 'awaiting_parent' | 'awaiting_code' | 'pending_review' | 'approved' | 'rejected';
 
 export type AuditEntry = { at: string; actor: string; action: string; detail?: string };
 
@@ -30,6 +30,8 @@ export type Application = {
   applicantTokenHash: string;
   code?: { hash: string; salt: string; expiresAt: string; attempts: number; sentAt: string[] };
   decision?: { by: string; at: string; outcome: 'approved' | 'rejected'; reason?: string };
+  /** 13–17-year-old applicants: a parent or guardian approves before review. */
+  parental?: { email: string; tokenHash: string; expiresAt: string; sentAt: string[]; outcome?: 'approved' | 'declined'; decidedAt?: string };
   audit: AuditEntry[];
 };
 
@@ -40,9 +42,13 @@ export type VerificationPolicy = {
   maxSendsPerHour: number;
   /** Decided 2026-10-04: manual reviews within 2 business days (docs/persona-onboarding.md). */
   reviewTargetBusinessDays: number;
+  /** How long a parent or guardian's approval link works. */
+  parentalLinkTtlHours: number;
 };
 
-export const DEFAULT_POLICY: VerificationPolicy = { codeTtlMinutes: 15, maxCodeAttempts: 5, resendCooldownSeconds: 60, maxSendsPerHour: 5, reviewTargetBusinessDays: 2 };
+export const DEFAULT_POLICY: VerificationPolicy = { codeTtlMinutes: 15, maxCodeAttempts: 5, resendCooldownSeconds: 60, maxSendsPerHour: 5, reviewTargetBusinessDays: 2, parentalLinkTtlHours: 168 };
+
+const ROLE_NOUNS: Record<VerifiableRole, string> = { stylist: 'stylist', maker: 'independent maker', brand: 'brand', retailer: 'store' };
 
 /** Who is told when an application needs a person to review it (verify@atinuda.io). */
 export type ReviewAlerts = { to: string; reviewUrl: string };
@@ -71,6 +77,9 @@ export type NewApplication = {
   evidenceLinks?: string[];
   note?: string;
   preferManual?: boolean;
+  /** Declared by the app from the member's date of birth; teens need a parent's approval. */
+  applicantAgeBand?: string;
+  parentEmail?: string;
 };
 
 const MAX_TEXT = 300;
@@ -95,6 +104,7 @@ export function applicantView(application: Application) {
     status: application.status,
     reason: application.status === 'rejected' && application.decision?.reason ? application.decision.reason : application.reason,
     workEmail: maskEmail(application.workEmail),
+    parentEmail: maskEmail(application.parental?.email),
     codeExpiresAt: application.status === 'awaiting_code' ? application.code?.expiresAt : undefined,
     createdAt: application.createdAt,
     updatedAt: application.updatedAt,
@@ -103,8 +113,9 @@ export function applicantView(application: Application) {
 
 /** What reviewers see: everything except secrets. */
 export function reviewerView(application: Application, now: Date) {
-  const { applicantTokenHash: _token, code, ...rest } = application;
-  return { ...rest, codeSends: code?.sentAt.length ?? 0, overdue: Boolean(application.dueAt && application.status === 'pending_review' && new Date(application.dueAt) < now) };
+  const { applicantTokenHash: _token, code, parental, ...rest } = application;
+  const parentApproval = parental ? { email: maskEmail(parental.email), outcome: parental.outcome ?? 'waiting', decidedAt: parental.decidedAt } : undefined;
+  return { ...rest, ...(parentApproval ? { parentApproval } : {}), codeSends: code?.sentAt.length ?? 0, overdue: Boolean(application.dueAt && application.status === 'pending_review' && new Date(application.dueAt) < now) };
 }
 
 /**
@@ -120,9 +131,12 @@ export class VerificationService {
   private readonly policy: VerificationPolicy;
   private readonly clock: () => Date;
   private readonly reviewAlerts?: ReviewAlerts;
+  /** Public address of this API, for the links in parents' emails. */
+  private readonly publicUrl: string;
 
-  constructor(email: EmailSender, policy: VerificationPolicy = DEFAULT_POLICY, clock: () => Date = () => new Date(), reviewAlerts?: ReviewAlerts) {
+  constructor(email: EmailSender, policy: VerificationPolicy = DEFAULT_POLICY, clock: () => Date = () => new Date(), reviewAlerts?: ReviewAlerts, publicUrl = 'http://localhost:4000') {
     this.email = email;
+    this.publicUrl = publicUrl.replace(/\/$/, '');
     this.policy = policy;
     this.clock = clock;
     this.reviewAlerts = reviewAlerts;
@@ -197,6 +211,51 @@ export class VerificationService {
     this.log(application, 'system', 'code_sent', `to ${emailDomain(application.workEmail)}`);
   }
 
+  /** Rate limits shared by codes and parent emails: a cooldown and an hourly cap. */
+  private checkSendLimits(sentAt: string[], what: string) {
+    const now = this.now();
+    const recent = sentAt.filter((at) => now.getTime() - new Date(at).getTime() < 3_600_000);
+    const last = sentAt.at(-1);
+    if (last && now.getTime() - new Date(last).getTime() < this.policy.resendCooldownSeconds * 1000) {
+      const wait = Math.ceil((this.policy.resendCooldownSeconds * 1000 - (now.getTime() - new Date(last).getTime())) / 1000);
+      throw new VerificationError(429, 'resend_too_soon', `Wait ${wait} seconds before sending another ${what}.`, wait);
+    }
+    if (recent.length >= this.policy.maxSendsPerHour) throw new VerificationError(429, 'too_many_emails', `Too many ${what}s were sent. Try again in an hour.`, 3600);
+    return recent;
+  }
+
+  /**
+   * Email the parent or guardian a link to approve or decline. A new link replaces the
+   * old one. The email says what the role means for a minor, and that they can ignore it.
+   */
+  private async sendParentRequest(application: Application, email: string) {
+    const sentAt = this.checkSendLimits(application.parental?.sentAt ?? [], 'email');
+    const token = generateToken();
+    const now = this.now();
+    application.parental = {
+      email,
+      tokenHash: hashSecret(token),
+      expiresAt: new Date(now.getTime() + this.policy.parentalLinkTtlHours * 3_600_000).toISOString(),
+      sentAt: [...sentAt, now.toISOString()],
+    };
+    const noun = ROLE_NOUNS[application.role];
+    await this.email.send({
+      to: email,
+      subject: `Your child asked to join FitCheck as a ${noun}`,
+      text: [
+        `Someone under 18 who gave this email address as their parent or guardian asked to be verified as a ${noun} on FitCheck (Wearence), a community for sharing and caring for clothes.`,
+        '',
+        'If you approve, our team reviews the links they shared. Their account keeps the protections for under-18s: a private profile, no messages from people they do not follow back, and no promoted content.',
+        '',
+        `Approve or decline here (the link works for ${Math.round(this.policy.parentalLinkTtlHours / 24)} days):`,
+        `${this.publicUrl}/parental-approvals/${token}`,
+        '',
+        'If you do not know who this is, ignore this email and nothing will change.',
+      ].join('\n'),
+    });
+    this.log(application, 'system', 'parent_request_sent', `to ${emailDomain(email)}`);
+  }
+
   async create(input: NewApplication): Promise<{ application: Application; applicantToken: string }> {
     if (!VERIFIABLE_ROLES.includes(input.role as VerifiableRole)) throw new VerificationError(400, 'invalid_role', `role must be one of: ${VERIFIABLE_ROLES.join(', ')}`);
     const role = input.role as VerifiableRole;
@@ -208,6 +267,13 @@ export class VerificationService {
     if (evidenceLinks.length > MAX_LINKS || evidenceLinks.some((link) => !isValidWebsite(link))) throw new VerificationError(400, 'invalid_links', `evidenceLinks must be up to ${MAX_LINKS} web addresses.`);
     if ((role === 'brand' || role === 'retailer') && !clean(input.organizationId) && !clean(input.proposedName)) {
       throw new VerificationError(400, 'missing_organization', 'organizationId or proposedName is required for brand and retailer roles.');
+    }
+    const teen = input.applicantAgeBand === 'teen';
+    const parentEmail = clean(input.parentEmail)?.toLowerCase();
+    if (teen) {
+      if (!(TEEN_ROLES_WITH_PARENTAL_APPROVAL as readonly string[]).includes(role)) throw new VerificationError(403, 'role_not_available', 'Brand and store roles are for members aged 18 and over.');
+      if (!parentEmail || !isValidEmail(parentEmail)) throw new VerificationError(400, 'parent_email_required', "Enter your parent or guardian's email address.");
+      if (parentEmail === workEmail) throw new VerificationError(400, 'parent_email_invalid', "Use your parent or guardian's own email address.");
     }
 
     // Stylists and makers are always reviewed with their links; organizations may use email.
@@ -232,8 +298,13 @@ export class VerificationService {
       applicantTokenHash: hashSecret(applicantToken),
       audit: [],
     };
-    this.log(application, 'applicant', 'created', `${application.method} for ${role}`);
-    if (application.status === 'awaiting_code') await this.sendCode(application);
+    this.log(application, 'applicant', 'created', `${application.method} for ${role}${teen ? ' (under 18)' : ''}`);
+    if (teen && parentEmail) {
+      application.method = 'manual';
+      application.status = 'awaiting_parent';
+      application.reason = PARENTAL_APPROVAL_REASON;
+      await this.sendParentRequest(application, parentEmail);
+    } else if (application.status === 'awaiting_code') await this.sendCode(application);
     else this.toManual(application, application.reason);
     this.applications.set(application.id, application);
     if (application.status === 'pending_review') void this.notifyReviewers(application);
@@ -244,6 +315,48 @@ export class VerificationService {
   forApplicant(id: string, token: string | undefined) {
     const application = this.applications.get(id);
     if (!application || !token || !matchesHash(token, application.applicantTokenHash)) throw new VerificationError(404, 'not_found', 'Application not found.');
+    return application;
+  }
+
+  async resendParentRequest(id: string, token: string | undefined) {
+    const application = this.forApplicant(id, token);
+    if (application.status !== 'awaiting_parent' || !application.parental) throw new VerificationError(409, 'not_awaiting_parent', 'This application is not waiting for a parent or guardian.');
+    await this.sendParentRequest(application, application.parental.email);
+    return application;
+  }
+
+  /** The application behind a parent's link, and whether it can still be decided. */
+  forParent(token: string) {
+    for (const application of this.applications.values()) {
+      if (application.parental && matchesHash(token, application.parental.tokenHash)) {
+        const state = application.parental.outcome ? 'decided' : new Date(application.parental.expiresAt) < this.now() ? 'expired' : 'open';
+        return { application, state: state as 'open' | 'decided' | 'expired' };
+      }
+    }
+    return undefined;
+  }
+
+  /** A parent or guardian approves (on to review) or declines (closed) a teen's application. */
+  parentDecides(token: string, choice: unknown) {
+    const found = this.forParent(token);
+    if (!found) throw new VerificationError(404, 'not_found', 'This link is not valid.');
+    if (found.state !== 'open') throw new VerificationError(409, `link_${found.state}`, found.state === 'expired' ? 'This link has expired.' : 'A decision was already recorded.');
+    if (choice !== 'approve' && choice !== 'decline') throw new VerificationError(400, 'invalid_choice', 'Choose approve or decline.');
+    const { application } = found;
+    const parental = application.parental!;
+    parental.decidedAt = this.now().toISOString();
+    if (choice === 'approve') {
+      parental.outcome = 'approved';
+      this.log(application, 'parent', 'parent_approved');
+      this.toManual(application, 'Your parent or guardian approved this. Our team will review your links.');
+      void this.notifyReviewers(application);
+    } else {
+      parental.outcome = 'declined';
+      application.status = 'rejected';
+      application.reason = 'Your parent or guardian did not approve this role.';
+      application.decision = { by: 'parent', at: parental.decidedAt, outcome: 'rejected', reason: application.reason };
+      this.log(application, 'parent', 'parent_declined');
+    }
     return application;
   }
 
@@ -296,6 +409,7 @@ export class VerificationService {
     const application = this.get(id);
     if (outcome !== 'approved' && outcome !== 'rejected') throw new VerificationError(400, 'invalid_outcome', 'outcome must be approved or rejected.');
     if (application.status === 'approved' || application.status === 'rejected') throw new VerificationError(409, 'already_decided', 'This application was already decided.');
+    if (application.status === 'awaiting_parent') throw new VerificationError(409, 'awaiting_parent', 'A parent or guardian has not approved this yet.');
     const why = clean(reason, 1000);
     if (outcome === 'rejected' && (!why || why.length < 10)) throw new VerificationError(400, 'reason_required', 'Give the applicant a reason they can act on (at least 10 characters).');
     application.status = outcome;

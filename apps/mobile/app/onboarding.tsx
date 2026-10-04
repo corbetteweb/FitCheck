@@ -97,9 +97,9 @@ export default function OnboardingScreen() {
 
   const band = account.ageBand;
   const gatedRoles = account.roles.filter((membership) => ROLE_INFO[membership.role].requiresVerification);
-  // Teens skip the role steps (professional and business roles are for adults at launch);
-  // the setup step only appears when a role needs it.
-  const visibleSteps = STEPS.filter((item) => !(band === 'teen' && (item === 'roles' || item === 'setup')) && !(item === 'setup' && !gatedRoles.length && step !== 'setup'));
+  // Teens see the role step too (stylist and maker, with a parent's approval); the setup
+  // step only appears when a role needs it.
+  const visibleSteps = STEPS.filter((item) => !(item === 'setup' && !gatedRoles.length && step !== 'setup'));
   const index = visibleSteps.indexOf(step);
   const eyebrow = `Step ${index + 1} of ${visibleSteps.length}`;
   const next = () => setStep(visibleSteps[Math.min(index + 1, visibleSteps.length - 1)]);
@@ -132,7 +132,7 @@ export default function OnboardingScreen() {
       const nextBand = account.setBirthDate(result.birthDate, country);
       if (nextBand === 'under_minimum') return; // The paused screen renders on the next pass.
       setRoles((current) => current.filter((role) => allowedRoles(nextBand).includes(role)));
-      setStep(nextBand === 'teen' ? 'interests' : 'roles');
+      setStep('roles');
     };
     return (
       <ScreenShell eyebrow={eyebrow} title="When were you born?" description="We use these to set up the right account settings for you. Neither is shown on your profile.">
@@ -165,7 +165,9 @@ export default function OnboardingScreen() {
 
   if (step === 'roles') {
     return (
-      <ScreenShell eyebrow={eyebrow} title="How do you take part?" description="Choose any that apply. Everyone is a style enthusiast. Professional and business roles show as pending until they are verified; you can finish their setup from Profile.">
+      <ScreenShell eyebrow={eyebrow} title="How do you take part?" description={band === 'teen'
+        ? 'Choose any that apply. Everyone is a style enthusiast. Stylist and maker roles need a parent or guardian to approve them before our team reviews them; you can finish their setup from Profile.'
+        : 'Choose any that apply. Everyone is a style enthusiast. Professional and business roles show as pending until they are verified; you can finish their setup from Profile.'}>
         <View className="gap-5">
           <RolePicker selected={roles} allowed={allowedRoles(band ?? 'teen')} onChange={setRoles} />
           <PrimaryButton label="Continue" onPress={() => { account.chooseRoles(roles); setStep(roles.some((role) => ROLE_INFO[role].requiresVerification) ? 'setup' : 'interests'); }} />

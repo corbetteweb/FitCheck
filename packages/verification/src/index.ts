@@ -61,7 +61,16 @@ export function isFreeMail(email: string) {
 }
 
 export type VerificationMethod = 'email_domain' | 'manual';
-export type VerificationStatus = 'awaiting_code' | 'pending_review' | 'approved' | 'rejected';
+/** 'awaiting_parent': a teen's application waits for a parent or guardian to approve it. */
+export type VerificationStatus = 'awaiting_parent' | 'awaiting_code' | 'pending_review' | 'approved' | 'rejected';
+
+/**
+ * Roles 13–17-year-olds may request, with a parent or guardian's approval (decided
+ * 2026-10-04). Brand and retailer roles stay 18+.
+ */
+export const TEEN_ROLES_WITH_PARENTAL_APPROVAL = ['stylist', 'maker'] as const;
+
+export const PARENTAL_APPROVAL_REASON = 'We emailed your parent or guardian to approve this. Once they do, our team will review your links.';
 
 export type VerificationRequest = {
   method: VerificationMethod;
@@ -102,6 +111,7 @@ export function chooseVerification(input: { website?: string; workEmail?: string
 }
 
 export const VERIFICATION_STATUS_LABELS: Record<VerificationStatus, string> = {
+  awaiting_parent: 'Waiting for a parent or guardian',
   awaiting_code: 'Waiting for email code',
   pending_review: 'Pending review',
   approved: 'Verified',

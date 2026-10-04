@@ -4,7 +4,8 @@ import { hashSecret, matchesHash } from './verification/secrets.ts';
 
 export const MAX_BODY_BYTES = 16 * 1024;
 
-export type Reply = { status: number; body: unknown; headers?: Record<string, string> };
+/** A JSON reply, or an HTML page when `html` is set (used for links opened from email). */
+export type Reply = { status: number; body: unknown; headers?: Record<string, string>; html?: string };
 
 /** An error with an HTTP status and a stable code the app can show or act on. */
 export class ApiError extends Error {
@@ -34,6 +35,18 @@ export async function readJson(request: IncomingMessage): Promise<unknown> {
   } catch {
     throw new ApiError(400, 'invalid_json', 'Request body must be JSON.');
   }
+}
+
+/** A small form-encoded body (HTML form posts). */
+export async function readForm(request: IncomingMessage): Promise<URLSearchParams> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_BODY_BYTES) throw new ApiError(413, 'body_too_large', 'Request body is too large.');
+    chunks.push(chunk as Buffer);
+  }
+  return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
 }
 
 export function bearer(request: IncomingMessage) {

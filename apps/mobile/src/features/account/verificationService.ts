@@ -10,7 +10,8 @@ export type ServerApplication = {
   id: string;
   role: string;
   method: 'email_domain' | 'manual';
-  status: 'awaiting_code' | 'pending_review' | 'approved' | 'rejected';
+  status: 'awaiting_parent' | 'awaiting_code' | 'pending_review' | 'approved' | 'rejected';
+  parentEmail?: string;
   reason: string;
   workEmail?: string;
   codeExpiresAt?: string;
@@ -18,10 +19,12 @@ export type ServerApplication = {
 
 const call = (path: string, init: Parameters<typeof apiCall>[1] = {}) => apiCall(path, { unavailable: 'Verification is not available yet.', ...init });
 
-export async function submitApplication(setup: RoleSetup): Promise<{ application: ServerApplication; applicantToken: string }> {
+/** Send an application. Under-18s include a parent or guardian's email for approval. */
+export async function submitApplication(setup: RoleSetup, { teen = false }: { teen?: boolean } = {}): Promise<{ application: ServerApplication; applicantToken: string }> {
   const input = verificationInputFor(setup);
   const organization = setup.role === 'brand' || setup.role === 'retailer' ? { organizationId: setup.organizationId, proposedName: setup.proposedName } : {};
-  const body = await call('/verification/applications', { method: 'POST', body: { role: setup.role, ...organization, ...input } });
+  const parental = teen && (setup.role === 'stylist' || setup.role === 'maker') ? { applicantAgeBand: 'teen', parentEmail: setup.parentEmail } : {};
+  const body = await call('/verification/applications', { method: 'POST', body: { role: setup.role, ...organization, ...input, ...parental } });
   return { application: body.application as ServerApplication, applicantToken: String(body.applicantToken) };
 }
 
@@ -31,6 +34,11 @@ export async function confirmCode(id: string, token: string, code: string): Prom
 
 export async function resendCode(id: string, token: string): Promise<ServerApplication> {
   return (await call(`/verification/applications/${id}/resend`, { method: 'POST', token, body: {} })).application as ServerApplication;
+}
+
+/** Email the parent or guardian a new approval link (the old one stops working). */
+export async function resendParentRequest(id: string, token: string): Promise<ServerApplication> {
+  return (await call(`/verification/applications/${id}/parent-resend`, { method: 'POST', token, body: {} })).application as ServerApplication;
 }
 
 export async function fetchApplication(id: string, token: string): Promise<ServerApplication> {
