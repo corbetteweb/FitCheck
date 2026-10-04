@@ -7,6 +7,7 @@ import { FeatureCard } from '@/components/FeatureCard';
 import { ScreenShell } from '@/components/ScreenShell';
 import { describeAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { isSharable } from '@/features/fitcheck/screening';
 
 export default function PortfolioScreen() {
   const { isHydrated, published, storageError, retryStorage } = useFitCheck();
@@ -39,6 +40,7 @@ export default function PortfolioScreen() {
                 <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
                 <View className="gap-1 p-5">
                   <Text className="text-lg font-semibold text-foreground">{garment?.productName || garment?.category || 'Outfit'}</Text>
+                  {!isSharable(fit.screening) ? <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{fit.screening?.status === 'blocked' ? 'Not shared' : 'Only you can see this'}</Text> : null}
                   <Text className="text-sm text-subtle">{garment?.customBrandName ? `${garment.customBrandName} · ${garment.category}` : garment?.category || new Date(fit.publishedAt).toLocaleDateString()}</Text>
                 </View>
               </Pressable>

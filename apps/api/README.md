@@ -27,6 +27,9 @@ catalog on-device.
 | `REVIEWER_TOKENS` | none | `name:token` pairs (comma-separated, tokens at least 16 characters) for the review team |
 | `REPORTS_EMAIL` | `reports@atinuda.io` | Where urgent reports (child safety, threats) are emailed the moment they arrive. Uses the SMTP settings below. |
 | `MODERATOR_TOKENS` | none | `name:token` pairs for the moderation team, in the same format. Without them, reports are still accepted but nobody can review them. |
+| `GOOGLE_VISION_API_KEY` | none | Google Cloud Vision key used for photo screening; restrict it to the Vision API. Required in production. |
+| `GOOGLE_VISION_ENDPOINT` | Google's `images:annotate` | Override for a regional endpoint or a test stand-in |
+| `SCREENING_MAX_PER_HOUR` | `60` | Photos one address may screen per hour |
 | `OSM_CONTACT` | none | Contact email sent to OpenStreetMap's services in the User-Agent header, as their usage policies ask. Set it in production. |
 | `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` | Overpass server used for care-provider listings |
 | `NOMINATIM_URL` | `https://nominatim.openstreetmap.org/search` | Nominatim server used for town and postcode lookups |
@@ -174,6 +177,19 @@ Moderator calls send `Authorization: Bearer <moderator token>`.
   cases are kept, because they may have to be preserved for authorities.
 
 Cases are kept in memory for now and are lost on restart, like applications.
+
+## Photo screening
+
+`POST /content/screen`: the body is the photo itself (`image/jpeg`, `png`, `webp` or `gif`, up
+to 8 MB). Members under 18 send `X-Age-Band: teen`.
+- **Response:** `{ "outcome": "allowed" | "limited" | "blocked", "screened": true }`.
+- **How it works:** the photo goes to Google Cloud Vision SafeSearch (SafeSearch only) and is
+  not stored.
+- **Errors:** unsupported types get 415, oversized photos 413, unreadable photos 422, and 503
+  when Vision is unavailable.
+- **Without a key:** in development, photos pass with `screened: false`.
+
+The rules are in `docs/safety.md` ("Photo screening") and `packages/safety/src/screening.ts`.
 
 ## Care and repair providers
 

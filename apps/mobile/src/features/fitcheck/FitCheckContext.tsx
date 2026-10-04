@@ -1,8 +1,12 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
+import { useAccount } from '@/features/account/AccountContext';
 import { AppError, toAppError } from '@/features/errors/appError';
+import { useNetworkStatus } from '@/features/network/useNetworkStatus';
 
 import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
+import { BLOCKED_PHOTO_MESSAGE, needsScreening, type PhotoScreening } from './screening';
+import { screenPhoto } from './screeningService';
 
 export type GarmentDraft = {
   id: string;
@@ -25,7 +29,8 @@ export type GarmentDraft = {
 };
 
 export type FitCheckDraft = { imageUri?: string; garments: GarmentDraft[] };
-export type PublishedFitCheck = { id: string; imageUri: string; garments: GarmentDraft[]; publishedAt: string };
+/** `screening` decides who may see the photo (features/fitcheck/screening.ts). */
+export type PublishedFitCheck = { id: string; imageUri: string; garments: GarmentDraft[]; publishedAt: string; screening?: PhotoScreening };
 
 type State = { draft: FitCheckDraft; published: PublishedFitCheck[] };
 type Action =
@@ -33,7 +38,8 @@ type Action =
   | { type: 'setImage'; imageUri: string }
   | { type: 'setGarments'; garments: GarmentDraft[] }
   | { type: 'resetDraft' }
-  | { type: 'publish'; fitCheck: PublishedFitCheck };
+  | { type: 'publish'; fitCheck: PublishedFitCheck }
+  | { type: 'screened'; id: string; screening: PhotoScreening };
 
 const initialState: State = { draft: { garments: [] }, published: [] };
 
@@ -44,6 +50,7 @@ function reducer(state: State, action: Action): State {
     case 'setGarments': return action.garments === state.draft.garments ? state : { ...state, draft: { ...state.draft, garments: action.garments } };
     case 'resetDraft': return { ...state, draft: { garments: [] } };
     case 'publish': return { ...state, published: [action.fitCheck, ...state.published] };
+    case 'screened': return { ...state, published: state.published.map((fit) => (fit.id === action.id ? { ...fit, screening: action.screening } : fit)) };
     default: return state;
   }
 }
@@ -68,6 +75,10 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [isHydrated, setIsHydrated] = useState(false);
   const [storageError, setStorageError] = useState<StorageError>();
+  const account = useAccount();
+  const teen = account.ageBand === 'teen';
+  const { isOffline } = useNetworkStatus();
+  const checking = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -103,6 +114,28 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
     if (isHydrated) void save(state);
   }, [isHydrated, save, state]);
 
+  // Check photos that were published offline (or before screening existed) once online.
+  const unchecked = state.published.filter((fit) => needsScreening(fit.screening)).map((fit) => fit.id).join();
+  useEffect(() => {
+    if (!isHydrated || isOffline || !unchecked || checking.current) return;
+    checking.current = true;
+    void (async () => {
+      for (const fit of state.published.filter((item) => needsScreening(item.screening))) {
+        try {
+          const screening = await screenPhoto(fit.imageUri, { teen });
+          if (screening.status === 'pending') break; // Still unreachable: try again later.
+          dispatch({ type: 'screened', id: fit.id, screening });
+        } catch {
+          // The photo itself could not be checked; keep it private to its owner.
+          dispatch({ type: 'screened', id: fit.id, screening: { status: 'limited', checkedAt: new Date().toISOString() } });
+        }
+      }
+      checking.current = false;
+    })();
+    // Only re-run when the set of unchecked outfits or connectivity changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHydrated, isOffline, unchecked, teen]);
+
   const value = useMemo<FitCheckContextValue>(() => ({
     ...state,
     isHydrated,
@@ -120,7 +153,11 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         // Saving now would replace outfits that are still on the device but not yet loaded.
         throw new AppError('storage', 'Saved outfits have not finished loading.');
       }
-      const fitCheck: PublishedFitCheck = { id: `fit-${Date.now()}`, imageUri: state.draft.imageUri, garments: state.draft.garments, publishedAt: new Date().toISOString() };
+      // Check the photo first. A blocked photo is not published and the draft stays for a
+      // different photo; if it cannot be checked now, it publishes privately until it is.
+      const screening = await screenPhoto(state.draft.imageUri, { teen });
+      if (screening.status === 'blocked') throw new AppError('validation', BLOCKED_PHOTO_MESSAGE, { code: 'photo_blocked' });
+      const fitCheck: PublishedFitCheck = { id: `fit-${Date.now()}`, imageUri: state.draft.imageUri, garments: state.draft.garments, publishedAt: new Date().toISOString(), screening };
       // Persist before committing so a failed save leaves the draft untouched for a retry.
       try {
         await saveFitCheckState({ draft: { garments: [] }, published: [fitCheck, ...state.published] });
@@ -131,7 +168,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'resetDraft' });
       return fitCheck;
     },
-  }), [isHydrated, load, resetDraft, save, setDraftGarments, setDraftImage, state, storageError]);
+  }), [isHydrated, load, resetDraft, save, setDraftGarments, setDraftImage, state, storageError, teen]);
 
   return <FitCheckContext.Provider value={value}>{children}</FitCheckContext.Provider>;
 }

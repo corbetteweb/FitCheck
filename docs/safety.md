@@ -91,3 +91,38 @@ still applies offline.
 
 - Storing cases in a database.
 - Linking reports to signed-in accounts instead of the device's member id.
+
+## Photo screening
+
+Decided 2026-10-04: outfit photos are checked with **Google Cloud Vision SafeSearch** before
+they are shared.
+
+1. **Checking:** when a member publishes, the app sends the photo to the API's
+   `POST /content/screen`.
+   - The API asks Vision for SafeSearch only, applies the shared policy
+     (`packages/safety/src/screening.ts`), and returns the outcome.
+   - The photo is not stored by FitCheck. Google processes it to return the rating, under
+     Google Cloud's data terms.
+2. **Outcomes:**
+   | Outcome | When | What happens |
+   | --- | --- | --- |
+   | Allowed | Ordinary fashion, including swimwear and athletic wear | Published normally |
+   | Limited | Nudity possible, very racy, or Vision gave no answer | Published, but only the owner can see it, with a note saying why |
+   | Blocked | Sexual content likely | Not published. The draft is kept so the member can choose another photo. |
+3. **Under-18s:** members under 18 get stricter thresholds. Racy-likely or possible nudity
+   is blocked.
+4. **Offline or service down:** the outfit still publishes, as "only you can see this until
+   the photo is checked". It is checked automatically once back online.
+5. **Photos that can't be checked:** a photo the app cannot read for checking is kept private
+   to its owner.
+6. **Limits:** the API refuses to start in production without `GOOGLE_VISION_API_KEY`. Each
+   address can check 60 photos an hour.
+
+**Cost:** the first 1,000 checks a month are free, then about $1.50 per 1,000 (Google Cloud
+pricing, October 2026).
+
+**Not covered yet:**
+
+- **Known child-abuse imagery:** matching against known images needs PhotoDNA, an
+  application from Atinuda.
+- **Moderator review of limited photos:** this needs photo storage, which is a later decision.
