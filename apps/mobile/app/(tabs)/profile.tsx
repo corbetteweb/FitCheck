@@ -12,7 +12,8 @@ import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
+import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 export default function ProfileScreen() {
   const { followingIds, myFollowingCount, statusFor, storageError } = useSocial();
@@ -22,6 +23,16 @@ export default function ProfileScreen() {
   const account = useAccount();
   const [checking, setChecking] = useState<string>();
   const [checkMessage, setCheckMessage] = useState<string>();
+  const [photoMessage, setPhotoMessage] = useState<string>();
+  const chooseProfilePhoto = async () => {
+    setPhotoMessage(undefined);
+    try {
+      const uri = await pickOutfitPhoto('library');
+      if (uri) account.setProfilePhoto(uri);
+    } catch (error) {
+      setPhotoMessage(error instanceof Error ? error.message : 'Could not choose that photo.');
+    }
+  };
   const checkStatus = async (role: (typeof account.roles)[number]) => {
     const verification = role.verification;
     if (!verification?.applicationId || !verification.applicantToken) return;
