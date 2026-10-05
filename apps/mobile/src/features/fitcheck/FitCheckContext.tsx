@@ -6,13 +6,15 @@ import { useNetworkStatus } from '@/features/network/useNetworkStatus';
 import { deletePhoto, forgetUnusedPhotos, keepPhoto, photoAvailable } from '@/features/photos/photoStore';
 
 import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
-import { combineScreenings, emptyDraft, type FitCheckDraft, type OutfitImage, type OutfitState, movePhoto, photoUrisInUse, type PublishedFitCheck, withoutOutfit } from './outfits';
-import { BLOCKED_PHOTO_MESSAGE, needsScreening, type PhotoScreening } from './screening';
+import { addChildCloset, canShareFrom, type Closet, closetOf, type ClosetState, DEFAULT_VISIBILITY, needsScreeningFor, outfitsIn, OWN_CLOSET_ID, ownCloset, renameCloset, setVisibility, type Visibility, withoutCloset } from './closets';
+import { combineScreenings, emptyDraft, type FitCheckDraft, type OutfitImage, movePhoto, photoUrisInUse, type PublishedFitCheck, withoutOutfit } from './outfits';
+import { BLOCKED_PHOTO_MESSAGE, type PhotoScreening } from './screening';
 import { screenPhoto } from './screeningService';
 
+export type { Closet, Visibility } from './closets';
 export type { FitCheckDraft, GarmentDraft, ImageTag, OutfitImage, PublishedFitCheck } from './outfits';
 
-type State = OutfitState;
+type State = ClosetState;
 type Action =
   | { type: 'hydrate'; state: State }
   | { type: 'setDraft'; draft: FitCheckDraft }
@@ -20,9 +22,14 @@ type Action =
   | { type: 'publish'; fitCheck: PublishedFitCheck }
   | { type: 'screened'; id: string; screening: PhotoScreening }
   | { type: 'photoKept'; from: string; to: string }
-  | { type: 'deletePublished'; id: string };
+  | { type: 'deletePublished'; id: string }
+  | { type: 'setVisibility'; id: string; visibility: Visibility }
+  | { type: 'addChildCloset'; name: string }
+  | { type: 'renameCloset'; id: string; name: string }
+  | { type: 'deleteCloset'; id: string }
+  | { type: 'setActiveCloset'; id: string };
 
-const initialState: State = { draft: emptyDraft(), published: [] };
+const initialState: State = { draft: emptyDraft(), published: [], closets: [ownCloset()], activeClosetId: OWN_CLOSET_ID };
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
@@ -33,6 +40,11 @@ function reducer(state: State, action: Action): State {
     case 'screened': return { ...state, published: state.published.map((fit) => (fit.id === action.id ? { ...fit, screening: action.screening } : fit)) };
     case 'photoKept': return movePhoto(state, action.from, action.to);
     case 'deletePublished': return withoutOutfit(state, action.id).state;
+    case 'setVisibility': return setVisibility(state, action.id, action.visibility);
+    case 'addChildCloset': return addChildCloset(state, action.name);
+    case 'renameCloset': return renameCloset(state, action.id, action.name);
+    case 'deleteCloset': return withoutCloset(state, action.id).state;
+    case 'setActiveCloset': return state.closets.some((closet) => closet.id === action.id) ? { ...state, activeClosetId: action.id } : state;
     default: return state;
   }
 }
@@ -44,9 +56,22 @@ type FitCheckContextValue = State & {
   retryStorage: () => Promise<void>;
   /** Replace the draft's photos and garments (screens autosave through this). */
   setDraft: (draft: FitCheckDraft) => void;
-  publishDraft: () => Promise<PublishedFitCheck>;
+  /** Save the draft to the active closet: private unless shared (never shared from a child's closet). */
+  publishDraft: (options?: { visibility?: Visibility }) => Promise<PublishedFitCheck>;
   /** Remove a published outfit, and its photos when nothing else uses them. */
   deletePublished: (id: string) => void;
+  /** Make an outfit private or share it; the outfit is kept either way. */
+  setOutfitVisibility: (id: string, visibility: Visibility) => void;
+  /** The closet outfits are saved to and shown from. */
+  activeCloset: Closet;
+  /** The active closet's outfits. */
+  closetOutfits: PublishedFitCheck[];
+  setActiveCloset: (id: string) => void;
+  /** Add a child's closet. The caller has checked `childClosetProblem` (an adult, confirmed guardian). */
+  addChildCloset: (name: string) => void;
+  renameCloset: (id: string, name: string) => void;
+  /** Delete a child's closet with all its outfits, and their photos. */
+  deleteCloset: (id: string) => void;
   resetDraft: () => void;
   getPublishedFitCheck: (id: string) => PublishedFitCheck | undefined;
 };
@@ -67,7 +92,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async () => {
     try {
       const persisted = await loadFitCheckState();
-      if (persisted) dispatch({ type: 'hydrate', state: { draft: persisted.draft, published: persisted.published } });
+      if (persisted) dispatch({ type: 'hydrate', state: { draft: persisted.draft, published: persisted.published, closets: persisted.closets, activeClosetId: persisted.activeClosetId } });
       setStorageError(undefined);
       setIsHydrated(true);
     } catch (error) {
@@ -125,13 +150,15 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHydrated]);
 
-  // Check photos that were published offline (or before screening existed) once online.
-  const unchecked = state.published.filter((fit) => needsScreening(fit.screening)).map((fit) => fit.id).join();
+  // Check the photos of outfits being shared that were saved offline (or shared after being
+  // private) once online. Private outfits' photos are never sent.
+  const toCheck = () => state.published.filter((fit) => needsScreeningFor(fit, closetOf(state.closets, fit)));
+  const unchecked = toCheck().map((fit) => fit.id).join();
   useEffect(() => {
     if (!isHydrated || isOffline || !unchecked || checking.current) return;
     checking.current = true;
     void (async () => {
-      for (const fit of state.published.filter((item) => needsScreening(item.screening))) {
+      for (const fit of toCheck()) {
         try {
           const screening = combineScreenings(await screenImages(fit.images, teen));
           if (screening.status === 'pending') break; // Still unreachable: try again later.
@@ -147,49 +174,75 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHydrated, isOffline, unchecked, teen]);
 
-  const value = useMemo<FitCheckContextValue>(() => ({
-    ...state,
-    isHydrated,
-    storageError,
-    retryStorage: () => (storageError?.operation === 'load' ? load() : save(state)),
-    setDraft,
-    resetDraft,
-    getPublishedFitCheck: (id) => state.published.find((fit) => fit.id === id),
-    deletePublished: (id) => {
-      const { unusedPhotos } = withoutOutfit(state, id);
-      dispatch({ type: 'deletePublished', id });
-      // The photo files go too; if that fails, the launch-time tidy-up removes them later.
-      for (const uri of unusedPhotos) void deletePhoto(uri).catch(() => undefined);
-    },
-    publishDraft: async () => {
-      const { images, garments } = state.draft;
-      if (!images.length) {
-        throw new AppError('validation', 'Add an outfit photo before publishing.', { fields: { images: 'An outfit photo is required.' } });
-      }
-      if (!isHydrated) {
-        // Saving now would replace outfits that are still on the device but not yet loaded.
-        throw new AppError('storage', 'Saved outfits have not finished loading.');
-      }
-      // Check every photo first. A blocked photo is not published and the draft stays so it
-      // can be removed or replaced; if they cannot be checked now, the outfit publishes
-      // privately until they are.
-      const results = await screenImages(images, teen);
-      const blocked = results.findIndex((result) => result.status === 'blocked');
-      if (blocked >= 0) {
-        throw new AppError('validation', images.length > 1 ? `Photo ${blocked + 1}: ${BLOCKED_PHOTO_MESSAGE}` : BLOCKED_PHOTO_MESSAGE, { code: 'photo_blocked' });
-      }
-      const fitCheck: PublishedFitCheck = { id: `fit-${Date.now()}`, images, garments, publishedAt: new Date().toISOString(), screening: combineScreenings(results) };
-      // Persist before committing so a failed save leaves the draft untouched for a retry.
-      try {
-        await saveFitCheckState({ draft: emptyDraft(), published: [fitCheck, ...state.published] });
-      } catch (error) {
-        throw toAppError(error, { fallback: 'storage' });
-      }
-      dispatch({ type: 'publish', fitCheck });
-      dispatch({ type: 'resetDraft' });
-      return fitCheck;
-    },
-  }), [isHydrated, load, resetDraft, save, setDraft, state, storageError, teen]);
+  const value = useMemo<FitCheckContextValue>(() => {
+    const activeCloset = state.closets.find((closet) => closet.id === state.activeClosetId) ?? state.closets[0] ?? ownCloset();
+    const deleteFiles = (uris: string[]) => {
+      // If deleting a file fails, the launch-time tidy-up removes it later.
+      for (const uri of uris) void deletePhoto(uri).catch(() => undefined);
+    };
+    return {
+      ...state,
+      activeCloset,
+      closetOutfits: outfitsIn(state.published, activeCloset.id),
+      setActiveCloset: (id) => dispatch({ type: 'setActiveCloset', id }),
+      addChildCloset: (name) => dispatch({ type: 'addChildCloset', name }),
+      renameCloset: (id, name) => dispatch({ type: 'renameCloset', id, name }),
+      deleteCloset: (id) => {
+        const { unusedPhotos } = withoutCloset(state, id);
+        dispatch({ type: 'deleteCloset', id });
+        deleteFiles(unusedPhotos);
+      },
+      setOutfitVisibility: (id, visibility) => {
+        const fit = state.published.find((item) => item.id === id);
+        if (!fit || (visibility === 'community' && !canShareFrom(closetOf(state.closets, fit)))) return;
+        dispatch({ type: 'setVisibility', id, visibility });
+      },
+      isHydrated,
+      storageError,
+      retryStorage: () => (storageError?.operation === 'load' ? load() : save(state)),
+      setDraft,
+      resetDraft,
+      getPublishedFitCheck: (id) => state.published.find((fit) => fit.id === id),
+      deletePublished: (id) => {
+        const { unusedPhotos } = withoutOutfit(state, id);
+        dispatch({ type: 'deletePublished', id });
+        deleteFiles(unusedPhotos);
+      },
+      publishDraft: async ({ visibility: chosen = DEFAULT_VISIBILITY } = {}) => {
+        const { images, garments } = state.draft;
+        if (!images.length) {
+          throw new AppError('validation', 'Add an outfit photo before publishing.', { fields: { images: 'An outfit photo is required.' } });
+        }
+        if (!isHydrated) {
+          // Saving now would replace outfits that are still on the device but not yet loaded.
+          throw new AppError('storage', 'Saved outfits have not finished loading.');
+        }
+        const visibility = canShareFrom(activeCloset) ? chosen : 'private';
+        // Photos are checked only when sharing. A blocked photo is not shared and the draft
+        // stays so it can be removed, replaced or kept private; if they cannot be checked now,
+        // the outfit stays visible only to its owner until they are.
+        let screening: PhotoScreening | undefined;
+        if (visibility === 'community') {
+          const results = await screenImages(images, teen);
+          const blocked = results.findIndex((result) => result.status === 'blocked');
+          if (blocked >= 0) {
+            throw new AppError('validation', images.length > 1 ? `Photo ${blocked + 1}: ${BLOCKED_PHOTO_MESSAGE}` : BLOCKED_PHOTO_MESSAGE, { code: 'photo_blocked' });
+          }
+          screening = combineScreenings(results);
+        }
+        const fitCheck: PublishedFitCheck = { id: `fit-${Date.now()}`, closetId: activeCloset.id, visibility, images, garments, publishedAt: new Date().toISOString(), ...(screening ? { screening } : {}) };
+        // Persist before committing so a failed save leaves the draft untouched for a retry.
+        try {
+          await saveFitCheckState({ ...state, draft: emptyDraft(), published: [fitCheck, ...state.published] });
+        } catch (error) {
+          throw toAppError(error, { fallback: 'storage' });
+        }
+        dispatch({ type: 'publish', fitCheck });
+        dispatch({ type: 'resetDraft' });
+        return fitCheck;
+      },
+    };
+  }, [isHydrated, load, resetDraft, save, setDraft, state, storageError, teen]);
 
   return <FitCheckContext.Provider value={value}>{children}</FitCheckContext.Provider>;
 }

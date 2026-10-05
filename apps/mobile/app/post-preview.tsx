@@ -3,14 +3,18 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
+import { RadioChoice } from '@/components/forms/FormControls';
 import { PhotoGallery } from '@/components/outfit/PhotoGallery';
 import { ScreenShell } from '@/components/ScreenShell';
 import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
+import { canShareFrom, DEFAULT_VISIBILITY, type Visibility } from '@/features/fitcheck/closets';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 import { useNetworkStatus } from '@/features/network/useNetworkStatus';
 
 export default function PostPreviewScreen() {
-  const { draft, publishDraft } = useFitCheck();
+  const { draft, publishDraft, activeCloset, closets } = useFitCheck();
+  const [visibility, setVisibility] = useState<Visibility>(DEFAULT_VISIBILITY);
+  const canShare = canShareFrom(activeCloset);
   const [isPublishing, setIsPublishing] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const { isOffline } = useNetworkStatus();
@@ -32,7 +36,7 @@ export default function PostPreviewScreen() {
     setIsPublishing(true);
     setError(null);
     try {
-      const fitCheck = await publishDraft();
+      const fitCheck = await publishDraft({ visibility: canShare ? visibility : 'private' });
       router.replace({ pathname: '/fit/[id]', params: { id: fitCheck.id } });
     } catch (caught) {
       setError(toAppError(caught, { isOffline }));
@@ -42,7 +46,7 @@ export default function PostPreviewScreen() {
   };
 
   return (
-    <ScreenShell eyebrow="Step 4 of 4" title="Ready to share?" description="Review your outfit and every tagged garment before publishing.">
+    <ScreenShell eyebrow="Step 4 of 4" title="Ready to save?" description="Review your outfit and every tagged garment, then choose who can see it.">
       <View className="gap-4">
         <PhotoGallery images={draft.images} garments={draft.garments} selectedGarmentId={highlighted} onSelectGarment={setHighlighted} />
         {draft.garments.length ? draft.garments.map((garment, index) => (
@@ -57,15 +61,35 @@ export default function PostPreviewScreen() {
             <Text className="text-sm text-subtle">No garment details added.</Text>
           </View>
         )}
+        <View className="gap-3 rounded-card border border-border bg-surface p-5">
+          <Text className="text-sm text-subtle">{closets.length > 1 ? `Saving to ${activeCloset.name}` : 'Saving to your closet'}</Text>
+          {canShare ? (
+            <>
+              <RadioChoice<Visibility>
+                label="Who can see this outfit?"
+                options={[{ value: 'private', label: 'Only me (private)' }, { value: 'community', label: 'Share with the community' }]}
+                value={visibility}
+                onChange={setVisibility}
+              />
+              <Text className="text-sm leading-5 text-subtle">
+                {visibility === 'private'
+                  ? 'Private outfits stay in your closet and are not sent anywhere. You can share it later.'
+                  : 'Shared outfits can be seen by the community once their photos are checked. You can make it private again at any time.'}
+              </Text>
+            </>
+          ) : (
+            <Text className="text-sm leading-5 text-foreground">This is a child's closet, so the outfit stays private to you. Outfits in a child's closet are never shared with the community.</Text>
+          )}
+        </View>
         {error ? (
           <ErrorNotice
-            {...describeAppError(error, { action: 'publish your outfit', reassurance: 'Your draft and garment details are still saved, so nothing is lost.' })}
+            {...describeAppError(error, { action: 'save your outfit', reassurance: 'Your draft and garment details are still saved, so nothing is lost.' })}
             onRetry={() => void publish()}
             isRetrying={isPublishing}
           />
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={isPublishing ? 'Publishing outfit' : 'Publish outfit'} accessibilityState={{ disabled: isPublishing, busy: isPublishing }} disabled={isPublishing} className="items-center rounded-full bg-primary px-5 py-4" onPress={() => void publish()}>
-          {isPublishing ? <ActivityIndicator accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : <Text className="font-semibold text-primary-foreground">Publish outfit</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel={isPublishing ? 'Saving outfit' : canShare && visibility === 'community' ? 'Save and share outfit' : 'Save outfit privately'} accessibilityState={{ disabled: isPublishing, busy: isPublishing }} disabled={isPublishing} className="items-center rounded-full bg-primary px-5 py-4" onPress={() => void publish()}>
+          {isPublishing ? <ActivityIndicator accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : <Text className="font-semibold text-primary-foreground">{canShare && visibility === 'community' ? 'Save and share' : 'Save outfit'}</Text>}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Edit photos and garment details" accessibilityState={{ disabled: isPublishing }} disabled={isPublishing} className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.back()}>
           <Text className="font-semibold text-foreground">Edit photos and garments</Text>

@@ -28,6 +28,7 @@ export default function RootLayout() {
                 <Stack.Screen name="categorize" />
                 <Stack.Screen name="post-preview" />
                 <Stack.Screen name="fit/[id]" />
+                <Stack.Screen name="closets" />
                 <Stack.Screen name="creator/[id]" />
                 <Stack.Screen name="interests" />
               <Stack.Screen name="personalization" />

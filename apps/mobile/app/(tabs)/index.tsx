@@ -30,8 +30,8 @@ export default function HomeScreen() {
   const { isBlocked } = useSocial();
   const { isUnavailable } = useEnforcement();
   const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none' && !isBlocked(creator.id) && !isUnavailable(creator.id));
-  const { published } = useFitCheck();
-  const careTip = careTipFor(published.flatMap((fit) => fit.garments));
+  const { closetOutfits } = useFitCheck();
+  const careTip = careTipFor(closetOutfits.flatMap((fit) => fit.garments));
 
   return (
     <ScreenShell
