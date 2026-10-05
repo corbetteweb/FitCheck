@@ -16,6 +16,10 @@ Required implementation rules:
 - Images that communicate meaning require alternative text; decorative images do not.
 - Dynamic type/text scaling must not make required actions unreachable.
 - Keyboard interaction on web must expose all primary actions.
+- The on-screen keyboard never covers the field being typed in. Screens are built on
+  `ScreenShell`, which handles this on iOS (scroll insets) and Android (edge-to-edge, so the
+  scroll area shrinks by the keyboard's height). Screens with forms must use `ScreenShell`,
+  or handle the keyboard themselves, and keep forms inside its scroll view.
 - Reduced-motion preferences should be respected for non-essential animation.
 - Accessibility smoke tests are part of release verification.
 

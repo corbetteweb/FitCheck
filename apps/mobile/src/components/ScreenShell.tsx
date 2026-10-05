@@ -1,6 +1,6 @@
 import Head from 'expo-router/head';
 import type { ReactNode, Ref } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { brand } from '@/config/brand';
@@ -33,23 +33,34 @@ export function ScreenShell({ eyebrow, title, description, children, scrollRef }
           />
         </View>
       </View>
-      <ScrollView
-        ref={scrollRef}
-        className="flex-1"
-        contentContainerClassName="mx-auto w-full max-w-3xl gap-7 px-5 py-7 pb-14"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View role="main" className="gap-7">
-          <View className="gap-3 border-b border-border pb-5">
-            {eyebrow ? <Text className="text-xs font-bold uppercase tracking-widest text-accent">{eyebrow}</Text> : null}
-            <Text accessibilityRole="header" className="text-4xl font-bold tracking-tight text-foreground">{title}</Text>
-            <Text className="max-w-2xl text-base leading-6 text-subtle">{description}</Text>
+      {/*
+        Keep the field being typed in above the keyboard (docs/quality-safety-accessibility.md).
+        iOS: the scroll view adds the keyboard's height as an inset and scrolls the focused
+        field into view. Android draws edge to edge, so the window no longer shrinks for the
+        keyboard; the scroll area is shortened by the keyboard's height instead, and Android
+        scrolls the focused field into the space left.
+      */}
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'android' ? 'padding' : undefined} enabled={Platform.OS === 'android'}>
+        <ScrollView
+          ref={scrollRef}
+          className="flex-1"
+          contentContainerClassName="mx-auto w-full max-w-3xl gap-7 px-5 py-7 pb-14"
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+          showsVerticalScrollIndicator={false}
+        >
+          <View role="main" className="gap-7">
+            <View className="gap-3 border-b border-border pb-5">
+              {eyebrow ? <Text className="text-xs font-bold uppercase tracking-widest text-accent">{eyebrow}</Text> : null}
+              <Text accessibilityRole="header" className="text-4xl font-bold tracking-tight text-foreground">{title}</Text>
+              <Text className="max-w-2xl text-base leading-6 text-subtle">{description}</Text>
+            </View>
+            <OfflineBanner />
+            {children}
           </View>
-          <OfflineBanner />
-          {children}
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
