@@ -127,7 +127,8 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
   // photos that no draft or outfit uses any more.
   const tidied = useRef(false);
   useEffect(() => {
-    if (!isHydrated || tidied.current) return;
+    // The profile photo lives in the same folder, so wait for the account too.
+    if (!isHydrated || !account.isHydrated || tidied.current) return;
     tidied.current = true;
     const uris = photoUrisInUse(state);
     void (async () => {
@@ -144,11 +145,11 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         }
         referenced.push(current);
       }
-      await forgetUnusedPhotos(referenced).catch(() => 0);
+      await forgetUnusedPhotos([...referenced, account.profilePhotoUri]).catch(() => 0);
     })();
     // Runs once, with the outfits as first loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHydrated]);
+  }, [isHydrated, account.isHydrated]);
 
   // Check the photos of outfits being shared that were saved offline (or shared after being
   // private) once online. Private outfits' photos are never sent.
