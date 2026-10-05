@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { ChangeNotice } from '@/components/ChangeNotice';
 import { FeatureCard } from '@/components/FeatureCard';

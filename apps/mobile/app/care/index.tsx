@@ -2,7 +2,8 @@ import { CARE_CATEGORY_LABELS, type CareProvider, distanceKm } from '@fitcheck/c
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { FeatureCard } from '@/components/FeatureCard';

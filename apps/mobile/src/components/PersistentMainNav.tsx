@@ -1,5 +1,6 @@
 import { router, usePathname } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { useAccount } from '@/features/account/AccountContext';
 

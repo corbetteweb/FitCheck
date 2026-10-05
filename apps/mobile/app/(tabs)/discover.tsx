@@ -10,7 +10,8 @@ import { describeReason, rankPosts } from '@/features/feed/ranking';
 import { findGuide, findMaterial, materials } from '@/features/knowledge/graph';
 import { router } from 'expo-router';
 import { useRankingSignals } from '@/features/preferences/PreferencesContext';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 import { FABRIC_ASSETS } from '@/features/visual-content/assets';
 import { contextualImages } from '@/features/visual-content/library';
 

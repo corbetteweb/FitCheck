@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';

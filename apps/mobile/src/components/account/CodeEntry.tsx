@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import type { Role } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';

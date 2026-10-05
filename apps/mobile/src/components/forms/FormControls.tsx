@@ -1,4 +1,5 @@
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 /** Field-level error, announced when it appears and tied to its field by name. */
 export function FieldError({ message }: { message?: string }) {

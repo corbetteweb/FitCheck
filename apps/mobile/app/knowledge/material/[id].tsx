@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Linking, ScrollView, Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { GuideCard } from '@/components/knowledge/GuideCard';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';

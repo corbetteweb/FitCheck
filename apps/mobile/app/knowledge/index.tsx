@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { GuideCard } from '@/components/knowledge/GuideCard';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';

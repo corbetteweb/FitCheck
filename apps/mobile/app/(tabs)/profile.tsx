@@ -12,7 +12,8 @@ import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 import { router } from 'expo-router';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 import { deletePhoto, resolvePhoto } from '@/features/photos/photoStore';
 import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 

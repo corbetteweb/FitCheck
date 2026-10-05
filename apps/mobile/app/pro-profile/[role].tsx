@@ -1,7 +1,8 @@
 import { findBrand, findProduct, findRetailer, findStoreLocation, type ProfileLink, type VerificationState } from '@fitcheck/catalog';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { FeatureCard } from '@/components/FeatureCard';
 import { ScreenShell } from '@/components/ScreenShell';
