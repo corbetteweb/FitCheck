@@ -21,7 +21,7 @@ export default function ReviewScreen() {
   }
 
   return (
-    <ScreenShell eyebrow="Step 2 of 4" title="How does it look?" description="Make sure the outfit is clear before adding garment details.">
+    <ScreenShell eyebrow="Step 2 of 4" title="How does it look?" description="Make sure the outfit is clear. You can add more photos next, for example on a hanger or laid flat.">
       <View className="gap-3">
         <Image
           source={{ uri: imageUri }}

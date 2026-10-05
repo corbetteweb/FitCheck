@@ -1,53 +1,26 @@
-import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { ScreenShell } from '@/components/ScreenShell';
-import { brand } from '@/config/brand';
-import { AppError, describeAppError, toAppError } from '@/features/errors/appError';
+import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
-import { keepPhoto } from '@/features/photos/photoStore';
+import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 export default function CaptureScreen() {
   const [isPicking, setIsPicking] = useState(false);
   const [error, setError] = useState<{ error: AppError; source: 'camera' | 'library' } | null>(null);
   const { draft, isHydrated } = useFitCheck();
-  const hasDraft = isHydrated && Boolean(draft.imageUri);
+  const hasDraft = isHydrated && draft.images.length > 0;
 
   async function choosePhoto(source: 'camera' | 'library') {
     setIsPicking(true);
     setError(null);
 
     try {
-      const permission =
-        source === 'camera'
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-      if (!permission.granted) {
-        setError({
-          source,
-          error: new AppError('permission', source === 'camera'
-            ? `Camera access is needed to take an outfit photo in ${brand.name}. You can allow it in Settings or choose a photo from your library.`
-            : `Photo access is needed to choose an outfit photo in ${brand.name}. You can allow it in Settings or take a new photo.`),
-        });
-        return;
-      }
-
-      const result =
-        source === 'camera'
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 })
-          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
-
-      const asset = !result.canceled ? result.assets[0] : undefined;
-      if (asset) {
-        // Copy the photo out of the camera/picker cache into Wearence's own storage first,
-        // so the draft, screening and the published outfit never lose it.
-        const imageUri = await keepPhoto(asset.uri, asset.mimeType ?? undefined);
-        router.push({ pathname: '/review', params: { imageUri } });
-      }
+      const imageUri = await pickOutfitPhoto(source);
+      if (imageUri) router.push({ pathname: '/review', params: { imageUri } });
     } catch (caught) {
       setError({ source, error: toAppError(caught) });
     } finally {
@@ -73,7 +46,7 @@ export default function CaptureScreen() {
           <View className="gap-3 rounded-card border border-border bg-surface p-4">
             <View className="gap-1">
               <Text className="font-semibold text-foreground">You have an unfinished outfit</Text>
-              <Text className="text-sm leading-5 text-subtle">Your photo and garment details were saved on this device. Pick up where you left off, or start a new one below.</Text>
+              <Text className="text-sm leading-5 text-subtle">Your photos and garment details were saved on this device. Pick up where you left off, or start a new one below.</Text>
             </View>
             <Pressable
               accessibilityRole="button"

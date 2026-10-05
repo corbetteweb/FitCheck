@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
-import { OutfitPhoto } from '@/components/OutfitPhoto';
+import { PhotoGallery } from '@/components/outfit/PhotoGallery';
 import { ScreenShell } from '@/components/ScreenShell';
 import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
@@ -15,7 +15,9 @@ export default function PostPreviewScreen() {
   const [error, setError] = useState<AppError | null>(null);
   const { isOffline } = useNetworkStatus();
 
-  if (!draft.imageUri) {
+  const [highlighted, setHighlighted] = useState<string>();
+
+  if (!draft.images.length) {
     return (
       <ScreenShell eyebrow="New outfit" title="Nothing to preview" description="Add an outfit photo to create your post.">
         <Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}>
@@ -42,7 +44,7 @@ export default function PostPreviewScreen() {
   return (
     <ScreenShell eyebrow="Step 4 of 4" title="Ready to share?" description="Review your outfit and every tagged garment before publishing.">
       <View className="gap-4">
-        <OutfitPhoto uri={draft.imageUri} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityRole="image" accessibilityLabel="Outfit post preview" />
+        <PhotoGallery images={draft.images} garments={draft.garments} selectedGarmentId={highlighted} onSelectGarment={setHighlighted} />
         {draft.garments.length ? draft.garments.map((garment, index) => (
           <View key={garment.id} className="gap-1 rounded-card border border-border bg-surface p-5">
             <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>
@@ -65,8 +67,8 @@ export default function PostPreviewScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={isPublishing ? 'Publishing outfit' : 'Publish outfit'} accessibilityState={{ disabled: isPublishing, busy: isPublishing }} disabled={isPublishing} className="items-center rounded-full bg-primary px-5 py-4" onPress={() => void publish()}>
           {isPublishing ? <ActivityIndicator accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : <Text className="font-semibold text-primary-foreground">Publish outfit</Text>}
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Edit garment details" accessibilityState={{ disabled: isPublishing }} disabled={isPublishing} className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.back()}>
-          <Text className="font-semibold text-foreground">Edit garment details</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Edit photos and garment details" accessibilityState={{ disabled: isPublishing }} disabled={isPublishing} className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.back()}>
+          <Text className="font-semibold text-foreground">Edit photos and garments</Text>
         </Pressable>
       </View>
     </ScreenShell>
