@@ -54,7 +54,7 @@ const reviewers = parseReviewerTokens(process.env.REVIEWER_TOKENS);
 const policy = { ...DEFAULT_POLICY, reviewTargetBusinessDays: Number(process.env.REVIEW_TARGET_BUSINESS_DAYS) || DEFAULT_POLICY.reviewTargetBusinessDays };
 const email = await emailSender();
 // Applications that need a person go to the review team, who work them on atinuda.io.
-const reviewAlerts = { to: process.env.VERIFY_EMAIL || 'verify@atinuda.io', reviewUrl: process.env.REVIEW_URL || 'https://atinuda.io/fitcheck/verification' };
+const reviewAlerts = { to: process.env.VERIFY_EMAIL || 'verify@atinuda.io', reviewUrl: process.env.REVIEW_URL || 'https://atinuda.io/wearence/verification' };
 // The atinuda.io review page calls the API with a service token (REVIEWER_SERVICE_TOKENS="atinuda.io:token").
 const reviewerServices = parseStaffTokens(process.env.REVIEWER_SERVICE_TOKENS);
 // Parents' approval links point at this API's public address (PUBLIC_API_URL).

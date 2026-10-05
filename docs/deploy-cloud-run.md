@@ -102,7 +102,7 @@ Then set the settings that depend on that URL:
 ```sh
 URL=https://fitcheck-api-xxxxx-uc.a.run.app
 gcloud run services update fitcheck-api --region us-central1 \
-  --update-env-vars "PUBLIC_API_URL=$URL,REVIEW_URL=https://atinuda.io/fitcheck/verification,CORS_ORIGINS=https://YOUR-WEB-APP-ORIGIN"
+  --update-env-vars "PUBLIC_API_URL=$URL,REVIEW_URL=https://atinuda.io/wearence/verification,CORS_ORIGINS=https://YOUR-WEB-APP-ORIGIN"
 ```
 
 ## 5. Point the app and atinuda.io at it

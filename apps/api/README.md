@@ -41,7 +41,7 @@ catalog on-device.
 | `NOMINATIM_URL` | `https://nominatim.openstreetmap.org/search` | Nominatim server used for town and postcode lookups |
 | `REVIEW_TARGET_BUSINESS_DAYS` | `2` | Business days (weekends skipped) before a manual review is flagged overdue |
 | `VERIFY_EMAIL` | `verify@atinuda.io` | Told when an application needs a person to review it |
-| `REVIEW_URL` | `https://atinuda.io/fitcheck/verification` | Review page linked from that email |
+| `REVIEW_URL` | `https://atinuda.io/wearence/verification` | Review page linked from that email |
 | `PUBLIC_API_URL` | `http://localhost:<PORT>` | This API's public address, used in the approval links emailed to parents |
 | `REVIEWER_SERVICE_TOKENS` | none | `name:token` pairs for services that review on behalf of signed-in staff, such as the atinuda.io review page. Each request must name the staff member in `X-Acting-Reviewer` (verification) or `X-Acting-Moderator` (moderation). |
 | `SMTP_USER` / `SMTP_PASS` | none | Hostinger Email mailbox (full address) and its password. Required in production. |
