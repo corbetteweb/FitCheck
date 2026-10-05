@@ -4,6 +4,7 @@ import { Pressable, type ScrollView, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { GuideCard } from '@/components/knowledge/GuideCard';
+import { RadioChoice } from '@/components/forms/FormControls';
 import { PhotoGallery } from '@/components/outfit/PhotoGallery';
 import { ScreenShell } from '@/components/ScreenShell';
 import { screeningNote } from '@/features/fitcheck/screening';
@@ -11,11 +12,12 @@ import { describeAppError } from '@/features/errors/appError';
 import { materialsInText } from '@/features/knowledge/graph';
 import { guidesForTaggedGarment } from '@/features/knowledge/garmentGuides';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { canShareFrom, closetOf, effectiveVisibility, type Visibility, visibilityNote } from '@/features/fitcheck/closets';
 import { garmentName, tagImageId } from '@/features/fitcheck/outfits';
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { isHydrated, getPublishedFitCheck, deletePublished, storageError, retryStorage } = useFitCheck();
+  const { isHydrated, getPublishedFitCheck, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [highlighted, setHighlighted] = useState<string>();
@@ -43,13 +45,17 @@ export default function FitDetailScreen() {
     );
   }
 
+  const closet = closetOf(closets, fit);
+  const shared = effectiveVisibility(fit, closet) === 'community';
+  const note = shared ? screeningNote(fit.screening) : visibilityNote(fit, closet);
+
   return (
-    <ScreenShell scrollRef={scrollRef} eyebrow="Outfit" title="Outfit details" description={`Published ${new Date(fit.publishedAt).toLocaleDateString()}`}>
+    <ScreenShell scrollRef={scrollRef} eyebrow="Outfit" title="Outfit details" description={`Saved ${new Date(fit.publishedAt).toLocaleDateString()}${closets.length > 1 && closet ? ` in ${closet.name}` : ''}`}>
       <View className="gap-4" onLayout={(event) => { photoTop.current.list = event.nativeEvent.layout.y; }}>
-        {screeningNote(fit.screening) ? (
+        {note ? (
           <View role="status" className="gap-1 rounded-card border border-control-border bg-muted p-4">
-            <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{fit.screening?.status === 'blocked' ? 'Not shared' : 'Only you'}</Text>
-            <Text className="text-sm leading-5 text-foreground">{screeningNote(fit.screening)}</Text>
+            <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{shared && fit.screening?.status === 'blocked' ? 'Not shared' : 'Only you'}</Text>
+            <Text className="text-sm leading-5 text-foreground">{note}</Text>
           </View>
         ) : null}
         <View onLayout={(event) => { photoTop.current.gallery = event.nativeEvent.layout.y; }}>
@@ -87,6 +93,17 @@ export default function FitDetailScreen() {
             <GarmentKnowledge garment={garment} />
           </View>
         ))}
+        {canShareFrom(closet) ? (
+          <View className="gap-2 rounded-card border border-border bg-surface p-5">
+            <RadioChoice<Visibility>
+              label="Who can see this outfit?"
+              options={[{ value: 'private', label: 'Only me (private)' }, { value: 'community', label: 'Community' }]}
+              value={fit.visibility}
+              onChange={(visibility) => setOutfitVisibility(fit.id, visibility)}
+            />
+            <Text className="text-sm leading-5 text-subtle">Changing this keeps the outfit and its details. Photos are checked before they are shared.</Text>
+          </View>
+        ) : null}
         <Pressable accessibilityRole="button" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.replace('/portfolio')}>
           <Text className="font-semibold text-foreground">View Portfolio</Text>
         </Pressable>

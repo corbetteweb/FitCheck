@@ -8,7 +8,7 @@ import {
 } from '../src/features/fitcheck/outfits.ts';
 
 const photo = (id: string, uri = `file:///kept/${id}.jpg`): OutfitImage => ({ id, uri });
-const outfit = (id: string, images: OutfitImage[]) => ({ id, images, garments: [], publishedAt: '2026-10-05T12:00:00Z' });
+const outfit = (id: string, images: OutfitImage[]) => ({ id, closetId: 'closet-own', visibility: 'community' as const, images, garments: [], publishedAt: '2026-10-05T12:00:00Z' });
 
 test('an outfit has up to six photos; the first is the cover', () => {
   let images: OutfitImage[] = [];

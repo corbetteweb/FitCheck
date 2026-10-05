@@ -37,8 +37,13 @@ export type GarmentDraft = {
 };
 
 export type FitCheckDraft = { images: OutfitImage[]; garments: GarmentDraft[] };
-/** `screening` covers all of the outfit's photos (features/fitcheck/screening.ts). */
-export type PublishedFitCheck = { id: string; images: OutfitImage[]; garments: GarmentDraft[]; publishedAt: string; screening?: PhotoScreening };
+/** Who can see a saved outfit (features/fitcheck/closets.ts). */
+export type Visibility = 'private' | 'community';
+/**
+ * A saved outfit, in one closet. `screening` covers all of its photos and is only done for
+ * outfits being shared (features/fitcheck/screening.ts).
+ */
+export type PublishedFitCheck = { id: string; closetId: string; visibility: Visibility; images: OutfitImage[]; garments: GarmentDraft[]; publishedAt: string; screening?: PhotoScreening };
 export type OutfitState = { draft: FitCheckDraft; published: PublishedFitCheck[] };
 
 export const MAX_OUTFIT_IMAGES = 6;
@@ -172,7 +177,7 @@ export function combineScreenings(results: PhotoScreening[]): PhotoScreening {
 // ---- Saved data from earlier versions ----
 
 type LegacyDraft = { imageUri?: string; images?: OutfitImage[]; garments?: GarmentDraft[] };
-type LegacyOutfit = Omit<PublishedFitCheck, 'images'> & { imageUri?: string; images?: OutfitImage[] };
+type LegacyOutfit = Omit<PublishedFitCheck, 'images' | 'closetId' | 'visibility'> & { imageUri?: string; images?: OutfitImage[]; closetId?: string; visibility?: Visibility };
 
 /** Outfits saved before several photos were allowed had one `imageUri`; it becomes the cover. */
 export function upgradeOutfitState(raw: { draft?: LegacyDraft; published?: LegacyOutfit[] }): OutfitState {

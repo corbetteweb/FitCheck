@@ -9,6 +9,7 @@ import { ROLE_INFO } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';
 import { brandProfileFor, retailerProfileFor, stylistProfileFor } from '@/features/account/profiles';
 import { styleTagLabel, type StyleTag } from '@/features/feed/styleTags';
+import { closetOf, isOnCommunity, OWN_CLOSET_ID } from '@/features/fitcheck/closets';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 import { CURRENT_USER_ID } from '@/features/social/creators';
 
@@ -86,11 +87,13 @@ function Team() {
 export default function ProfessionalProfileScreen() {
   const { role: param } = useLocalSearchParams<{ role?: string }>();
   const account = useAccount();
-  const { published } = useFitCheck();
+  const { published, closets } = useFitCheck();
+  // A stylist's portfolio is what they share: their own closet's community outfits.
+  const shared = published.filter((fit) => fit.closetId === OWN_CLOSET_ID && isOnCommunity(fit, closetOf(closets, fit)));
   const role = PROFILE_ROLES.find((item) => item === param);
   const membership = role ? account.roles.find((item) => item.role === role) : undefined;
 
-  const stylist = role === 'stylist' && membership ? stylistProfileFor(CURRENT_USER_ID, membership, published.map((fit) => fit.id)) : undefined;
+  const stylist = role === 'stylist' && membership ? stylistProfileFor(CURRENT_USER_ID, membership, shared.map((fit) => fit.id)) : undefined;
   const brand = role === 'brand' && membership ? brandProfileFor(CURRENT_USER_ID, membership) : undefined;
   const retailer = role === 'retailer' && membership ? retailerProfileFor(CURRENT_USER_ID, membership) : undefined;
   const profile = stylist ?? brand ?? retailer;
@@ -142,14 +145,14 @@ export default function ProfessionalProfileScreen() {
               <Links links={stylist.links} />
             </Section>
             <Section title="Portfolio">
-              {published.length ? (
+              {shared.length ? (
                 <>
-                  <Detail>{published.length} published {published.length === 1 ? 'outfit' : 'outfits'}</Detail>
+                  <Detail>{shared.length} shared {shared.length === 1 ? 'outfit' : 'outfits'}</Detail>
                   <Pressable accessibilityRole="link" accessibilityLabel="See your portfolio" className="min-h-11 justify-center self-start" onPress={() => router.push('/portfolio')}>
                     <Text className="text-sm font-semibold text-foreground underline">See your portfolio</Text>
                   </Pressable>
                 </>
-              ) : <FeatureCard title="No outfits yet" description="Outfits you publish make up your portfolio." />}
+              ) : <FeatureCard title="No outfits yet" description="Outfits you share with the community make up your portfolio." />}
             </Section>
           </>
         ) : null}
