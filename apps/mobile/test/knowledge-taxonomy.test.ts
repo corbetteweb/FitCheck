@@ -38,3 +38,11 @@ test('visual library requires provenance and accessible alt text for every curat
   }
   assert.equal(imagesForContext('materials').length, 14);
 });
+
+test('fabric photos link only to materials that exist, and the main materials have one', async () => {
+  const { findMaterial } = await import('../src/features/knowledge/graph.ts');
+  const { imagesForMaterial } = await import('../src/features/visual-content/library.ts');
+  for (const image of contextualImages) for (const id of image.materialIds) assert.ok(findMaterial(id), `${image.id} links to unknown material ${id}`);
+  for (const id of ['leather', 'silk', 'linen', 'wool', 'denim', 'suede', 'cotton']) assert.ok(imagesForMaterial(id).length > 0, `${id} has a photo`);
+  assert.equal(imagesForMaterial('nylon').length, 0, 'materials without a photo keep their colour swatch');
+});

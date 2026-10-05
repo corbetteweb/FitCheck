@@ -3,7 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { useAccount } from '@/features/account/AccountContext';
 import { AppError, toAppError } from '@/features/errors/appError';
 import { useNetworkStatus } from '@/features/network/useNetworkStatus';
-import { deletePhoto, forgetUnusedPhotos, keepPhoto, photoAvailable } from '@/features/photos/photoStore';
+import { deletePhoto, forgetUnusedPhotos, keepPhoto, photoAvailable, resolvePhoto } from '@/features/photos/photoStore';
 
 import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
 import { addChildCloset, canShareFrom, type Closet, closetOf, type ClosetState, DEFAULT_VISIBILITY, needsScreeningFor, outfitsIn, OWN_CLOSET_ID, ownCloset, renameCloset, setVisibility, type Visibility, withoutCloset } from './closets';
@@ -135,6 +135,13 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
       const referenced: string[] = [];
       for (const uri of uris) {
         let current = uri;
+        // Saved under the app's old folder path (iOS moves it on update): point at the file now.
+        const moved = resolvePhoto(uri);
+        if (moved !== uri && photoAvailable(moved)) {
+          dispatch({ type: 'photoKept', from: uri, to: moved });
+          referenced.push(moved);
+          continue;
+        }
         if (photoAvailable(uri)) {
           try {
             current = await keepPhoto(uri);

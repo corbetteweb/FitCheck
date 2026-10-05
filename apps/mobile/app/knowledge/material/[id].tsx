@@ -1,10 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { GuideCard } from '@/components/knowledge/GuideCard';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
 import { FAMILY_LABELS, fibersForMaterial, findMaterial, guidesForMaterial } from '@/features/knowledge/graph';
+import { FABRIC_ASSETS } from '@/features/visual-content/assets';
+import { imagesForMaterial } from '@/features/visual-content/library';
 
 export default function MaterialScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -20,6 +22,7 @@ export default function MaterialScreen() {
     );
   }
 
+  const photos = imagesForMaterial(material.id);
   const related = material.relatedMaterialIds.map(findMaterial).filter((item) => item !== undefined);
   const fibers = fibersForMaterial(material);
   const sources = [...new Map(fibers.flatMap((fiber) => fiber.sources).map((source) => [source.url, source])).values()];
@@ -29,7 +32,18 @@ export default function MaterialScreen() {
   return (
     <ScreenShell eyebrow={FAMILY_LABELS[material.family]} title={material.name} description={material.summary}>
       <View className="gap-6">
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="h-28 rounded-card border border-border" style={{ backgroundColor: material.swatch }} />
+        {photos.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3" accessibilityLabel={`Photos of ${material.name.toLowerCase()}`}>
+            {photos.map((photo) => (
+              <View key={photo.id} className="overflow-hidden rounded-card border border-border">
+                {/* Sized in style: on web a bundled image otherwise takes its file's own size. */}
+                <Image source={FABRIC_ASSETS[photo.assetId]} resizeMode="cover" style={{ width: photos.length > 1 ? 260 : 320, height: 180 }} accessibilityRole="image" accessibilityLabel={photo.alt} />
+              </View>
+            ))}
+          </ScrollView>
+        ) : (
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="h-28 rounded-card border border-border" style={{ backgroundColor: material.swatch }} />
+        )}
         <View className="gap-2">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">How it ages</Text>
           <Text className="text-base leading-6 text-foreground">{material.ageing}</Text>

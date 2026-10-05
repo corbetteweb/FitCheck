@@ -1,10 +1,11 @@
-import { Image, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Image, Pressable, Text, View } from 'react-native';
 
 import { GuideCard } from '@/components/knowledge/GuideCard';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
 import { fashionCultures } from '@/features/knowledge/culture';
-import { type GuideTopic, guidesForTopic, materials, TOPIC_LABELS } from '@/features/knowledge/graph';
+import { findMaterial, type GuideTopic, guidesForTopic, materials, TOPIC_LABELS } from '@/features/knowledge/graph';
 import { FABRIC_ASSETS } from '@/features/visual-content/assets';
 import { contextualImages } from '@/features/visual-content/library';
 
@@ -16,14 +17,27 @@ export default function KnowledgeScreen() {
       <View className="gap-6">
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Materials in context</Text>
-          <Text className="text-sm leading-5 text-subtle">Explore fibres, constructions and material textures through licensed reference imagery.</Text>
+          <Text className="text-sm leading-5 text-subtle">Fibres, textures and where they come from. Tap a photo to learn about that material.</Text>
           <View className="flex-row flex-wrap gap-3">
-            {contextualImages.map((image) => (
-              <View key={image.id} className="w-[47%] overflow-hidden rounded-2xl border border-border bg-surface">
-                <Image source={FABRIC_ASSETS[image.assetId]} accessibilityLabel={image.alt} style={{ width: '100%', height: 128 }} resizeMode="cover" />
-                <Text className="px-3 py-2 text-xs text-subtle">Adobe Stock · {image.providerAssetId}</Text>
-              </View>
-            ))}
+            {contextualImages.map((image) => {
+              const material = findMaterial(image.materialIds[0]);
+              const card = (
+                <>
+                  <Image source={FABRIC_ASSETS[image.assetId]} accessibilityLabel={image.alt} style={{ width: '100%', height: 128 }} resizeMode="cover" />
+                  <View className="gap-0.5 px-3 py-2">
+                    {material ? <Text className="text-sm font-semibold text-foreground">{material.name}</Text> : null}
+                    <Text className="text-xs text-subtle">{image.alt}</Text>
+                  </View>
+                </>
+              );
+              return material ? (
+                <Pressable key={image.id} accessibilityRole="link" accessibilityLabel={`${image.alt}. About ${material.name.toLowerCase()}`} className="w-[47%] overflow-hidden rounded-2xl border border-border bg-surface" onPress={() => router.push({ pathname: '/knowledge/material/[id]', params: { id: material.id } })}>
+                  {card}
+                </Pressable>
+              ) : (
+                <View key={image.id} className="w-[47%] overflow-hidden rounded-2xl border border-border bg-surface">{card}</View>
+              );
+            })}
           </View>
         </View>
         <View className="gap-3">

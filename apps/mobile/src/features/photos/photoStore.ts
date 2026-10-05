@@ -5,6 +5,13 @@
  */
 export const photosAreDurable = false;
 
+/** Where a saved photo is now (web addresses never move). */
+export function resolvePhoto(uri: string): string;
+export function resolvePhoto(uri: string | undefined): string | undefined;
+export function resolvePhoto(uri: string | undefined) {
+  return uri;
+}
+
 /** Keep a photo the member took or picked, returning the address to save with the draft. */
 export async function keepPhoto(uri: string, _mimeType?: string): Promise<string> {
   return uri;

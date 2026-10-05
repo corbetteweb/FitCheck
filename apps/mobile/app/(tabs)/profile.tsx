@@ -13,7 +13,7 @@ import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 import { router } from 'expo-router';
 import { Image, Pressable, Text, View } from 'react-native';
-import { deletePhoto } from '@/features/photos/photoStore';
+import { deletePhoto, resolvePhoto } from '@/features/photos/photoStore';
 import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 export default function ProfileScreen() {
@@ -79,7 +79,7 @@ export default function ProfileScreen() {
       <View className="gap-5">
         <View className="flex-row items-center gap-4">
           {account.profilePhotoUri ? (
-            <Image source={{ uri: account.profilePhotoUri }} style={{ width: 72, height: 72, borderRadius: 36 }} accessibilityRole="image" accessibilityLabel="Your profile photo" />
+            <Image source={{ uri: resolvePhoto(account.profilePhotoUri) }} style={{ width: 72, height: 72, borderRadius: 36 }} accessibilityRole="image" accessibilityLabel="Your profile photo" />
           ) : (
             <View className="items-center justify-center rounded-full border border-control-border bg-muted" style={{ width: 72, height: 72 }} accessibilityRole="image" accessibilityLabel="No profile photo yet">
               <Text className="text-2xl text-subtle">○</Text>
