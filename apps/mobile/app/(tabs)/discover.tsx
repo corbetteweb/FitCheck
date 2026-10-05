@@ -10,9 +10,12 @@ import { describeReason, rankPosts } from '@/features/feed/ranking';
 import { findGuide, materials } from '@/features/knowledge/graph';
 import { router } from 'expo-router';
 import { useRankingSignals } from '@/features/preferences/PreferencesContext';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { FABRIC_ASSETS } from '@/features/visual-content/assets';
+import { contextualImages } from '@/features/visual-content/library';
 
 const CARE_HIGHLIGHTS = ['wash-wool-by-hand', 'leather-shoe-care', 'darn-a-hole', 'resell-or-pass-on'];
+
 const DISCOVER_KINDS: EditorialKind[] = ['collection', 'spotlight', 'garment_story', 'gallery'];
 
 export default function DiscoverScreen() {
@@ -23,6 +26,17 @@ export default function DiscoverScreen() {
     <ScreenShell title="Discover" description="Explore style through people, garments, materials, craft, care, and the stories behind what we wear.">
       <View className="gap-5">
         <ChangeNotice />
+        <View className="gap-3">
+          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Materials in context</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3" accessibilityLabel="Materials in context photos">
+            {contextualImages.map((image) => (
+              <Pressable key={image.id} accessibilityRole="link" accessibilityLabel={`${image.alt}. Open materials and knowledge`} className="overflow-hidden rounded-2xl border border-border bg-surface" onPress={() => router.push('/knowledge')}>
+                {/* A size in style: on web a bundled image otherwise takes its file's own size. */}
+                <Image source={FABRIC_ASSETS[image.assetId]} style={{ width: 144, height: 112 }} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">From the {brand.name} editors</Text>
           {editorial.map((item) => <PostCard key={item.post.id} post={item.post} reason={describeReason(item.reason, 'Wearence Editorial')} showFeedback />)}

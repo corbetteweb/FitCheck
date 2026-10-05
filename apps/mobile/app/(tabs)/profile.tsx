@@ -12,7 +12,9 @@ import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
+import { deletePhoto } from '@/features/photos/photoStore';
+import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 export default function ProfileScreen() {
   const { followingIds, myFollowingCount, statusFor, storageError } = useSocial();
@@ -22,6 +24,24 @@ export default function ProfileScreen() {
   const account = useAccount();
   const [checking, setChecking] = useState<string>();
   const [checkMessage, setCheckMessage] = useState<string>();
+  const [photoMessage, setPhotoMessage] = useState<string>();
+  const chooseProfilePhoto = async () => {
+    setPhotoMessage(undefined);
+    try {
+      const uri = await pickOutfitPhoto('library');
+      if (!uri) return;
+      const previous = account.profilePhotoUri;
+      account.setProfilePhoto(uri);
+      if (previous && previous !== uri) void deletePhoto(previous).catch(() => undefined);
+    } catch (error) {
+      setPhotoMessage(error instanceof Error ? error.message : 'Could not choose that photo.');
+    }
+  };
+  const removeProfilePhoto = () => {
+    const previous = account.profilePhotoUri;
+    account.setProfilePhoto(undefined);
+    if (previous) void deletePhoto(previous).catch(() => undefined);
+  };
   const checkStatus = async (role: (typeof account.roles)[number]) => {
     const verification = role.verification;
     if (!verification?.applicationId || !verification.applicantToken) return;
@@ -57,10 +77,30 @@ export default function ProfileScreen() {
   return (
     <ScreenShell title="Your style" description="A living record of what you wear, keep, care for, repair, and make your own.">
       <View className="gap-5">
-        <View className="gap-1">
-          <Text className="text-2xl font-bold text-foreground">Demo profile</Text>
-          <Text className="text-sm text-subtle">Worcester, Massachusetts · Style enthusiast</Text>
+        <View className="flex-row items-center gap-4">
+          {account.profilePhotoUri ? (
+            <Image source={{ uri: account.profilePhotoUri }} style={{ width: 72, height: 72, borderRadius: 36 }} accessibilityRole="image" accessibilityLabel="Your profile photo" />
+          ) : (
+            <View className="items-center justify-center rounded-full border border-control-border bg-muted" style={{ width: 72, height: 72 }} accessibilityRole="image" accessibilityLabel="No profile photo yet">
+              <Text className="text-2xl text-subtle">○</Text>
+            </View>
+          )}
+          <View className="flex-1 gap-1">
+            <Text className="text-2xl font-bold text-foreground">Demo profile</Text>
+            <Text className="text-sm text-subtle">Worcester, Massachusetts · Style enthusiast</Text>
+          </View>
         </View>
+        <View className="flex-row flex-wrap gap-3">
+          <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => void chooseProfilePhoto()}>
+            <Text className="font-semibold text-foreground">{account.profilePhotoUri ? 'Change profile photo' : 'Choose profile photo'}</Text>
+          </Pressable>
+          {account.profilePhotoUri ? (
+            <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={removeProfilePhoto}>
+              <Text className="font-semibold text-foreground">Remove photo</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {photoMessage ? <Text accessibilityRole="alert" className="text-sm font-semibold text-danger">{photoMessage}</Text> : null}
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Roles</Text>
           {account.roles.map((membership) => {
