@@ -12,7 +12,8 @@ const clock = () => now;
 const advance = (ms: number) => { now = new Date(now.getTime() + ms); };
 const service = new ModerationService({ ...DEFAULT_MODERATION_POLICY, maxReportsPerHour: 1000 }, clock);
 const MODERATOR = 'moderator-token-0123456789';
-const server = createApiServer({ moderation: { service, moderators: parseStaffTokens(`kim:${MODERATOR}`), now: clock } });
+const SERVICE = 'atinuda-service-token-0123456789';
+const server = createApiServer({ moderation: { service, moderators: parseStaffTokens(`kim:${MODERATOR}`), services: parseStaffTokens(`atinuda.io:${SERVICE}`), now: clock } });
 let base = '';
 
 before(async () => {
@@ -231,4 +232,22 @@ test('a failed alert email is recorded and never loses the report', async () => 
   assert.equal(await service.retryAlerts(), 1);
   assert.ok(item.alertedAt && item.audit.some((entry) => entry.action === 'alert_sent'));
   assert.equal(await service.retryAlerts(), 0, 'not sent twice');
+});
+
+test('the atinuda.io staff page moderates for a named staff member with the service token', async () => {
+  await report({ targetId: 'post-svc', reason: 'harassment' });
+  const send = (path: string, body: unknown, acting?: string) => fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SERVICE}`, ...(acting ? { 'X-Acting-Moderator': acting } : {}) }, body: JSON.stringify(body) });
+  const list = await fetch(`${base}/moderation/cases`, { headers: { Authorization: `Bearer ${SERVICE}`, 'X-Acting-Moderator': 'tcorbette' } });
+  assert.equal(list.status, 200);
+  const item = ((await list.json()) as Json).cases.find((entry: Json) => entry.targetId === 'post-svc');
+
+  const anonymous = await send(`/moderation/cases/${item.id}/transition`, { to: 'triaged' });
+  assert.equal(anonymous.status, 400, 'the service must name the person');
+  assert.equal(((await anonymous.json()) as Json).error.code, 'acting_staff_required');
+  assert.equal((await send(`/moderation/cases/${item.id}/transition`, { to: 'triaged' }, 'not valid!')).status, 400);
+
+  const moved = await send(`/moderation/cases/${item.id}/transition`, { to: 'triaged' }, 'tcorbette');
+  assert.equal(moved.status, 200);
+  assert.equal(((await moved.json()) as Json).case.audit.at(-1).actor, 'moderator:atinuda.io/tcorbette');
+  assert.equal((await fetch(`${base}/moderation/cases`, { headers: { Authorization: 'Bearer wrong-token-0123456789' } })).status, 401);
 });
