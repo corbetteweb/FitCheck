@@ -65,3 +65,10 @@ export async function forgetUnusedPhotos(referenced: (string | undefined)[]): Pr
   }
   return removed;
 }
+
+/** Delete one kept photo. Photos outside Wearence's folder are never touched. */
+export async function deletePhoto(uri: string): Promise<void> {
+  if (!isKeptPhoto(uri, folder().uri)) return;
+  const file = new File(uri);
+  if (file.exists) file.delete();
+}

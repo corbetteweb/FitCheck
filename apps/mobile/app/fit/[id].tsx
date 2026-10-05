@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
@@ -13,8 +14,9 @@ import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { isHydrated, getPublishedFitCheck, storageError, retryStorage } = useFitCheck();
+  const { isHydrated, getPublishedFitCheck, deletePublished, storageError, retryStorage } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   if (!isHydrated) {
     return (
@@ -64,6 +66,34 @@ export default function FitDetailScreen() {
         <Pressable accessibilityRole="button" className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.replace('/portfolio')}>
           <Text className="font-semibold text-foreground">View Portfolio</Text>
         </Pressable>
+
+        {/* Deleting asks first, on screen, since a dialog would not show on every platform. */}
+        {confirmingDelete ? (
+          <View accessibilityRole="alert" className="gap-3 rounded-card border border-danger bg-surface p-4">
+            <Text className="font-semibold text-foreground">Delete this outfit?</Text>
+            <Text className="text-sm leading-5 text-foreground">It is removed from your portfolio, and its photo is deleted from this device. This cannot be undone.</Text>
+            <View className="flex-row flex-wrap gap-3">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Delete outfit permanently"
+                className="min-h-11 items-center justify-center rounded-full border-2 border-danger bg-background px-5 py-3"
+                onPress={() => {
+                  deletePublished(fit.id);
+                  router.replace('/portfolio');
+                }}
+              >
+                <Text className="font-semibold text-danger">Delete</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center rounded-full border border-control-border bg-background px-5 py-3" onPress={() => setConfirmingDelete(false)}>
+                <Text className="font-semibold text-foreground">Keep outfit</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Delete this outfit" className="min-h-11 items-center justify-center self-center px-5 py-3" onPress={() => setConfirmingDelete(true)}>
+            <Text className="font-semibold text-danger underline">Delete outfit</Text>
+          </Pressable>
+        )}
       </View>
     </ScreenShell>
   );

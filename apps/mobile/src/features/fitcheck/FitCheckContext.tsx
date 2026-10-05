@@ -3,8 +3,8 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { useAccount } from '@/features/account/AccountContext';
 import { AppError, toAppError } from '@/features/errors/appError';
 import { useNetworkStatus } from '@/features/network/useNetworkStatus';
-import { movePhoto } from '@/features/photos/photoFiles';
-import { forgetUnusedPhotos, keepPhoto, photoAvailable } from '@/features/photos/photoStore';
+import { movePhoto, withoutOutfit } from '@/features/photos/photoFiles';
+import { deletePhoto, forgetUnusedPhotos, keepPhoto, photoAvailable } from '@/features/photos/photoStore';
 
 import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
 import { BLOCKED_PHOTO_MESSAGE, needsScreening, type PhotoScreening } from './screening';
@@ -42,7 +42,8 @@ type Action =
   | { type: 'resetDraft' }
   | { type: 'publish'; fitCheck: PublishedFitCheck }
   | { type: 'screened'; id: string; screening: PhotoScreening }
-  | { type: 'photoKept'; from: string; to: string };
+  | { type: 'photoKept'; from: string; to: string }
+  | { type: 'deletePublished'; id: string };
 
 const initialState: State = { draft: { garments: [] }, published: [] };
 
@@ -55,6 +56,7 @@ function reducer(state: State, action: Action): State {
     case 'publish': return { ...state, published: [action.fitCheck, ...state.published] };
     case 'screened': return { ...state, published: state.published.map((fit) => (fit.id === action.id ? { ...fit, screening: action.screening } : fit)) };
     case 'photoKept': return movePhoto(state, action.from, action.to);
+    case 'deletePublished': return withoutOutfit(state, action.id).state;
     default: return state;
   }
 }
@@ -67,6 +69,8 @@ type FitCheckContextValue = State & {
   setDraftImage: (imageUri: string) => void;
   setDraftGarments: (garments: GarmentDraft[]) => void;
   publishDraft: () => Promise<PublishedFitCheck>;
+  /** Remove a published outfit, and its photo when nothing else uses it. */
+  deletePublished: (id: string) => void;
   resetDraft: () => void;
   getPublishedFitCheck: (id: string) => PublishedFitCheck | undefined;
 };
@@ -177,6 +181,12 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
     setDraftGarments,
     resetDraft,
     getPublishedFitCheck: (id) => state.published.find((fit) => fit.id === id),
+    deletePublished: (id) => {
+      const { unusedPhoto } = withoutOutfit(state, id);
+      dispatch({ type: 'deletePublished', id });
+      // The photo file goes too; if that fails, the launch-time tidy-up removes it later.
+      if (unusedPhoto) void deletePhoto(unusedPhoto).catch(() => undefined);
+    },
     publishDraft: async () => {
       if (!state.draft.imageUri) {
         throw new AppError('validation', 'Add an outfit photo before publishing.', { fields: { imageUri: 'An outfit photo is required.' } });

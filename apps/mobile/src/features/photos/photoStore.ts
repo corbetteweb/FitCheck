@@ -26,3 +26,6 @@ export async function uploadPhoto(url: string, uri: string, headers: Record<stri
 export async function forgetUnusedPhotos(_referenced: (string | undefined)[]): Promise<number> {
   return 0;
 }
+
+/** Delete one kept photo (web keeps no files). */
+export async function deletePhoto(_uri: string): Promise<void> {}

@@ -68,3 +68,15 @@ export function movePhoto<T extends PhotoState>(state: T, from: string, to: stri
     published: state.published.map((fit) => (fit.imageUri === from ? { ...fit, imageUri: to } : fit)),
   };
 }
+
+/**
+ * The outfits without one published outfit, and its photo if nothing else uses it any more
+ * (so the file can be deleted too).
+ */
+export function withoutOutfit<T extends { draft: { imageUri?: string }; published: { id: string; imageUri: string }[] }>(state: T, id: string): { state: T; unusedPhoto?: string } {
+  const removed = state.published.find((fit) => fit.id === id);
+  if (!removed) return { state };
+  const published = state.published.filter((fit) => fit.id !== id);
+  const stillUsed = state.draft.imageUri === removed.imageUri || published.some((fit) => fit.imageUri === removed.imageUri);
+  return { state: { ...state, published }, ...(stillUsed ? {} : { unusedPhoto: removed.imageUri }) };
+}
