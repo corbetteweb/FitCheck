@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { type Post, POST_KIND_LABELS } from '@/features/feed/posts';
 import { styleTagLabel } from '@/features/feed/styleTags';

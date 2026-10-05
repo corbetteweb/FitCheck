@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { STYLE_TAGS, type StyleTag } from '@/features/feed/styleTags';
 

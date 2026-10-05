@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { PhotoThumbnails, TagMarker } from '@/components/outfit/PhotoGallery';

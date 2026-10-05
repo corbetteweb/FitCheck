@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { ScreenShell } from '@/components/ScreenShell';
 import { InterestsPicker } from '@/components/onboarding/InterestsPicker';

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { FAMILY_LABELS, type Material } from '@/features/knowledge/graph';
 import { FABRIC_ASSETS } from '@/features/visual-content/assets';

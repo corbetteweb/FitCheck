@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, type ScrollView, Text, View } from 'react-native';
+import { type ScrollView, Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { GuideCard } from '@/components/knowledge/GuideCard';

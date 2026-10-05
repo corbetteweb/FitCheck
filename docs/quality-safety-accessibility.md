@@ -21,6 +21,10 @@ Required implementation rules:
   scroll area shrinks by the keyboard's height). Screens with forms must use `ScreenShell`,
   or handle the keyboard themselves, and keep forms inside its scroll view.
 - Reduced-motion preferences should be respected for non-essential animation.
+- Buttons and links use the shared `Pressable` (`apps/mobile/src/components/Pressable.tsx`), not
+  React Native's directly. It dims on press (and shrinks slightly unless reduced motion is on),
+  dims a little on hover, and shows a copper focus ring (accent, about 5.6:1 on the background)
+  for keyboard focus only. Opacity and the ring never change a control's own colours.
 - Accessibility smoke tests are part of release verification.
 
 ## 2. Neutral age gate and minor protections

@@ -1,4 +1,5 @@
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 
 import type { CreatorProfile } from '@/features/social/creators';
 import { useEnforcement } from '@/features/safety/EnforcementContext';
