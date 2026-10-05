@@ -1,6 +1,6 @@
 import Head from 'expo-router/head';
 import type { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { brand } from '@/config/brand';
@@ -20,6 +20,17 @@ export function ScreenShell({ eyebrow, title, description, children }: ScreenShe
       <Head>
         <title>{`${title} · ${brand.name}`}</title>
       </Head>
+      <View className="border-b border-border bg-background px-5 py-2">
+        <View className="mx-auto w-full max-w-3xl items-start">
+          <Image
+            source={require('../../assets/branding/wearence-app-icon-solid.png')}
+            className="h-9 w-9 rounded-lg"
+            resizeMode="contain"
+            accessibilityRole="image"
+            accessibilityLabel={`${brand.name} company icon`}
+          />
+        </View>
+      </View>
       <ScrollView
         className="flex-1"
         contentContainerClassName="mx-auto w-full max-w-3xl gap-7 px-5 py-7 pb-14"
