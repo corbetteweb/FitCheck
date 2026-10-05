@@ -7,7 +7,7 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { brand } from '@/config/brand';
 import { byNewest, editorialPosts, type EditorialKind } from '@/features/feed/posts';
 import { describeReason, rankPosts } from '@/features/feed/ranking';
-import { findGuide, materials } from '@/features/knowledge/graph';
+import { findGuide, findMaterial, materials } from '@/features/knowledge/graph';
 import { router } from 'expo-router';
 import { useRankingSignals } from '@/features/preferences/PreferencesContext';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
@@ -30,7 +30,7 @@ export default function DiscoverScreen() {
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Materials in context</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3" accessibilityLabel="Materials in context photos">
             {contextualImages.map((image) => (
-              <Pressable key={image.id} accessibilityRole="link" accessibilityLabel={`${image.alt}. Open materials and knowledge`} className="overflow-hidden rounded-2xl border border-border bg-surface" onPress={() => router.push('/knowledge')}>
+              <Pressable key={image.id} accessibilityRole="link" accessibilityLabel={`${image.alt}. ${image.materialIds[0] ? `About ${findMaterial(image.materialIds[0])?.name.toLowerCase()}` : 'Open materials and knowledge'}`} className="overflow-hidden rounded-2xl border border-border bg-surface" onPress={() => (image.materialIds[0] ? router.push({ pathname: '/knowledge/material/[id]', params: { id: image.materialIds[0] } }) : router.push('/knowledge'))}>
                 {/* A size in style: on web a bundled image otherwise takes its file's own size. */}
                 <Image source={FABRIC_ASSETS[image.assetId]} style={{ width: 144, height: 112 }} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
               </Pressable>

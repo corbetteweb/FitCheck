@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Image, type ImageProps, Text, View } from 'react-native';
 
+import { resolvePhoto } from '@/features/photos/photoStore';
+
 /**
  * An outfit photo kept on this device. If the file can no longer be read (for example a
  * photo saved by an older version from the camera's temporary cache, since cleared), it
@@ -18,5 +20,5 @@ export function OutfitPhoto({ uri, className, ...props }: Omit<ImageProps, 'sour
       </View>
     );
   }
-  return <Image {...props} source={{ uri }} className={className} onError={() => setFailed(true)} />;
+  return <Image {...props} source={{ uri: resolvePhoto(uri) }} className={className} onError={() => setFailed(true)} />;
 }

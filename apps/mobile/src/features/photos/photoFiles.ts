@@ -42,6 +42,21 @@ export function photoKeptAt(uri: string) {
   return match ? parseInt(match[1], 36) : undefined;
 }
 
+/** The file name of a photo Wearence kept, from any address it was saved under. */
+export function keptPhotoName(uri: string | undefined) {
+  return uri?.match(new RegExp(`/${PHOTO_FOLDER}/(photo-[0-9a-z]+-[0-9a-z]+\\.[a-z0-9]+)$`))?.[1];
+}
+
+/**
+ * A kept photo's address in the app's current photo folder. iOS moves the app's folder to a
+ * new path whenever the app is updated or reinstalled, so a saved address can point to the
+ * old place while the file is in the new one. Other addresses are returned unchanged.
+ */
+export function currentPhotoUri(uri: string, folderUri: string) {
+  const name = keptPhotoName(uri);
+  return name ? `${folderPrefix(folderUri)}${name}` : uri;
+}
+
 /** Photos kept in the last day are never tidied away: one may be on its way into a draft. */
 export const RECENT_PHOTO_MS = 86_400_000;
 
@@ -50,9 +65,10 @@ export const RECENT_PHOTO_MS = 86_400_000;
  * photos, and files Wearence did not name, are left alone.
  */
 export function unreferencedPhotos(fileUris: string[], referenced: (string | undefined)[], now = Date.now()) {
-  const keep = new Set(referenced.filter((uri): uri is string => Boolean(uri)));
+  // Compared by file name, so a photo saved under an older folder path still counts.
+  const keep = new Set(referenced.filter((uri): uri is string => Boolean(uri)).map((uri) => keptPhotoName(uri) ?? uri));
   return fileUris.filter((uri) => {
-    if (keep.has(uri)) return false;
+    if (keep.has(keptPhotoName(uri) ?? uri)) return false;
     const keptAt = photoKeptAt(uri);
     return keptAt !== undefined && now - keptAt > RECENT_PHOTO_MS;
   });
