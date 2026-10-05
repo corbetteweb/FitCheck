@@ -162,7 +162,7 @@ test('applications that need a person are emailed to the review team', async () 
   await new Promise((resolve) => setImmediate(resolve));
   const alerts = email.sent.slice(before).filter((message) => message.to === 'verify@atinuda.io');
   assert.equal(alerts.length, 1);
-  assert.match(alerts[0].subject, /^\[FitCheck\] retailer verification to review$/);
+  assert.match(alerts[0].subject, /^\[Wearence\] retailer verification to review$/);
   assert.match(alerts[0].text, /Corner Thread \(new, not in the catalog\)/);
   assert.match(alerts[0].text, /https:\/\/atinuda\.io\/fitcheck\/verification/);
   assert.ok(!alerts[0].text.includes('owner@gmail.com'), "the applicant's email is not sent");

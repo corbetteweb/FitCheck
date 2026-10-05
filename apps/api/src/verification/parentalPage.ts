@@ -16,7 +16,7 @@ function page(title: string, body: string) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>${escapeHtml(title)} · FitCheck</title>
+<title>${escapeHtml(title)} · Wearence</title>
 <style>
   body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f7f5f2; color: #1f1d1a; line-height: 1.5; }
   main { max-width: 34rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
@@ -37,9 +37,9 @@ function page(title: string, body: string) {
 
 export function parentalRequestPage(role: string, action: string) {
   const noun = escapeHtml(ROLE_NOUNS[role] ?? role);
-  return page('Approve a FitCheck role', `
+  return page('Approve a Wearence role', `
 <h1>Your child asked to be verified as a ${noun}</h1>
-<p>FitCheck (Wearence) is a community for sharing, caring for and repairing clothes. Someone under 18 gave this email address as their parent or guardian.</p>
+<p>Wearence is a community for sharing, caring for and repairing clothes. Someone under 18 gave this email address as their parent or guardian.</p>
 <p>If you approve:</p>
 <ul>
   <li>Our team reviews the links they shared before anything changes.</li>

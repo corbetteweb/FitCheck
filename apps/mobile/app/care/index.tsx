@@ -111,7 +111,7 @@ export default function CareProvidersScreen() {
   if (!careApiEnabled) {
     return (
       <ScreenShell eyebrow="Care & repair" title="Care and repair near you" description="Find tailors, shoe repairers and dry cleaners close to you.">
-        <FeatureCard title="Not available yet" description="Local listings need the FitCheck service, which is not connected in this version of the app." />
+        <FeatureCard title="Not available yet" description="Local listings need the Wearence service, which is not connected in this version of the app." />
       </ScreenShell>
     );
   }

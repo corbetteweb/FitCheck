@@ -161,7 +161,7 @@ export class VerificationService {
     try {
       await this.email.send({
         to: this.reviewAlerts.to,
-        subject: `[FitCheck] ${application.role} verification to review`,
+        subject: `[Wearence] ${application.role} verification to review`,
         text: [
           `A ${application.role} application needs review.`,
           `Application: ${application.id}`,
@@ -253,9 +253,9 @@ export class VerificationService {
     const noun = ROLE_NOUNS[application.role];
     await this.email.send({
       to: email,
-      subject: `Your child asked to join FitCheck as a ${noun}`,
+      subject: `Your child asked to join Wearence as a ${noun}`,
       text: [
-        `Someone under 18 who gave this email address as their parent or guardian asked to be verified as a ${noun} on FitCheck (Wearence), a community for sharing and caring for clothes.`,
+        `Someone under 18 who gave this email address as their parent or guardian asked to be verified as a ${noun} on Wearence, a community for sharing and caring for clothes.`,
         '',
         'If you approve, our team reviews the links they shared. Their account keeps the protections for under-18s: a private profile, no messages from people they do not follow back, and no promoted content.',
         '',

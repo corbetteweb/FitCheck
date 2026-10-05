@@ -19,7 +19,7 @@ export type CareConfig = {
 export const DEFAULT_CARE_CONFIG: CareConfig = {
   overpassUrl: 'https://overpass-api.de/api/interpreter',
   nominatimUrl: 'https://nominatim.openstreetmap.org/search',
-  userAgent: 'FitCheck/0.1',
+  userAgent: 'Wearence/0.1',
   providerTtlHours: 24 * 7,
   minRequestGapMs: 1100,
 };
