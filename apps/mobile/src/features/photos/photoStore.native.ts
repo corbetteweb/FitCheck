@@ -1,0 +1,67 @@
+import { Directory, File, Paths, UploadType } from 'expo-file-system';
+
+import { AppError } from '@/features/errors/appError';
+
+import { isKeptPhoto, newPhotoName, PHOTO_FOLDER, photoExtension, photoMimeType, unreferencedPhotos } from './photoFiles';
+
+/**
+ * Keeping photos on Android and iOS. The camera and image picker return files in a cache
+ * the system may clear, so each photo is copied into Wearence's own folder in the app's
+ * document directory the moment it is chosen. Drafts, screening and published outfits all
+ * use that copy.
+ */
+export const photosAreDurable = true;
+
+const folder = () => new Directory(Paths.document, PHOTO_FOLDER);
+
+/** Keep a photo the member took or picked, returning the address to save with the draft. */
+export async function keepPhoto(uri: string, mimeType?: string): Promise<string> {
+  const dir = folder();
+  if (isKeptPhoto(uri, dir.uri)) return uri;
+  try {
+    if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+    const destination = new File(dir, newPhotoName(photoExtension(uri, mimeType)));
+    await new File(uri).copy(destination);
+    return destination.uri;
+  } catch (error) {
+    throw new AppError('storage', "Wearence couldn't save this photo on your device. Check there is free space, then try again.", { cause: error });
+  }
+}
+
+/** Whether the photo is still on the device. */
+export function photoAvailable(uri: string | undefined): boolean {
+  if (!uri) return false;
+  try {
+    return new File(uri).exists;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Send a photo's bytes to `url` (photo screening), read natively from the kept file rather
+ * than through JavaScript, which is unreliable for local files on Android.
+ */
+export async function uploadPhoto(url: string, uri: string, headers: Record<string, string>): Promise<{ status: number; body: string }> {
+  const result = await new File(uri).upload(url, { httpMethod: 'POST', uploadType: UploadType.BINARY_CONTENT, headers: { 'Content-Type': photoMimeType(uri), ...headers } });
+  return { status: result.status, body: result.body };
+}
+
+/** Delete kept photos no outfit refers to (discarded drafts). Returns how many were deleted. */
+export async function forgetUnusedPhotos(referenced: (string | undefined)[]): Promise<number> {
+  const dir = folder();
+  if (!dir.exists) return 0;
+  const files = dir.list().filter((entry): entry is File => entry instanceof File);
+  const unused = new Set(unreferencedPhotos(files.map((file) => file.uri), referenced));
+  let removed = 0;
+  for (const file of files) {
+    if (!unused.has(file.uri)) continue;
+    try {
+      file.delete();
+      removed += 1;
+    } catch {
+      // Try again next time.
+    }
+  }
+  return removed;
+}

@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { OutfitPhoto } from '@/components/OutfitPhoto';
 import { ScreenShell } from '@/components/ScreenShell';
 import type { CatalogSearchParams } from '@/features/catalog/catalogService';
 import { useCatalogSearch } from '@/features/catalog/useCatalogSearch';
@@ -107,7 +108,7 @@ function CategorizeForm() {
               );
             }}
           >
-            <Image source={{ uri: resolvedImageUri }} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+            <OutfitPhoto uri={resolvedImageUri} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
             {garments.map((garment, index) => garment.imageTag ? (
               <View
                 key={`tag-${garment.id}`}

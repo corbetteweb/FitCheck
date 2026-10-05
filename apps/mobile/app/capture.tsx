@@ -8,6 +8,7 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { brand } from '@/config/brand';
 import { AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { keepPhoto } from '@/features/photos/photoStore';
 
 export default function CaptureScreen() {
   const [isPicking, setIsPicking] = useState(false);
@@ -40,8 +41,12 @@ export default function CaptureScreen() {
           ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 })
           : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
 
-      if (!result.canceled && result.assets[0]) {
-        router.push({ pathname: '/review', params: { imageUri: result.assets[0].uri } });
+      const asset = !result.canceled ? result.assets[0] : undefined;
+      if (asset) {
+        // Copy the photo out of the camera/picker cache into Wearence's own storage first,
+        // so the draft, screening and the published outfit never lose it.
+        const imageUri = await keepPhoto(asset.uri, asset.mimeType ?? undefined);
+        router.push({ pathname: '/review', params: { imageUri } });
       }
     } catch (caught) {
       setError({ source, error: toAppError(caught) });

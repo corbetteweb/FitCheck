@@ -3,6 +3,8 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { useAccount } from '@/features/account/AccountContext';
 import { AppError, toAppError } from '@/features/errors/appError';
 import { useNetworkStatus } from '@/features/network/useNetworkStatus';
+import { movePhoto } from '@/features/photos/photoFiles';
+import { forgetUnusedPhotos, keepPhoto, photoAvailable } from '@/features/photos/photoStore';
 
 import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
 import { BLOCKED_PHOTO_MESSAGE, needsScreening, type PhotoScreening } from './screening';
@@ -39,7 +41,8 @@ type Action =
   | { type: 'setGarments'; garments: GarmentDraft[] }
   | { type: 'resetDraft' }
   | { type: 'publish'; fitCheck: PublishedFitCheck }
-  | { type: 'screened'; id: string; screening: PhotoScreening };
+  | { type: 'screened'; id: string; screening: PhotoScreening }
+  | { type: 'photoKept'; from: string; to: string };
 
 const initialState: State = { draft: { garments: [] }, published: [] };
 
@@ -51,6 +54,7 @@ function reducer(state: State, action: Action): State {
     case 'resetDraft': return { ...state, draft: { garments: [] } };
     case 'publish': return { ...state, published: [action.fitCheck, ...state.published] };
     case 'screened': return { ...state, published: state.published.map((fit) => (fit.id === action.id ? { ...fit, screening: action.screening } : fit)) };
+    case 'photoKept': return movePhoto(state, action.from, action.to);
     default: return state;
   }
 }
@@ -113,6 +117,34 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isHydrated) void save(state);
   }, [isHydrated, save, state]);
+
+  // Once per launch: copy photos saved by older versions (which kept only the camera's
+  // temporary address) into Wearence's storage while they still exist, then delete kept
+  // photos that no draft or outfit uses any more.
+  const tidied = useRef(false);
+  useEffect(() => {
+    if (!isHydrated || tidied.current) return;
+    tidied.current = true;
+    const uris = [...new Set([state.draft.imageUri, ...state.published.map((fit) => fit.imageUri)].filter((uri): uri is string => Boolean(uri)))];
+    void (async () => {
+      const referenced: string[] = [];
+      for (const uri of uris) {
+        let current = uri;
+        if (photoAvailable(uri)) {
+          try {
+            current = await keepPhoto(uri);
+            if (current !== uri) dispatch({ type: 'photoKept', from: uri, to: current });
+          } catch {
+            // Leave it where it is; it is tried again next launch.
+          }
+        }
+        referenced.push(current);
+      }
+      await forgetUnusedPhotos(referenced).catch(() => 0);
+    })();
+    // Runs once, with the outfits as first loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHydrated]);
 
   // Check photos that were published offline (or before screening existed) once online.
   const unchecked = state.published.filter((fit) => needsScreening(fit.screening)).map((fit) => fit.id).join();

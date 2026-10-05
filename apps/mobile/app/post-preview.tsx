@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
+import { OutfitPhoto } from '@/components/OutfitPhoto';
 import { ScreenShell } from '@/components/ScreenShell';
 import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
@@ -41,7 +42,7 @@ export default function PostPreviewScreen() {
   return (
     <ScreenShell eyebrow="Step 4 of 4" title="Ready to share?" description="Review your outfit and every tagged garment before publishing.">
       <View className="gap-4">
-        <Image source={{ uri: draft.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityRole="image" accessibilityLabel="Outfit post preview" />
+        <OutfitPhoto uri={draft.imageUri} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityRole="image" accessibilityLabel="Outfit post preview" />
         {draft.garments.length ? draft.garments.map((garment, index) => (
           <View key={garment.id} className="gap-1 rounded-card border border-border bg-surface p-5">
             <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>

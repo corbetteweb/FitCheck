@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { GuideCard } from '@/components/knowledge/GuideCard';
+import { OutfitPhoto } from '@/components/OutfitPhoto';
 import { ScreenShell } from '@/components/ScreenShell';
 import { screeningNote } from '@/features/fitcheck/screening';
 import { describeAppError } from '@/features/errors/appError';
@@ -44,7 +45,7 @@ export default function FitDetailScreen() {
             <Text className="text-sm leading-5 text-foreground">{screeningNote(fit.screening)}</Text>
           </View>
         ) : null}
-        <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
+        <OutfitPhoto uri={fit.imageUri} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
         {fit.garments.map((garment, index) => (
           <View key={garment.id} className="gap-2 rounded-card border border-border bg-surface p-5">
             <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>
