@@ -27,10 +27,14 @@ test('cultural taxonomy allows multiple regions, influences and interpretations'
 });
 
 test('visual library requires provenance and accessible alt text for every curated image', () => {
+  assert.equal(contextualImages.length, 13);
   for (const image of contextualImages) {
     assert.ok(image.alt.trim());
-    assert.ok(image.license.name.trim());
-    assert.ok(image.license.sourceUrl.startsWith('http'));
+    assert.equal(image.license.name, 'Adobe Stock Standard License');
+    assert.equal(image.license.licenseTier, 'standard');
+    assert.equal(image.license.licensedBy, 'user_account');
+    assert.ok(image.license.sourceUrl.startsWith('https://stock.adobe.com/'));
   }
-  assert.deepEqual(imagesForContext('cotton'), []);
+  assert.ok(imagesForContext('cotton').some((image) => image.id === 'material-cotton'));
+  assert.ok(imagesForContext('denim').some((image) => image.id === 'material-denim'));
 });
