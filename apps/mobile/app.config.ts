@@ -15,9 +15,6 @@ const TECHNICAL_IDENTITY = {
   androidPackage: 'io.atinuda.fitcheck',
 } as const;
 
-// Expo modules and the default template request permissions Wearence does not use.
-// Photos and camera stay; video audio capture and overlay windows are stripped from
-// the merged Android manifest so store listings and installs show only what we need.
 const BLOCKED_ANDROID_PERMISSIONS = [
   'android.permission.RECORD_AUDIO',
   'android.permission.SYSTEM_ALERT_WINDOW',
@@ -37,7 +34,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: brand.name,
     slug: TECHNICAL_IDENTITY.slug,
     version: '0.1.0',
-    orientation: 'portrait',
+    // Wearence is intentionally responsive: phones and tablets may rotate freely.
+    orientation: 'default',
     scheme: TECHNICAL_IDENTITY.scheme,
     icon: BRAND_ASSETS.appIcon,
     userInterfaceStyle: 'automatic',
