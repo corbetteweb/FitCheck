@@ -2,11 +2,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { ErrorNotice } from '@/components/ErrorNotice';
+import { PhotoThumbnails, TagMarker } from '@/components/outfit/PhotoGallery';
 import { OutfitPhoto } from '@/components/OutfitPhoto';
 import { ScreenShell } from '@/components/ScreenShell';
 import type { CatalogSearchParams } from '@/features/catalog/catalogService';
 import { useCatalogSearch } from '@/features/catalog/useCatalogSearch';
-import { type GarmentDraft, useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
+import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { addImage, describeImage, garmentName, type GarmentDraft, garmentsOnImage, imageLabel, makeCover, MAX_IMAGE_DESCRIPTION, MAX_OUTFIT_IMAGES, moveImage, newImageId, type OutfitImage, regionName, removeImage, tagImageId } from '@/features/fitcheck/outfits';
+import { type PhotoSource, pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 const categories = ['Top', 'Bottom', 'Dress', 'Shoes', 'Outerwear', 'Accessory'];
 const sourceTypes: GarmentDraft['sourceType'][] = ['owned', 'new', 'thrifted', 'borrowed'];
@@ -18,14 +23,19 @@ const TAG_REGIONS = [
   ['Bottom left', 'Bottom centre', 'Bottom right'],
 ].flatMap((row, rowIndex) => row.map((label, columnIndex) => ({ label, x: (columnIndex * 2 + 1) / 6, y: (rowIndex * 2 + 1) / 6 })));
 
-function regionLabel(tag: { x: number; y: number }) {
-  const column = Math.min(2, Math.floor(tag.x * 3));
-  const row = Math.min(2, Math.floor(tag.y * 3));
-  return TAG_REGIONS[row * 3 + column].label.toLowerCase();
-}
-
 function selectedPrefix(selected: boolean) {
   return selected ? '✓ ' : '';
+}
+
+/** Quick descriptions for the usual kinds of outfit photo. */
+const PHOTO_KINDS = ['Worn', 'On a hanger', 'Laid flat', 'Close-up'];
+
+function SmallButton({ label, accessibilityLabel, onPress, danger = false, disabled = false }: { label: string; accessibilityLabel?: string; onPress: () => void; danger?: boolean; disabled?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} disabled={disabled} className={`min-h-11 justify-center rounded-full border bg-background px-4 py-2 ${danger ? 'border-danger' : 'border-control-border'}`} onPress={onPress}>
+      <Text className={`text-sm font-semibold ${danger ? 'text-danger' : 'text-foreground'}`}>{label}</Text>
+    </Pressable>
+  );
 }
 
 function emptyGarment(): GarmentDraft {
@@ -41,30 +51,43 @@ export default function CategorizeScreen() {
 
 function CategorizeForm() {
   const { imageUri } = useLocalSearchParams<{ imageUri?: string }>();
-  const { draft, setDraftImage, setDraftGarments } = useFitCheck();
+  const { draft, setDraft } = useFitCheck();
   // A photo passed in starts a new outfit; without one we are resuming the saved draft.
-  const isNewPhoto = Boolean(imageUri && imageUri !== draft.imageUri);
-  const resolvedImageUri = imageUri || draft.imageUri;
+  const isNewPhoto = Boolean(imageUri && !draft.images.some((image) => image.uri === imageUri));
+  const [images, setImages] = useState<OutfitImage[]>(() => (isNewPhoto && imageUri ? addImage([], imageUri) : draft.images));
   const [garments, setGarments] = useState<GarmentDraft[]>(!isNewPhoto && draft.garments.length ? draft.garments : [emptyGarment()]);
   const [selectedGarmentId, setSelectedGarmentId] = useState<string>(garments[0]?.id || '');
+  const [activeImageId, setActiveImageId] = useState(images[0]?.id);
   const [imageLayout, setImageLayout] = useState({ width: 0, height: 0 });
   const [announcement, setAnnouncement] = useState('');
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [picking, setPicking] = useState<PhotoSource>();
+  const [pickError, setPickError] = useState<{ error: AppError; source: PhotoSource }>();
 
   useEffect(() => {
-    if (isNewPhoto && imageUri) setDraftImage(imageUri);
-    // Only on arrival: later renders see the draft image already updated.
+    if (isNewPhoto) setDraft({ images, garments });
+    // Only on arrival: later renders see the draft already updated.
   }, []);
 
-  // Autosave garment details so closing the app or losing the screen never loses them.
+  // Autosave photos and garment details so closing the app or losing the screen never loses them.
   useEffect(() => {
-    const timer = setTimeout(() => setDraftGarments(garments), 300);
+    const timer = setTimeout(() => setDraft({ images, garments }), 300);
     return () => clearTimeout(timer);
-  }, [garments, setDraftGarments]);
+  }, [images, garments, setDraft]);
 
-  if (!resolvedImageUri) {
+  const activeIndex = Math.max(0, images.findIndex((image) => image.id === activeImageId));
+  const activeImage = images[activeIndex];
+
+  if (!activeImage) {
     return <ScreenShell eyebrow="New outfit" title="Photo required" description="Add a photo before categorizing your outfit."><Pressable className="items-center rounded-full bg-primary px-5 py-4" onPress={() => router.replace('/capture')}><Text className="font-semibold text-primary-foreground">Add a photo</Text></Pressable></ScreenShell>;
   }
 
+  const photoName = (index: number) => (images.length > 1 ? `photo ${index + 1}` : 'the photo');
+  const tagStatus = (garment: GarmentDraft) => {
+    const imageId = tagImageId(garment.imageTag, images);
+    if (!imageId) return 'not tagged yet';
+    return images.length > 1 ? `tagged on photo ${images.findIndex((image) => image.id === imageId) + 1}` : 'tagged';
+  };
   const updateGarment = (id: string, patch: Partial<GarmentDraft>) => setGarments((current) => current.map((garment) => (garment.id === id ? { ...garment, ...patch } : garment)));
   const removeGarment = (id: string) => setGarments((current) => {
     if (current.length === 1) return current;
@@ -74,28 +97,129 @@ function CategorizeForm() {
   });
   const tagSelectedGarment = (x: number, y: number) => {
     if (!selectedGarmentId) return;
-    updateGarment(selectedGarmentId, { imageTag: { x, y } });
+    updateGarment(selectedGarmentId, { imageTag: { x, y, imageId: activeImage.id } });
     const index = garments.findIndex((garment) => garment.id === selectedGarmentId);
-    setAnnouncement(`Garment ${index + 1} tagged at ${regionLabel({ x, y })} of the photo.`);
+    setAnnouncement(`Garment ${index + 1} tagged at ${regionName({ x, y })} of ${photoName(activeIndex)}.`);
   };
   const selectedIndex = garments.findIndex((garment) => garment.id === selectedGarmentId);
   const selectedGarment = garments[selectedIndex];
+  const selectedOnThisPhoto = Boolean(selectedGarment?.imageTag && tagImageId(selectedGarment.imageTag, images) === activeImage.id);
   const fieldSuffix = (index: number) => (garments.length > 1 ? `, garment ${index + 1}` : '');
   const continueToPreview = () => {
-    if (draft.imageUri !== resolvedImageUri) setDraftImage(resolvedImageUri);
-    setDraftGarments(garments);
+    setDraft({ images, garments });
     router.push('/post-preview');
   };
 
+  const showPhoto = (imageId: string) => {
+    setActiveImageId(imageId);
+    setConfirmingRemove(false);
+  };
+  const addPhoto = async (source: PhotoSource) => {
+    setPicking(source);
+    setPickError(undefined);
+    try {
+      const uri = await pickOutfitPhoto(source);
+      if (!uri) return;
+      const image = { id: newImageId(), uri };
+      setImages((current) => addImage(current, image.uri, image.id));
+      setActiveImageId(image.id);
+      setAnnouncement(`Photo ${images.length + 1} added.`);
+    } catch (caught) {
+      setPickError({ source, error: toAppError(caught) });
+    } finally {
+      setPicking(undefined);
+    }
+  };
+  const reorder = (next: OutfitImage[], message: string) => {
+    setImages(next);
+    setAnnouncement(message);
+  };
+  const removeActivePhoto = () => {
+    const next = removeImage({ images, garments }, activeImage.id);
+    setImages(next.images);
+    setGarments(next.garments);
+    setActiveImageId(next.images[Math.min(activeIndex, next.images.length - 1)]?.id);
+    setConfirmingRemove(false);
+    setAnnouncement(`Photo ${activeIndex + 1} removed. Garments tagged on it are no longer tagged.`);
+  };
+  const taggedOnActive = garmentsOnImage(garments, activeImage.id, images).length;
+
   return (
-    <ScreenShell eyebrow="Step 3 of 4" title="What are you wearing?" description="Tag each garment. Choose a catalog match when one exists, or keep your own entry when it does not.">
+    <ScreenShell eyebrow="Step 3 of 4" title="What are you wearing?" description="Add photos, then tag each garment. Choose a catalog match when one exists, or keep your own entry when it does not.">
       <View className="gap-5">
         <View className="gap-3">
-          <Text className="font-semibold text-foreground">Tag items in the photo</Text>
-          <Text className="text-sm leading-5 text-subtle">Select a garment below, then tap that item in the photo or choose its position. Each numbered marker is linked to that garment's details.</Text>
+          <Text accessibilityRole="header" className="font-semibold text-foreground">Photos ({images.length} of {MAX_OUTFIT_IMAGES})</Text>
+          <Text className="text-sm leading-5 text-subtle">Show the outfit worn, on a hanger or laid flat. The first photo is the cover.</Text>
+          <PhotoThumbnails
+            images={images}
+            activeId={activeImage.id}
+            onSelect={showPhoto}
+            detail={(image) => {
+              const count = garmentsOnImage(garments, image.id, images).length;
+              return count ? `${count} ${count === 1 ? 'garment' : 'garments'} tagged` : undefined;
+            }}
+          />
+          <View className="gap-2">
+            <Text className="font-semibold text-foreground">Describe {photoName(activeIndex)}</Text>
+            <TextInput
+              accessibilityLabel={`Description of ${photoName(activeIndex)}, read by screen readers`}
+              className="min-h-11 rounded-2xl border border-control-border bg-surface px-4 py-4 text-foreground"
+              placeholder="e.g. Worn, front view"
+              placeholderTextColor="#71717a"
+              maxLength={MAX_IMAGE_DESCRIPTION}
+              value={activeImage.description ?? ''}
+              onChangeText={(value) => setImages((current) => describeImage(current, activeImage.id, value))}
+            />
+            <View className="flex-row flex-wrap gap-2">
+              {PHOTO_KINDS.map((kind) => {
+                const isCurrent = activeImage.description === kind;
+                return (
+                  <Pressable key={kind} accessibilityRole="button" accessibilityLabel={`Describe as ${kind.toLowerCase()}`} accessibilityState={{ selected: isCurrent }} className={`min-h-11 justify-center rounded-full border px-4 py-2 ${isCurrent ? 'border-primary bg-primary' : 'border-control-border bg-surface'}`} onPress={() => setImages((current) => describeImage(current, activeImage.id, kind))}>
+                    <Text className={`text-sm font-semibold ${isCurrent ? 'text-primary-foreground' : 'text-foreground'}`}>{selectedPrefix(isCurrent)}{kind}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+          {images.length > 1 ? (
+            <View className="flex-row flex-wrap gap-2">
+              {activeIndex > 0 ? <SmallButton label="Make cover" accessibilityLabel={`Make photo ${activeIndex + 1} the cover`} onPress={() => { reorder(makeCover(images, activeImage.id), `Photo ${activeIndex + 1} is now the cover, photo 1.`); }} /> : null}
+              {activeIndex > 0 ? <SmallButton label="Move earlier" accessibilityLabel={`Move photo ${activeIndex + 1} earlier`} onPress={() => reorder(moveImage(images, activeImage.id, -1), `Moved to photo ${activeIndex}.`)} /> : null}
+              {activeIndex < images.length - 1 ? <SmallButton label="Move later" accessibilityLabel={`Move photo ${activeIndex + 1} later`} onPress={() => reorder(moveImage(images, activeImage.id, 1), `Moved to photo ${activeIndex + 2}.`)} /> : null}
+              {!confirmingRemove ? <SmallButton label="Remove photo" accessibilityLabel={`Remove photo ${activeIndex + 1}`} danger onPress={() => setConfirmingRemove(true)} /> : null}
+            </View>
+          ) : null}
+          {confirmingRemove ? (
+            <View accessibilityRole="alert" className="gap-3 rounded-card border border-danger bg-surface p-4">
+              <Text className="font-semibold text-foreground">Remove photo {activeIndex + 1}?</Text>
+              <Text className="text-sm leading-5 text-foreground">{taggedOnActive ? `${taggedOnActive} ${taggedOnActive === 1 ? 'garment is' : 'garments are'} tagged on it and will need tagging again. Their details stay.` : 'No garments are tagged on it.'}</Text>
+              <View className="flex-row flex-wrap gap-3">
+                <SmallButton label="Remove" accessibilityLabel={`Remove photo ${activeIndex + 1} from this outfit`} danger onPress={removeActivePhoto} />
+                <SmallButton label="Keep photo" onPress={() => setConfirmingRemove(false)} />
+              </View>
+            </View>
+          ) : null}
+          {images.length < MAX_OUTFIT_IMAGES ? (
+            <View className="flex-row flex-wrap gap-2">
+              <SmallButton label={picking === 'camera' ? 'Opening camera…' : 'Take another photo'} disabled={Boolean(picking)} onPress={() => void addPhoto('camera')} />
+              <SmallButton label={picking === 'library' ? 'Opening photos…' : 'Add from library'} disabled={Boolean(picking)} onPress={() => void addPhoto('library')} />
+            </View>
+          ) : <Text className="text-sm text-subtle">An outfit can have up to {MAX_OUTFIT_IMAGES} photos.</Text>}
+          {pickError ? (
+            <ErrorNotice
+              {...describeAppError(pickError.error, { action: pickError.source === 'camera' ? 'open your camera' : 'open your photos' })}
+              onRetry={() => void addPhoto(pickError.source)}
+              isRetrying={Boolean(picking)}
+            />
+          ) : null}
+        </View>
+
+        <View className="gap-3">
+          <Text accessibilityRole="header" className="font-semibold text-foreground">Tag items in {photoName(activeIndex)}</Text>
+          <Text className="text-sm leading-5 text-subtle">Select a garment below, then tap that item in the photo or choose its position. Each numbered marker is linked to that garment's details. Tag each garment on the photo that shows it best.</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Outfit photo. Tap where garment ${selectedIndex + 1} is to tag it.`}
+            accessibilityLabel={`${imageLabel(activeImage, activeIndex, images.length)}. Tap where garment ${selectedIndex + 1} is to tag it.`}
             accessibilityHint="Or use the position buttons below the photo."
             className="relative overflow-hidden rounded-card bg-muted"
             onLayout={(event) => setImageLayout(event.nativeEvent.layout)}
@@ -108,24 +232,10 @@ function CategorizeForm() {
               );
             }}
           >
-            <OutfitPhoto uri={resolvedImageUri} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-            {garments.map((garment, index) => garment.imageTag ? (
-              <View
-                key={`tag-${garment.id}`}
-                pointerEvents="none"
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                // The selected marker is larger with a thick ring, so selection does not rely on colour.
-                className={`absolute items-center justify-center rounded-full border-white ${selectedGarmentId === garment.id ? 'h-12 w-12 border-4 bg-primary' : 'h-9 w-9 border-2 bg-foreground'}`}
-                style={{
-                  left: garment.imageTag.x * imageLayout.width,
-                  top: garment.imageTag.y * imageLayout.height,
-                  transform: selectedGarmentId === garment.id ? [{ translateX: -24 }, { translateY: -24 }] : [{ translateX: -18 }, { translateY: -18 }],
-                }}
-              >
-                <Text className="font-bold text-primary-foreground">{index + 1}</Text>
-              </View>
-            ) : null)}
+            <OutfitPhoto uri={activeImage.uri} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+            {garmentsOnImage(garments, activeImage.id, images).map(({ garment, number, tag }) => (
+              <TagMarker key={`tag-${garment.id}`} number={number} tag={tag} layout={imageLayout} selected={selectedGarmentId === garment.id} />
+            ))}
           </Pressable>
           {announcement ? <Text accessibilityLiveRegion="polite" role="status" className="text-sm text-subtle">{announcement}</Text> : null}
           <View className="flex-row flex-wrap gap-2">
@@ -133,23 +243,26 @@ function CategorizeForm() {
               <Pressable
                 key={`selector-${garment.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={`Garment ${index + 1}, ${garment.productName || garment.category}${garment.imageTag ? ', tagged' : ', not tagged yet'}`}
+                accessibilityLabel={`Garment ${index + 1}, ${garmentName(garment)}, ${tagStatus(garment)}`}
                 accessibilityState={{ selected: selectedGarmentId === garment.id }}
                 className={`min-h-11 justify-center rounded-full border px-4 py-3 ${selectedGarmentId === garment.id ? 'border-primary bg-primary' : 'border-control-border bg-surface'}`}
                 onPress={() => setSelectedGarmentId(garment.id)}
               >
                 <Text className={selectedGarmentId === garment.id ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>
-                  {selectedPrefix(selectedGarmentId === garment.id)}{index + 1}. {garment.productName || garment.category}
+                  {selectedPrefix(selectedGarmentId === garment.id)}{index + 1}. {garmentName(garment)}
                 </Text>
               </Pressable>
             ))}
           </View>
+          {selectedGarment?.imageTag && !selectedOnThisPhoto ? (
+            <Text className="text-sm leading-5 text-subtle">Garment {selectedIndex + 1} is {tagStatus(selectedGarment)}. Tagging it here moves its tag to this photo.</Text>
+          ) : null}
           {selectedGarment ? (
             <View className="gap-2">
               <Text className="font-semibold text-foreground">Or choose where garment {selectedIndex + 1} is</Text>
               <View className="flex-row flex-wrap gap-2">
                 {TAG_REGIONS.map((region) => {
-                  const isCurrent = Boolean(selectedGarment.imageTag && regionLabel(selectedGarment.imageTag) === region.label.toLowerCase());
+                  const isCurrent = Boolean(selectedOnThisPhoto && selectedGarment.imageTag && regionName(selectedGarment.imageTag) === region.label.toLowerCase());
                   return (
                     <Pressable
                       key={region.label}
@@ -172,7 +285,7 @@ function CategorizeForm() {
           return (
             <View key={garment.id} className={`gap-4 rounded-card border bg-surface p-5 ${selectedGarmentId === garment.id ? 'border-primary' : 'border-border'}`}>
               <View className="flex-row items-center justify-between gap-3">
-                <Pressable accessibilityRole="button" accessibilityLabel={`Garment ${index + 1}${garment.imageTag ? ', tagged' : ', not tagged yet'}. Select to tag it in the photo.`} accessibilityState={{ selected: selectedGarmentId === garment.id }} className="min-h-11 flex-1 justify-center" onPress={() => setSelectedGarmentId(garment.id)}><Text accessibilityRole="header" className="text-lg font-semibold text-foreground">Garment {index + 1}{garment.imageTag ? ' · Tagged' : ' · Not tagged yet'}</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Garment ${index + 1}, ${tagStatus(garment)}. Select to tag it in the photo.`} accessibilityState={{ selected: selectedGarmentId === garment.id }} className="min-h-11 flex-1 justify-center" onPress={() => setSelectedGarmentId(garment.id)}><Text accessibilityRole="header" className="text-lg font-semibold text-foreground">Garment {index + 1} · {tagStatus(garment).replace(/^./, (letter) => letter.toUpperCase())}</Text></Pressable>
                 {garments.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove garment ${index + 1}`} className="min-h-11 min-w-11 items-center justify-center px-3" onPress={() => removeGarment(garment.id)}><Text className="font-semibold text-danger">Remove</Text></Pressable> : null}
               </View>
 

@@ -1,0 +1,189 @@
+/**
+ * The outfit model, without React: an outfit has one or more photos (the first is the
+ * cover) and tagged garments, each tag pinned to a point on one of the photos. Kept free
+ * of app imports so the rules can be tested directly.
+ */
+import type { PhotoScreening } from './screening';
+
+/** One photo of an outfit, for example worn, on a hanger, or laid flat. */
+export type OutfitImage = {
+  id: string;
+  uri: string;
+  /** What the photo shows, read out by screen readers. */
+  description?: string;
+};
+
+/** Where a garment is in a photo: x and y from 0 to 1, on the photo with `imageId`. */
+export type ImageTag = { x: number; y: number; imageId?: string };
+
+export type GarmentDraft = {
+  id: string;
+  category: string;
+  imageTag?: ImageTag;
+  brandId?: string;
+  customBrandName?: string;
+  makerId?: string;
+  retailerId?: string;
+  customRetailerName?: string;
+  storeLocationId?: string;
+  customStoreLocationName?: string;
+  productId?: string;
+  productName?: string;
+  color?: string;
+  material?: string;
+  styleTags?: string;
+  price?: string;
+  sourceType?: 'owned' | 'thrifted' | 'borrowed' | 'new';
+};
+
+export type FitCheckDraft = { images: OutfitImage[]; garments: GarmentDraft[] };
+/** `screening` covers all of the outfit's photos (features/fitcheck/screening.ts). */
+export type PublishedFitCheck = { id: string; images: OutfitImage[]; garments: GarmentDraft[]; publishedAt: string; screening?: PhotoScreening };
+export type OutfitState = { draft: FitCheckDraft; published: PublishedFitCheck[] };
+
+export const MAX_OUTFIT_IMAGES = 6;
+export const MAX_IMAGE_DESCRIPTION = 200;
+
+export const emptyDraft = (): FitCheckDraft => ({ images: [], garments: [] });
+
+export function newImageId(now = Date.now(), random = Math.random()) {
+  return `img-${now.toString(36)}-${Math.floor(random * 36 ** 5).toString(36)}`;
+}
+
+/** The cover photo: the first one. */
+export function coverOf(outfit: { images: OutfitImage[] }): OutfitImage | undefined {
+  return outfit.images[0];
+}
+
+/** A garment's name as members see it. */
+export function garmentName(garment: Pick<GarmentDraft, 'productName' | 'category'>) {
+  return garment.productName?.trim() || garment.category;
+}
+
+/** The photo a tag is on. Tags saved before outfits had several photos are on the cover. */
+export function tagImageId(tag: ImageTag | undefined, images: OutfitImage[]) {
+  if (!tag) return undefined;
+  return tag.imageId && images.some((image) => image.id === tag.imageId) ? tag.imageId : images[0]?.id;
+}
+
+/** Garments tagged on one photo, with their number in the outfit (1-based). */
+export function garmentsOnImage(garments: GarmentDraft[], imageId: string, images: OutfitImage[]) {
+  return garments.flatMap((garment, index) => (garment.imageTag && tagImageId(garment.imageTag, images) === imageId ? [{ garment, number: index + 1, tag: garment.imageTag }] : []));
+}
+
+/** Where a tag is, in words: "top left" … "bottom right". */
+export function regionName(tag: { x: number; y: number }) {
+  const columns = ['left', 'centre', 'right'];
+  const rows = ['top', 'middle', 'bottom'];
+  const column = columns[Math.min(2, Math.floor(tag.x * 3))];
+  const row = rows[Math.min(2, Math.floor(tag.y * 3))];
+  if (row === 'middle' && column === 'centre') return 'centre';
+  return row === 'middle' ? `middle ${column}` : column === 'centre' ? `${row} centre` : `${row} ${column}`;
+}
+
+/** A plain description of a photo for screen readers. */
+export function imageLabel(image: OutfitImage, index: number, count: number) {
+  const position = count > 1 ? `Photo ${index + 1} of ${count}${index === 0 ? ', cover' : ''}` : 'Outfit photo';
+  return image.description?.trim() ? `${position}: ${image.description.trim()}` : position;
+}
+
+// ---- Editing a draft's photos ----
+
+export function addImage(images: OutfitImage[], uri: string, id = newImageId()): OutfitImage[] {
+  if (images.length >= MAX_OUTFIT_IMAGES) return images;
+  return [...images, { id, uri }];
+}
+
+/** Remove a photo; garments tagged on it lose their tag (the garment details stay). */
+export function removeImage(draft: FitCheckDraft, imageId: string): FitCheckDraft {
+  if (!draft.images.some((image) => image.id === imageId)) return draft;
+  // Tags that relied on "the cover" first say which photo they are on, before the cover changes.
+  const pinned = pinTags(draft);
+  const garments = pinned.garments.map((garment): GarmentDraft => {
+    if (garment.imageTag?.imageId !== imageId) return garment;
+    const { imageTag: _removed, ...rest } = garment;
+    return rest;
+  });
+  return { images: draft.images.filter((image) => image.id !== imageId), garments };
+}
+
+/** Move a photo earlier (-1) or later (+1). */
+export function moveImage(images: OutfitImage[], imageId: string, delta: -1 | 1): OutfitImage[] {
+  const index = images.findIndex((image) => image.id === imageId);
+  const target = index + delta;
+  if (index < 0 || target < 0 || target >= images.length) return images;
+  const next = [...images];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}
+
+/** Make a photo the cover by moving it first. */
+export function makeCover(images: OutfitImage[], imageId: string): OutfitImage[] {
+  const image = images.find((item) => item.id === imageId);
+  return image ? [image, ...images.filter((item) => item.id !== imageId)] : images;
+}
+
+export function describeImage(images: OutfitImage[], imageId: string, description: string): OutfitImage[] {
+  const text = description.slice(0, MAX_IMAGE_DESCRIPTION);
+  return images.map((image) => (image.id === imageId ? { ...image, description: text || undefined } : image));
+}
+
+/** Pin every tag to an explicit photo, so reordering photos never moves a tag. */
+export function pinTags(draft: FitCheckDraft): FitCheckDraft {
+  return { ...draft, garments: draft.garments.map((garment) => (garment.imageTag && !garment.imageTag.imageId ? { ...garment, imageTag: { ...garment.imageTag, imageId: tagImageId(garment.imageTag, draft.images) } } : garment)) };
+}
+
+// ---- Photos across all outfits ----
+
+/** Every photo address the draft and outfits use. */
+export function photoUrisInUse(state: OutfitState) {
+  return [...new Set([...state.draft.images, ...state.published.flatMap((fit) => fit.images)].map((image) => image.uri))];
+}
+
+/** The outfits with one photo address replaced by another (after the photo is kept). */
+export function movePhoto<T extends OutfitState>(state: T, from: string, to: string): T {
+  const swap = (images: OutfitImage[]) => (images.some((image) => image.uri === from) ? images.map((image) => (image.uri === from ? { ...image, uri: to } : image)) : images);
+  return {
+    ...state,
+    draft: { ...state.draft, images: swap(state.draft.images) },
+    published: state.published.map((fit) => ({ ...fit, images: swap(fit.images) })),
+  };
+}
+
+/** The outfits without one published outfit, and its photos nothing else uses any more. */
+export function withoutOutfit<T extends OutfitState>(state: T, id: string): { state: T; unusedPhotos: string[] } {
+  const removed = state.published.find((fit) => fit.id === id);
+  if (!removed) return { state, unusedPhotos: [] };
+  const next = { ...state, published: state.published.filter((fit) => fit.id !== id) };
+  const stillUsed = new Set(photoUrisInUse(next));
+  return { state: next, unusedPhotos: [...new Set(removed.images.map((image) => image.uri))].filter((uri) => !stillUsed.has(uri)) };
+}
+
+// ---- Screening an outfit's photos ----
+
+const SEVERITY = { blocked: 4, limited: 3, pending: 2, unscreened: 1, allowed: 0 } as const;
+
+/** One result for an outfit: the strictest of its photos' results. */
+export function combineScreenings(results: PhotoScreening[]): PhotoScreening {
+  if (!results.length) return { status: 'pending' };
+  return results.reduce((worst, result) => (SEVERITY[result.status] > SEVERITY[worst.status] ? result : worst));
+}
+
+// ---- Saved data from earlier versions ----
+
+type LegacyDraft = { imageUri?: string; images?: OutfitImage[]; garments?: GarmentDraft[] };
+type LegacyOutfit = Omit<PublishedFitCheck, 'images'> & { imageUri?: string; images?: OutfitImage[] };
+
+/** Outfits saved before several photos were allowed had one `imageUri`; it becomes the cover. */
+export function upgradeOutfitState(raw: { draft?: LegacyDraft; published?: LegacyOutfit[] }): OutfitState {
+  const toImages = (item: { imageUri?: string; images?: OutfitImage[] }, id: string) =>
+    Array.isArray(item.images) ? item.images : item.imageUri ? [{ id, uri: item.imageUri }] : [];
+  const draftImages = toImages(raw.draft ?? {}, 'img-draft');
+  const draft = pinTags({ images: draftImages, garments: raw.draft?.garments ?? [] });
+  const published = (raw.published ?? []).map((fit) => {
+    const { imageUri: _legacy, ...rest } = fit;
+    const images = toImages(fit, `img-${fit.id}`);
+    return { ...rest, ...pinTags({ images, garments: fit.garments ?? [] }) } as PublishedFitCheck;
+  });
+  return { draft, published };
+}

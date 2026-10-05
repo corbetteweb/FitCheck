@@ -57,26 +57,3 @@ export function unreferencedPhotos(fileUris: string[], referenced: (string | und
     return keptAt !== undefined && now - keptAt > RECENT_PHOTO_MS;
   });
 }
-
-type PhotoState = { draft: { imageUri?: string }; published: { imageUri: string }[] };
-
-/** The outfits with one photo address replaced by another (after the photo is kept). */
-export function movePhoto<T extends PhotoState>(state: T, from: string, to: string): T {
-  return {
-    ...state,
-    draft: state.draft.imageUri === from ? { ...state.draft, imageUri: to } : state.draft,
-    published: state.published.map((fit) => (fit.imageUri === from ? { ...fit, imageUri: to } : fit)),
-  };
-}
-
-/**
- * The outfits without one published outfit, and its photo if nothing else uses it any more
- * (so the file can be deleted too).
- */
-export function withoutOutfit<T extends { draft: { imageUri?: string }; published: { id: string; imageUri: string }[] }>(state: T, id: string): { state: T; unusedPhoto?: string } {
-  const removed = state.published.find((fit) => fit.id === id);
-  if (!removed) return { state };
-  const published = state.published.filter((fit) => fit.id !== id);
-  const stillUsed = state.draft.imageUri === removed.imageUri || published.some((fit) => fit.imageUri === removed.imageUri);
-  return { state: { ...state, published }, ...(stillUsed ? {} : { unusedPhoto: removed.imageUri }) };
-}

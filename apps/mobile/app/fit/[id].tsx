@@ -1,22 +1,27 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, type ScrollView, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { GuideCard } from '@/components/knowledge/GuideCard';
-import { OutfitPhoto } from '@/components/OutfitPhoto';
+import { PhotoGallery } from '@/components/outfit/PhotoGallery';
 import { ScreenShell } from '@/components/ScreenShell';
 import { screeningNote } from '@/features/fitcheck/screening';
 import { describeAppError } from '@/features/errors/appError';
 import { materialsInText } from '@/features/knowledge/graph';
 import { guidesForTaggedGarment } from '@/features/knowledge/garmentGuides';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { garmentName, tagImageId } from '@/features/fitcheck/outfits';
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { isHydrated, getPublishedFitCheck, deletePublished, storageError, retryStorage } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [highlighted, setHighlighted] = useState<string>();
+  const scrollRef = useRef<ScrollView>(null);
+  // Where the photo is in the scrolling content: the details list's top plus the photo's.
+  const photoTop = useRef({ list: 0, gallery: 0 });
 
   if (!isHydrated) {
     return (
@@ -39,18 +44,20 @@ export default function FitDetailScreen() {
   }
 
   return (
-    <ScreenShell eyebrow="Outfit" title="Outfit details" description={`Published ${new Date(fit.publishedAt).toLocaleDateString()}`}>
-      <View className="gap-4">
+    <ScreenShell scrollRef={scrollRef} eyebrow="Outfit" title="Outfit details" description={`Published ${new Date(fit.publishedAt).toLocaleDateString()}`}>
+      <View className="gap-4" onLayout={(event) => { photoTop.current.list = event.nativeEvent.layout.y; }}>
         {screeningNote(fit.screening) ? (
           <View role="status" className="gap-1 rounded-card border border-control-border bg-muted p-4">
             <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{fit.screening?.status === 'blocked' ? 'Not shared' : 'Only you'}</Text>
             <Text className="text-sm leading-5 text-foreground">{screeningNote(fit.screening)}</Text>
           </View>
         ) : null}
-        <OutfitPhoto uri={fit.imageUri} resizeMode="cover" className="aspect-[3/4] w-full rounded-card bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
+        <View onLayout={(event) => { photoTop.current.gallery = event.nativeEvent.layout.y; }}>
+          <PhotoGallery images={fit.images} garments={fit.garments} selectedGarmentId={highlighted} onSelectGarment={setHighlighted} />
+        </View>
         {fit.garments.map((garment, index) => (
-          <View key={garment.id} className="gap-2 rounded-card border border-border bg-surface p-5">
-            <Text className="text-lg font-semibold text-foreground">{garment.productName || `${garment.category} ${index + 1}`}</Text>
+          <View key={garment.id} className={`gap-2 rounded-card bg-surface p-5 ${highlighted === garment.id ? 'border-2 border-primary' : 'border border-border'}`}>
+            <Text className="text-lg font-semibold text-foreground">{index + 1}. {garmentName(garment)}</Text>
             <Text className="text-sm text-subtle">Category: {garment.category}</Text>
             {garment.customBrandName ? <Text className="text-sm text-subtle">Brand or maker: {garment.customBrandName}</Text> : null}
             {garment.customRetailerName ? <Text className="text-sm text-subtle">Retailer: {garment.customRetailerName}</Text> : null}
@@ -60,6 +67,23 @@ export default function FitDetailScreen() {
             {garment.styleTags ? <Text className="text-sm text-subtle">Style: {garment.styleTags}</Text> : null}
             {garment.price ? <Text className="text-sm text-subtle">Price: {garment.price}</Text> : null}
             {garment.sourceType ? <Text className="text-sm capitalize text-subtle">Ownership/source: {garment.sourceType}</Text> : null}
+            {tagImageId(garment.imageTag, fit.images) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Show ${garmentName(garment)} on the photo`}
+                accessibilityState={{ selected: highlighted === garment.id }}
+                className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-background px-4 py-2"
+                onPress={() => {
+                  setHighlighted(garment.id);
+                  // The page's top padding (28) sits above the list; stop 12 short of the photo.
+                  scrollRef.current?.scrollTo({ y: Math.max(0, photoTop.current.list + photoTop.current.gallery + 16), animated: true });
+                }}
+              >
+                <Text className="text-sm font-semibold text-foreground">{highlighted === garment.id ? '✓ Shown on photo' : 'Show on photo'}</Text>
+              </Pressable>
+            ) : (
+              <Text className="text-sm text-subtle">Not marked on a photo.</Text>
+            )}
             <GarmentKnowledge garment={garment} />
           </View>
         ))}
@@ -71,7 +95,7 @@ export default function FitDetailScreen() {
         {confirmingDelete ? (
           <View accessibilityRole="alert" className="gap-3 rounded-card border border-danger bg-surface p-4">
             <Text className="font-semibold text-foreground">Delete this outfit?</Text>
-            <Text className="text-sm leading-5 text-foreground">It is removed from your portfolio, and its photo is deleted from this device. This cannot be undone.</Text>
+            <Text className="text-sm leading-5 text-foreground">It is removed from your portfolio, and its photos are deleted from this device. This cannot be undone.</Text>
             <View className="flex-row flex-wrap gap-3">
               <Pressable
                 accessibilityRole="button"

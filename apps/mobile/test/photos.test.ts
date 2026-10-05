@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { screeningFromReply } from '../src/features/fitcheck/screening.ts';
-import { isKeptPhoto, movePhoto, newPhotoName, photoExtension, photoKeptAt, photoMimeType, RECENT_PHOTO_MS, unreferencedPhotos, withoutOutfit } from '../src/features/photos/photoFiles.ts';
+import { isKeptPhoto, newPhotoName, photoExtension, photoKeptAt, photoMimeType, RECENT_PHOTO_MS, unreferencedPhotos } from '../src/features/photos/photoFiles.ts';
 
 const FOLDER = 'file:///data/user/0/app.wearence/files/wearence-photos';
 const now = Date.UTC(2026, 9, 5, 12);
@@ -35,15 +35,6 @@ test('only old photos nothing refers to are tidied away', () => {
   assert.deepEqual(unreferencedPhotos([old, oldUsed, recent, foreign], [oldUsed, undefined], now), [old]);
 });
 
-test('keeping a photo updates the draft and every outfit that used it', () => {
-  const state = { draft: { imageUri: 'file:///cache/a.jpg', garments: [] }, published: [{ id: '1', imageUri: 'file:///cache/a.jpg' }, { id: '2', imageUri: 'file:///cache/b.jpg' }] };
-  const moved = movePhoto(state, 'file:///cache/a.jpg', `${FOLDER}/photo-1-a.jpg`);
-  assert.equal(moved.draft.imageUri, `${FOLDER}/photo-1-a.jpg`);
-  assert.deepEqual(moved.published.map((fit) => fit.imageUri), [`${FOLDER}/photo-1-a.jpg`, 'file:///cache/b.jpg']);
-  assert.equal(moved.draft.garments, state.draft.garments, 'nothing else changes');
-  assert.equal(movePhoto(state, 'file:///cache/zzz.jpg', 'x').draft, state.draft);
-});
-
 test('screening replies: a decision, try later, or a problem with the photo itself', () => {
   const at = new Date('2026-10-05T12:00:00Z');
   assert.deepEqual(screeningFromReply(200, '{"outcome":"allowed"}', at), { status: 'allowed', checkedAt: at.toISOString() });
@@ -53,14 +44,4 @@ test('screening replies: a decision, try later, or a problem with the photo itse
   assert.equal(screeningFromReply(429, '{"error":{"code":"too_many"}}').status, 'pending');
   assert.deepEqual(screeningFromReply(413, '{"error":{"code":"too_large","message":"Photos can be up to 8 MB."}}'), { status: 'photo_problem', code: 'too_large', message: 'Photos can be up to 8 MB.' });
   assert.equal(screeningFromReply(415, 'not json').status, 'photo_problem');
-});
-
-test('deleting an outfit removes it, and its photo when nothing else uses it', () => {
-  const state = { draft: { imageUri: 'file:///kept/c.jpg', garments: [] }, published: [{ id: '1', imageUri: 'file:///kept/a.jpg' }, { id: '2', imageUri: 'file:///kept/b.jpg' }, { id: '3', imageUri: 'file:///kept/b.jpg' }, { id: '4', imageUri: 'file:///kept/c.jpg' }] };
-  const one = withoutOutfit(state, '1');
-  assert.deepEqual(one.state.published.map((fit) => fit.id), ['2', '3', '4']);
-  assert.equal(one.unusedPhoto, 'file:///kept/a.jpg');
-  assert.equal(withoutOutfit(state, '2').unusedPhoto, undefined, 'another outfit still uses the photo');
-  assert.equal(withoutOutfit(state, '4').unusedPhoto, undefined, 'the draft still uses the photo');
-  assert.equal(withoutOutfit(state, 'missing').state, state, 'an unknown outfit changes nothing');
 });

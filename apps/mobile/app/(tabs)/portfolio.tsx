@@ -8,6 +8,7 @@ import { OutfitPhoto } from '@/components/OutfitPhoto';
 import { ScreenShell } from '@/components/ScreenShell';
 import { describeAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { coverOf, imageLabel } from '@/features/fitcheck/outfits';
 import { isSharable } from '@/features/fitcheck/screening';
 
 export default function PortfolioScreen() {
@@ -36,9 +37,18 @@ export default function PortfolioScreen() {
         ) : published.length ? (
           published.map((fit) => {
             const garment = fit.garments[0];
+            const cover = coverOf(fit);
+            const photos = fit.images.length > 1 ? `${fit.images.length} photos` : undefined;
             return (
-              <Pressable key={fit.id} accessibilityRole="button" accessibilityLabel={`View ${garment?.productName || garment?.category || 'outfit'} details`} className="overflow-hidden rounded-card border border-border bg-surface" onPress={() => router.push({ pathname: '/fit/[id]', params: { id: fit.id } })}>
-                <OutfitPhoto uri={fit.imageUri} resizeMode="cover" className="aspect-[3/4] w-full bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
+              <Pressable key={fit.id} accessibilityRole="button" accessibilityLabel={`View ${garment?.productName || garment?.category || 'outfit'} details${photos ? `, ${photos}` : ''}`} className="overflow-hidden rounded-card border border-border bg-surface" onPress={() => router.push({ pathname: '/fit/[id]', params: { id: fit.id } })}>
+                <View>
+                  <OutfitPhoto uri={cover?.uri} resizeMode="cover" className="aspect-[3/4] w-full bg-muted" accessibilityRole="image" accessibilityLabel={cover ? imageLabel(cover, 0, 1) : 'Published outfit'} />
+                  {photos ? (
+                    <View className="absolute right-3 top-3 rounded-full bg-background/90 px-3 py-1" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                      <Text className="text-xs font-bold text-foreground">{photos}</Text>
+                    </View>
+                  ) : null}
+                </View>
                 <View className="gap-1 p-5">
                   <Text className="text-lg font-semibold text-foreground">{garment?.productName || garment?.category || 'Outfit'}</Text>
                   {!isSharable(fit.screening) ? <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{fit.screening?.status === 'blocked' ? 'Not shared' : 'Only you can see this'}</Text> : null}

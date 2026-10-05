@@ -1,5 +1,5 @@
 import Head from 'expo-router/head';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,15 +12,18 @@ type ScreenShellProps = {
   title: string;
   description: string;
   children?: ReactNode;
+  /** For screens that scroll to a part of themselves. */
+  scrollRef?: Ref<ScrollView>;
 };
 
-export function ScreenShell({ eyebrow, title, description, children }: ScreenShellProps) {
+export function ScreenShell({ eyebrow, title, description, children, scrollRef }: ScreenShellProps) {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <Head>
         <title>{`${title} · ${brand.name}`}</title>
       </Head>
       <ScrollView
+        ref={scrollRef}
         className="flex-1"
         contentContainerClassName="mx-auto w-full max-w-3xl gap-7 px-5 py-7 pb-14"
         keyboardShouldPersistTaps="handled"
