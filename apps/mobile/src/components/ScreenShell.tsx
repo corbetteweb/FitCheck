@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { brand } from '@/config/brand';
 
 import { OfflineBanner } from './OfflineBanner';
+import { PersistentMainNav } from './PersistentMainNav';
 
 type ScreenShellProps = {
   eyebrow?: string;
@@ -64,6 +65,7 @@ export function ScreenShell({ eyebrow, title, description, children, scrollRef }
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <PersistentMainNav />
     </SafeAreaView>
   );
 }
