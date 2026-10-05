@@ -7,6 +7,11 @@ const UPLOAD_TIMEOUT_MS = 30_000;
 
 export const apiEnabled = Boolean(API_URL);
 
+/** The full address of an API path, or undefined when no API is configured. */
+export function apiUrl(path: string) {
+  return API_URL ? `${API_URL}${path}` : undefined;
+}
+
 /** Call the API with a timeout; failures become AppErrors the UI can describe. */
 export async function apiCall(path: string, init: { method?: string; token?: string; body?: unknown; unavailable?: string } = {}): Promise<Record<string, unknown>> {
   if (!API_URL) throw toAppError(new Error(init.unavailable ?? 'This is not available yet.'), { fallback: 'server' });

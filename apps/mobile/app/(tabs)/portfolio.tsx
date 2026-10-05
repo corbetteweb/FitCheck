@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { ErrorNotice } from '@/components/ErrorNotice';
 import { FeatureCard } from '@/components/FeatureCard';
+import { OutfitPhoto } from '@/components/OutfitPhoto';
 import { ScreenShell } from '@/components/ScreenShell';
 import { describeAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
@@ -37,7 +38,7 @@ export default function PortfolioScreen() {
             const garment = fit.garments[0];
             return (
               <Pressable key={fit.id} accessibilityRole="button" accessibilityLabel={`View ${garment?.productName || garment?.category || 'outfit'} details`} className="overflow-hidden rounded-card border border-border bg-surface" onPress={() => router.push({ pathname: '/fit/[id]', params: { id: fit.id } })}>
-                <Image source={{ uri: fit.imageUri }} resizeMode="cover" className="aspect-[3/4] w-full bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
+                <OutfitPhoto uri={fit.imageUri} resizeMode="cover" className="aspect-[3/4] w-full bg-muted" accessibilityRole="image" accessibilityLabel="Published outfit" />
                 <View className="gap-1 p-5">
                   <Text className="text-lg font-semibold text-foreground">{garment?.productName || garment?.category || 'Outfit'}</Text>
                   {!isSharable(fit.screening) ? <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{fit.screening?.status === 'blocked' ? 'Not shared' : 'Only you can see this'}</Text> : null}

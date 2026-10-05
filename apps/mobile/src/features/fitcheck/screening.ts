@@ -33,3 +33,28 @@ export function screeningNote(screening?: PhotoScreening) {
 }
 
 export const BLOCKED_PHOTO_MESSAGE = SCREENING_MESSAGES.blocked;
+
+/** Problems with the photo itself: retrying will not help, so the member needs to know. */
+export const PHOTO_PROBLEM_STATUSES = new Set([413, 415, 422]);
+
+/**
+ * What a reply from the screening API means: a decision, 'pending' (try again later: busy,
+ * offline, an unexpected reply), or 'photo_problem' when the photo itself was refused.
+ */
+export function screeningFromReply(status: number, bodyText: string, now = new Date()): PhotoScreening | { status: 'photo_problem'; message?: string; code?: string } {
+  let body: Record<string, unknown> = {};
+  try {
+    body = JSON.parse(bodyText) as Record<string, unknown>;
+  } catch {
+    // Not JSON (a proxy error page): treated as unreachable.
+  }
+  if (status >= 200 && status < 300) {
+    const outcome = body.outcome;
+    return outcome === 'allowed' || outcome === 'limited' || outcome === 'blocked' ? { status: outcome, checkedAt: now.toISOString() } : { status: 'pending' };
+  }
+  if (PHOTO_PROBLEM_STATUSES.has(status)) {
+    const error = body.error && typeof body.error === 'object' ? body.error as { message?: unknown; code?: unknown } : {};
+    return { status: 'photo_problem', message: typeof error.message === 'string' ? error.message : undefined, code: typeof error.code === 'string' ? error.code : undefined };
+  }
+  return { status: 'pending' };
+}
