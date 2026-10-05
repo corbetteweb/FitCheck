@@ -27,7 +27,7 @@ export const creators: CreatorProfile[] = [
     handle: 'wearence',
     location: 'Everywhere',
     bio: 'Trends, garment stories, maker spotlights and care know-how from the Wearence team.',
-    styleTags: ['craft', 'care-repair'],
+    styleTags: ['craft'],
     visibility: 'public',
     baseFollowerCount: 1280,
     baseFollowingCount: 12,
