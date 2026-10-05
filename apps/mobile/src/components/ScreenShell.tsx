@@ -26,7 +26,10 @@ export function ScreenShell({ eyebrow, title, description, children, scrollRef }
         <View className="mx-auto w-full max-w-3xl items-start">
           <Image
             source={require('../../assets/branding/wearence-app-icon-solid.png')}
-            className="h-9 w-9 rounded-lg"
+            // A size in `style`, not only classes: on web a bundled image otherwise takes its
+            // file's own size (1024px) as an inline style, which overrides the classes.
+            style={{ width: 36, height: 36 }}
+            className="rounded-lg"
             resizeMode="contain"
             accessibilityRole="image"
             accessibilityLabel={`${brand.name} company icon`}
