@@ -54,7 +54,7 @@ const reviewers = parseReviewerTokens(process.env.REVIEWER_TOKENS);
 const policy = { ...DEFAULT_POLICY, reviewTargetBusinessDays: Number(process.env.REVIEW_TARGET_BUSINESS_DAYS) || DEFAULT_POLICY.reviewTargetBusinessDays };
 const email = await emailSender();
 // Applications that need a person go to the review team, who work them on atinuda.io.
-const reviewAlerts = { to: process.env.VERIFY_EMAIL || 'verify@atinuda.io', reviewUrl: process.env.REVIEW_URL || 'https://atinuda.io/fitcheck/verification' };
+const reviewAlerts = { to: process.env.VERIFY_EMAIL || 'verify@atinuda.io', reviewUrl: process.env.REVIEW_URL || 'https://atinuda.io/wearence/verification' };
 // The atinuda.io review page calls the API with a service token (REVIEWER_SERVICE_TOKENS="atinuda.io:token").
 const reviewerServices = parseStaffTokens(process.env.REVIEWER_SERVICE_TOKENS);
 // Parents' approval links point at this API's public address (PUBLIC_API_URL).
@@ -94,7 +94,7 @@ const care = new CareProviderService((url, init) => fetch(url, { ...init, signal
   ...DEFAULT_CARE_CONFIG,
   overpassUrl: process.env.OVERPASS_URL || DEFAULT_CARE_CONFIG.overpassUrl,
   nominatimUrl: process.env.NOMINATIM_URL || DEFAULT_CARE_CONFIG.nominatimUrl,
-  userAgent: process.env.OSM_CONTACT ? `FitCheck/0.1 (${process.env.OSM_CONTACT})` : DEFAULT_CARE_CONFIG.userAgent,
+  userAgent: process.env.OSM_CONTACT ? `Wearence/0.1 (${process.env.OSM_CONTACT})` : DEFAULT_CARE_CONFIG.userAgent,
 });
 
 // Photos are screened with Google Cloud Vision SafeSearch before they are shared. On Cloud
@@ -109,7 +109,7 @@ else if (!visionKey) console.warn('No GOOGLE_VISION_API_KEY: photos are not scre
 const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Number(process.env.SCREENING_MAX_PER_HOUR) || 60, endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
 
 const server = createApiServer({ corsOrigins, verification, moderation, care, screening }).listen(port, host, () => {
-  console.log(`FitCheck API listening on http://${host}:${port}`);
+  console.log(`Wearence API listening on http://${host}:${port}`);
 });
 
 // Cloud Run sends SIGTERM before stopping the server: save anything still pending first.

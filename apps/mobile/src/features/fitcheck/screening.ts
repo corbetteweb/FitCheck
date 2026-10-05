@@ -26,7 +26,7 @@ export function screeningNote(screening?: PhotoScreening) {
     case 'limited':
       return SCREENING_MESSAGES.limited;
     case 'blocked':
-      return 'This photo cannot be shared on FitCheck because it appears to contain sexual content. It stays on this device, and only you can see it.';
+      return 'This photo cannot be shared on Wearence because it appears to contain sexual content. It stays on this device, and only you can see it.';
     default:
       return undefined;
   }

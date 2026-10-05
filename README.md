@@ -1,6 +1,10 @@
-# FitCheck
+# Wearence
 
-> **Working product name:** FitCheck is currently being renamed because of trademark, domain, and market conflicts. References to FitCheck in the codebase are temporary until the replacement brand is selected.
+> **The product is Wearence** (formerly FitCheck). Everything people see says Wearence: the
+> app, emails, the parent approval page and the atinuda.io staff pages. The old name stays
+> only in internal identifiers: this repository, the `@fitcheck/*` packages, the
+> `fitcheck-api` Cloud Run service and its URL, Firestore collections and code names. Changing
+> those would move the API's address and stored data without changing anything users see.
 
 This is a cross-platform fashion platform by **Atinuda LLC** for documenting real wardrobes, understanding personal style, discovering fashion, preserving fashion knowledge, and extending the useful life and story of clothing.
 

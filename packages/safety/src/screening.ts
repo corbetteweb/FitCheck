@@ -19,8 +19,8 @@ const at = (value: Likelihood | undefined, level: Likelihood) => RANK[value ?? '
 
 export const SCREENING_MESSAGES: Record<ScreeningOutcome, string> = {
   allowed: 'This photo is fine to share.',
-  limited: 'Only you can see this photo. It may show more than FitCheck shares publicly.',
-  blocked: 'This photo cannot be shared on FitCheck because it appears to contain sexual content. Try a different photo.',
+  limited: 'Only you can see this photo. It may show more than Wearence shares publicly.',
+  blocked: 'This photo cannot be shared on Wearence because it appears to contain sexual content. Try a different photo.',
 };
 
 export function screeningDecision(safeSearch: SafeSearch, { minor = false }: { minor?: boolean } = {}): ScreeningDecision {

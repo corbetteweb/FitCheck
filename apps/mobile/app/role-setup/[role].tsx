@@ -145,7 +145,7 @@ export default function RoleSetupScreen() {
                 ? 'Our team will review your application and links. You will see the outcome here in Profile.'
                 : verificationApiEnabled
                 ? 'Your application is saved on this device but has not been sent for review yet.'
-                : 'This version of the app is not connected to FitCheck, so your application is saved on this device only and has not been sent for review.'}
+                : 'This version of the app is not connected to Wearence, so your application is saved on this device only and has not been sent for review.'}
               {' '}Until then, {info.label.toLowerCase()} tools and badges stay off.
             </Text>
           )}

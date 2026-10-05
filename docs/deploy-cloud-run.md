@@ -85,7 +85,7 @@ running in the wrong folder.
 gcloud run deploy fitcheck-api --source . --region us-central1 \
   --service-account "$SA" --allow-unauthenticated \
   --min-instances 0 --max-instances 1 \
-  --set-env-vars "NODE_ENV=production,DATA_STORE=firestore,SMTP_USER=verify@atinuda.io,EMAIL_FROM=FitCheck <verify@atinuda.io>,VERIFY_EMAIL=verify@atinuda.io,REPORTS_EMAIL=reports@atinuda.io,OSM_CONTACT=verify@atinuda.io" \
+  --set-env-vars "NODE_ENV=production,DATA_STORE=firestore,SMTP_USER=verify@atinuda.io,EMAIL_FROM=Wearence <verify@atinuda.io>,VERIFY_EMAIL=verify@atinuda.io,REPORTS_EMAIL=reports@atinuda.io,OSM_CONTACT=verify@atinuda.io" \
   --set-secrets "SMTP_PASS=smtp-pass:latest,REVIEWER_SERVICE_TOKENS=reviewer-service-tokens:latest,MODERATOR_TOKENS=moderator-tokens:latest"
 ```
 
@@ -102,7 +102,7 @@ Then set the settings that depend on that URL:
 ```sh
 URL=https://fitcheck-api-xxxxx-uc.a.run.app
 gcloud run services update fitcheck-api --region us-central1 \
-  --update-env-vars "PUBLIC_API_URL=$URL,REVIEW_URL=https://atinuda.io/fitcheck/verification,CORS_ORIGINS=https://YOUR-WEB-APP-ORIGIN"
+  --update-env-vars "PUBLIC_API_URL=$URL,REVIEW_URL=https://atinuda.io/wearence/verification,CORS_ORIGINS=https://YOUR-WEB-APP-ORIGIN"
 ```
 
 ## 5. Point the app and atinuda.io at it
