@@ -43,7 +43,7 @@ catalog on-device.
 | `VERIFY_EMAIL` | `verify@atinuda.io` | Told when an application needs a person to review it |
 | `REVIEW_URL` | `https://atinuda.io/fitcheck/verification` | Review page linked from that email |
 | `PUBLIC_API_URL` | `http://localhost:<PORT>` | This API's public address, used in the approval links emailed to parents |
-| `REVIEWER_SERVICE_TOKENS` | none | `name:token` pairs for services that review on behalf of signed-in staff, such as the atinuda.io review page. Each request must name the staff member in `X-Acting-Reviewer`. |
+| `REVIEWER_SERVICE_TOKENS` | none | `name:token` pairs for services that review on behalf of signed-in staff, such as the atinuda.io review page. Each request must name the staff member in `X-Acting-Reviewer` (verification) or `X-Acting-Moderator` (moderation). |
 | `SMTP_USER` / `SMTP_PASS` | none | Hostinger Email mailbox (full address) and its password. Required in production. |
 | `SMTP_HOST` | `smtp.hostinger.com` | SMTP server |
 | `SMTP_PORT` | `465` | `465` uses SSL. `587` uses STARTTLS, Hostinger's fallback. |
@@ -158,7 +158,10 @@ The app saves every report on the device first, then sends it. Reports that can'
 
 ### Moderation team
 
-Moderator calls send `Authorization: Bearer <moderator token>`.
+Moderator calls send `Authorization: Bearer <moderator token>`. The atinuda.io moderation page
+(signed-in Atinuda owners and admins) instead uses its service token from
+`REVIEWER_SERVICE_TOKENS` and names the signed-in person in `X-Acting-Moderator`, so each
+decision is recorded as `moderator:atinuda.io/<username>`.
 
 | Route | Purpose |
 | --- | --- |

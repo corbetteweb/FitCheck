@@ -1,30 +1,24 @@
 import type { IncomingMessage } from 'node:http';
 
-import { ApiError, bearer, readForm, readJson, type Reply, parseStaffTokens, type StaffToken } from '../http.ts';
+import { ApiError, bearer, readForm, readJson, type Reply, parseStaffTokens, type StaffToken, staffOrService } from '../http.ts';
 import { parentalRequestPage, parentalResultPage } from './parentalPage.ts';
-import { matchesHash } from './secrets.ts';
 import { applicantView, type ApplicationStatus, reviewerView, VerificationError, type VerificationService } from './service.ts';
 
 /** Reviewer tokens come from REVIEWER_TOKENS="name:token,name2:token2"; only hashes are kept. */
 export const parseReviewerTokens = parseStaffTokens;
 
-/** Who may act as a reviewer of record, e.g. "atinuda.io/tcorbette". */
-const ACTING_REVIEWER = /^[A-Za-z0-9._@-]{1,64}$/;
-
 /**
- * The reviewer behind a /review request. Reviewers use their own token; a trusted service
- * such as the atinuda.io review page uses a service token and names the signed-in staff
- * member in X-Acting-Reviewer, so each decision is still recorded against a person.
+ * The reviewer behind a /review request: their own token, or a trusted service (the
+ * atinuda.io review page) naming the signed-in staff member in X-Acting-Reviewer.
  */
 function reviewerFor(request: IncomingMessage, reviewers: StaffToken[], services: StaffToken[]) {
-  const token = bearer(request);
-  const reviewer = token ? reviewers.find((item) => matchesHash(token, item.hash)) : undefined;
-  if (reviewer) return reviewer.name;
-  const service = token ? services.find((item) => matchesHash(token, item.hash)) : undefined;
-  if (!service) throw new ApiError(401, 'unauthorized', 'Reviewer token required.');
-  const acting = String(request.headers['x-acting-reviewer'] ?? '').trim();
-  if (!ACTING_REVIEWER.test(acting)) throw new ApiError(400, 'acting_reviewer_required', 'X-Acting-Reviewer must name the staff member making this request.');
-  return `${service.name}/${acting}`;
+  try {
+    return staffOrService(request, reviewers, services, 'X-Acting-Reviewer', 'Reviewer');
+  } catch (error) {
+    // Keep the established error code for the review page.
+    if (error instanceof ApiError && error.code === 'acting_staff_required') throw new ApiError(400, 'acting_reviewer_required', error.message);
+    throw error;
+  }
 }
 
 const STATUSES: ApplicationStatus[] = ['awaiting_code', 'pending_review', 'approved', 'rejected'];

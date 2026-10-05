@@ -2,14 +2,15 @@ import type { IncomingMessage } from 'node:http';
 
 import type { ModerationCaseState } from '@fitcheck/safety';
 
-import { ApiError, readJson, type Reply, requireStaff, type StaffToken } from '../http.ts';
+import { ApiError, readJson, type Reply, type StaffToken, staffOrService } from '../http.ts';
 import { moderatorView, type ModerationService } from './service.ts';
 
 const STATES: ModerationCaseState[] = ['received', 'triaged', 'under_review', 'actioned', 'escalated', 'closed'];
 
 /**
  * POST /reports from the app, GET /moderation/enforcement for the app to apply actions, and
- * /moderation/cases/* for the moderation team (authorised by moderator tokens).
+ * /moderation/cases/* for the moderation team (moderator tokens, or a staff service token
+ * with X-Acting-Moderator).
  * Returns undefined when the path is not a moderation route.
  */
 export async function handleModerationRoute(
@@ -18,6 +19,7 @@ export async function handleModerationRoute(
   service: ModerationService,
   moderators: StaffToken[],
   now: () => Date,
+  services: StaffToken[] = [],
 ): Promise<Reply | undefined> {
   const { pathname } = url;
   const method = request.method;
@@ -31,7 +33,8 @@ export async function handleModerationRoute(
   if (pathname === '/moderation/enforcement' && method === 'GET') return { status: 200, body: service.enforcement() };
 
   if (pathname.startsWith('/moderation/cases')) {
-    const moderator = requireStaff(request, moderators, 'Moderator');
+    // A moderator's own token, or the atinuda.io staff page acting for a signed-in moderator.
+    const moderator = { name: staffOrService(request, moderators, services, 'X-Acting-Moderator', 'Moderator') };
 
     if (pathname === '/moderation/cases' && method === 'GET') {
       const state = url.searchParams.get('state') ?? undefined;

@@ -25,7 +25,7 @@ export type ApiOptions = {
   /** Local care providers from OpenStreetMap; omitted, /care is not served. */
   care?: CareProviderService;
   /** Reports and moderation; omitted, /reports and /moderation are not served. */
-  moderation?: { service: ModerationService; moderators: StaffToken[]; now?: () => Date };
+  moderation?: { service: ModerationService; moderators: StaffToken[]; services?: StaffToken[]; now?: () => Date };
 };
 
 function isSearchKind(value: string | null): value is CatalogSearchKind {
@@ -92,7 +92,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
   try {
     if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()), verification.reviewerServices);
     if (!reply && screening) reply = await handleScreeningRoute(request, url, screening);
-    if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()));
+    if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()), moderation.services);
   } catch (error) {
     failure = error;
   }

@@ -64,8 +64,9 @@ const verification = { service: new VerificationService(email, policy, () => new
 // Moderators are a separate group from verification reviewers (MODERATOR_TOKENS="name:token").
 // Urgent reports are emailed the moment they arrive, so they are handled out of hours too.
 const reportsEmail = process.env.REPORTS_EMAIL || 'reports@atinuda.io';
-const moderation = { service: new ModerationService(DEFAULT_MODERATION_POLICY, () => new Date(), { email, to: reportsEmail }, new Collection(CASES_COLLECTION, backend)), moderators: parseStaffTokens(process.env.MODERATOR_TOKENS) };
-if (!moderation.moderators.length) console.warn('No MODERATOR_TOKENS: reports are accepted but nobody can review them.');
+const moderation = { service: new ModerationService(DEFAULT_MODERATION_POLICY, () => new Date(), { email, to: reportsEmail }, new Collection(CASES_COLLECTION, backend)), moderators: parseStaffTokens(process.env.MODERATOR_TOKENS), services: reviewerServices };
+// The atinuda.io staff pages use the same service token for moderation (X-Acting-Moderator).
+if (!moderation.moderators.length && !reviewerServices.length) console.warn('No MODERATOR_TOKENS or REVIEWER_SERVICE_TOKENS: reports are accepted but nobody can review them.');
 
 // Load saved records before answering any request.
 const [applicationCount, caseCount] = await Promise.all([verification.service.load(), moderation.service.load()]);

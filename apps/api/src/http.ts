@@ -66,6 +66,25 @@ export function parseStaffTokens(value = ''): StaffToken[] {
   });
 }
 
+/** Who a service may act for, e.g. "tcorbette" (recorded as "atinuda.io/tcorbette"). */
+const ACTING_STAFF = /^[A-Za-z0-9._@-]{1,64}$/;
+
+/**
+ * The staff member behind a request. Staff use their own token; a trusted service such as
+ * an atinuda.io staff page uses a service token and names the signed-in person in
+ * `actingHeader`, so every decision is still recorded against a person.
+ */
+export function staffOrService(request: IncomingMessage, staff: StaffToken[], services: StaffToken[], actingHeader: string, label: string) {
+  const token = bearer(request);
+  const member = token ? staff.find((item) => matchesHash(token, item.hash)) : undefined;
+  if (member) return member.name;
+  const service = token ? services.find((item) => matchesHash(token, item.hash)) : undefined;
+  if (!service) throw new ApiError(401, 'unauthorized', `${label} token required.`);
+  const acting = String(request.headers[actingHeader.toLowerCase()] ?? '').trim();
+  if (!ACTING_STAFF.test(acting)) throw new ApiError(400, 'acting_staff_required', `${actingHeader} must name the staff member making this request.`);
+  return `${service.name}/${acting}`;
+}
+
 /** The staff member whose token authorises this request, or a 401. */
 export function requireStaff(request: IncomingMessage, staff: StaffToken[], label: string) {
   const token = bearer(request);
