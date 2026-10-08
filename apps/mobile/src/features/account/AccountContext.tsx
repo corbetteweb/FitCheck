@@ -64,9 +64,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     completeOnboarding: () => setState((current) => A.completeOnboarding(current)),
     setDisplayName: (name) => setState((current) => {
       const displayName = name.trim().slice(0, 60);
-      const next = { ...current, displayName };
-      if (!displayName) delete next.displayName;
-      return next;
+      if (!displayName) {
+        const { displayName: _discarded, ...next } = current;
+        return next;
+      }
+      return { ...current, displayName };
     }),
     setProfilePhoto: (uri) => setState((current) => {
       const next = { ...current, profilePhotoUri: uri };
