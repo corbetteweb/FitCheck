@@ -60,7 +60,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     web: {
       ...config.web,
       bundler: 'metro',
-      output: 'static',
+      // Outfit IDs are created on-device; browser deep links resolve at runtime.
+      output: 'single',
     },
     plugins: [
       'expo-router',
