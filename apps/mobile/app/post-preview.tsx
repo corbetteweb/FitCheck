@@ -13,7 +13,7 @@ import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 import { useNetworkStatus } from '@/features/network/useNetworkStatus';
 
 export default function PostPreviewScreen() {
-  const { draft, publishDraft, activeCloset, closets } = useFitCheck();
+  const { draft, publishDraft, activeCloset, closets, editingPublishedId } = useFitCheck();
   const [visibility, setVisibility] = useState<Visibility>(DEFAULT_VISIBILITY);
   const canShare = canShareFrom(activeCloset);
   const [isPublishing, setIsPublishing] = useState(false);
@@ -47,7 +47,11 @@ export default function PostPreviewScreen() {
   };
 
   return (
-    <ScreenShell eyebrow="Step 4 of 4" title="Ready to save?" description="Review your outfit and every tagged garment, then choose who can see it.">
+    <ScreenShell
+      eyebrow={editingPublishedId ? 'Edit outfit' : 'Step 4 of 4'}
+      title={editingPublishedId ? 'Save your changes?' : 'Ready to save?'}
+      description="Review your outfit and every tagged garment, then choose who can see it."
+    >
       <View className="gap-4">
         <PhotoGallery images={draft.images} garments={draft.garments} selectedGarmentId={highlighted} onSelectGarment={setHighlighted} />
         {draft.garments.length ? draft.garments.map((garment, index) => (
@@ -89,8 +93,8 @@ export default function PostPreviewScreen() {
             isRetrying={isPublishing}
           />
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={isPublishing ? 'Saving outfit' : canShare && visibility === 'community' ? 'Save and share outfit' : 'Save outfit privately'} accessibilityState={{ disabled: isPublishing, busy: isPublishing }} disabled={isPublishing} className="items-center rounded-full bg-primary px-5 py-4" onPress={() => void publish()}>
-          {isPublishing ? <ActivityIndicator accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : <Text className="font-semibold text-primary-foreground">{canShare && visibility === 'community' ? 'Save and share' : 'Save outfit'}</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel={isPublishing ? 'Saving outfit' : editingPublishedId ? 'Save outfit changes' : canShare && visibility === 'community' ? 'Save and share outfit' : 'Save outfit privately'} accessibilityState={{ disabled: isPublishing, busy: isPublishing }} disabled={isPublishing} className="items-center rounded-full bg-primary px-5 py-4" onPress={() => void publish()}>
+          {isPublishing ? <ActivityIndicator accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : <Text className="font-semibold text-primary-foreground">{editingPublishedId ? 'Save changes' : canShare && visibility === 'community' ? 'Save and share' : 'Save outfit'}</Text>}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Edit photos and garment details" accessibilityState={{ disabled: isPublishing }} disabled={isPublishing} className="items-center rounded-full border border-border bg-surface px-5 py-4" onPress={() => router.back()}>
           <Text className="font-semibold text-foreground">Edit photos and garments</Text>
