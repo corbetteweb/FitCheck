@@ -36,3 +36,11 @@ jobs:
 
       - name: Export web build
         run: npm run --workspace @fitcheck/mobile export:web
+
+      - name: Verify web deployment entry point
+        run: node scripts/verify-web-export.mjs
+        working-directory: apps/mobile
+
+      - name: Export Android and iOS bundles
+        run: npx expo export --platform android --platform ios --output-dir dist-native
+        working-directory: apps/mobile
