@@ -27,10 +27,8 @@ const PAPER = '#fbf6eb';
 const PAPER_DEEP = '#f1e7d7';
 const INK = '#1d1919';
 const PLUM = '#7b4d66';
-const DOCK = '#171720';
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', web: 'Georgia, serif' });
 const TABS_HEIGHT = 64;
-const DOCK_HEIGHT = 74;
 
 const PROFILE_TABS: { key: ProfileSection; label: string }[] = [
   { key: 'looks', label: 'Looks' },
@@ -118,37 +116,6 @@ function EmptyGallery({ title, description, action }: { title: string; descripti
   );
 }
 
-function ProfileDock({ bottom }: { bottom: number }) {
-  return (
-    <View style={[styles.dock, { height: DOCK_HEIGHT + bottom, paddingBottom: bottom }]}>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityLabel="Home"
-        style={styles.dockSideAction}
-        onPress={() => router.replace('/')}
-      >
-        <Text style={styles.dockIcon}>⌂</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Capture an outfit"
-        style={styles.cameraAction}
-        onPress={() => router.push('/capture')}
-      >
-        <Text style={styles.cameraIcon}>▣</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityLabel="Profile, selected"
-        accessibilityState={{ selected: true }}
-        style={styles.dockSideAction}
-      >
-        <Text style={styles.profileIcon}>○</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 export default function ProfileScreen() {
   const account = useAccount();
   const { isHydrated, closetOutfits, storageError } = useFitCheck();
@@ -159,7 +126,8 @@ export default function ProfileScreen() {
 
   // The portrait itself occupies about a third of a typical phone view. Profile details
   // extend the full expanded header to roughly half the view, then collapse to one row.
-  const expandedHeader = Math.min(470, Math.max(370, viewportHeight * 0.52));
+  const portraitHeight = Math.min(310, Math.max(220, viewportHeight * 0.34));
+  const expandedHeader = Math.min(492, Math.max(400, portraitHeight + 182));
   const compactHeader = insets.top + 92;
   const collapseDistance = Math.max(1, expandedHeader - compactHeader);
   const headerHeight = scrollY.interpolate({
@@ -175,6 +143,11 @@ export default function ProfileScreen() {
   const collapsedOpacity = scrollY.interpolate({
     inputRange: [collapseDistance * 0.62, collapseDistance],
     outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
+  const portraitOpacity = scrollY.interpolate({
+    inputRange: [0, collapseDistance * 0.42, collapseDistance * 0.72],
+    outputRange: [1, 0.72, 0],
     extrapolate: 'clamp',
   });
 
@@ -201,7 +174,7 @@ export default function ProfileScreen() {
         contentContainerStyle={{
           paddingTop: expandedHeader + TABS_HEIGHT + 24,
           paddingHorizontal: 16,
-          paddingBottom: DOCK_HEIGHT + insets.bottom + 36,
+          paddingBottom: 36,
         }}
         contentInsetAdjustmentBehavior="never"
         scrollEventThrottle={16}
@@ -267,8 +240,8 @@ export default function ProfileScreen() {
         )}
       </Animated.ScrollView>
 
-      <Animated.View style={[styles.hero, { height: headerHeight }]}>
-        <View style={[styles.portrait, { height: expandedHeader * 0.65 }]}>
+      <Animated.View pointerEvents="box-none" style={[styles.hero, { height: headerHeight }]}> 
+        <Animated.View pointerEvents="none" style={[styles.portrait, { height: portraitHeight, opacity: portraitOpacity }]}> 
           {profilePhoto ? (
             <Image
               source={{ uri: profilePhoto }}
@@ -286,7 +259,7 @@ export default function ProfileScreen() {
           <View style={styles.fadeTop} />
           <View style={styles.fadeMiddle} />
           <View style={styles.fadeBottom} />
-        </View>
+        </Animated.View>
 
         <Animated.View style={[styles.expandedIdentity, { opacity: expandedOpacity }]}>
           <Text numberOfLines={1} style={[styles.displayName, { fontFamily: SERIF }]}>
@@ -342,8 +315,6 @@ export default function ProfileScreen() {
       <Animated.View style={[styles.tabsLayer, { top: Animated.add(headerHeight, 8) }]}>
         <ProfileTabs active={section} onChange={setSection} />
       </Animated.View>
-
-      <ProfileDock bottom={insets.bottom} />
     </SafeAreaView>
   );
 }
@@ -500,37 +471,5 @@ const styles = StyleSheet.create({
     backgroundColor: PLUM,
   },
   emptyActionText: { color: '#fffaf5', fontSize: 15, fontWeight: '700' },
-  dock: {
-    position: 'absolute',
-    zIndex: 20,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    minHeight: DOCK_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    backgroundColor: DOCK,
-  },
-  dockSideAction: { minWidth: 80, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
-  dockIcon: { color: '#f8e6b7', fontSize: 30, lineHeight: 32 },
-  profileIcon: { color: '#fff9ec', fontSize: 33, lineHeight: 34 },
-  cameraAction: {
-    width: 72,
-    height: 72,
-    marginTop: -30,
-    borderRadius: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#f7df9e',
-    backgroundColor: '#ffe8ae',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 7,
-  },
-  cameraIcon: { color: DOCK, fontSize: 29, lineHeight: 31 },
 });
 
