@@ -48,7 +48,8 @@ export default function TabLayout() {
         options={{ title: 'Create', tabBarAccessibilityLabel: 'Create an outfit post', tabBarIcon: ({ focused }) => <TabIcon symbol="＋" focused={focused} /> }}
       />
       <Tabs.Screen name="portfolio" options={{ title: 'Portfolio', tabBarAccessibilityLabel: 'Portfolio', tabBarIcon: ({ focused }) => <TabIcon symbol="▦" focused={focused} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarAccessibilityLabel: 'Profile', tabBarStyle: { display: 'none' }, tabBarIcon: ({ focused }) => <TabIcon symbol="○" focused={focused} /> }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarAccessibilityLabel: 'Profile', tabBarIcon: ({ focused }) => <TabIcon symbol="○" focused={focused} /> }} />
     </Tabs>
   );
 }
+
