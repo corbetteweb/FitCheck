@@ -23,6 +23,7 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)" />
             <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
             <Stack.Screen name="roles" />
+            <Stack.Screen name="profile-settings" />
                 <Stack.Screen name="capture" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="review" />
                 <Stack.Screen name="categorize" />
