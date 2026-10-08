@@ -173,7 +173,7 @@ export default function ProfileScreen() {
   const firstRowWidth = Math.max(96, (viewportWidth - 56) / 3);
   const gridWidth = Math.max(150, (viewportWidth - 44) / 2);
   const profilePhoto = account.profilePhotoUri ? resolvePhoto(account.profilePhotoUri) : undefined;
-  const displayName = 'Demo profile';
+  const displayName = account.displayName?.trim() || 'Your name';
   const featuredRole = account.roles.find((membership) => membership.status === 'verified');
   const role = featuredRole ? ROLE_INFO[featuredRole.role].label : 'Style enthusiast';
   const wardrobeCount = wardrobeItems.length;
