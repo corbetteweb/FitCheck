@@ -43,6 +43,8 @@ export type RoleMembership = {
 };
 
 export type AccountState = {
+  /** Member-chosen public display name shown on their profile. */
+  displayName?: string;
   /** ISO date (YYYY-MM-DD). Private: never displayed, only used to derive the age band. */
   birthDate?: string;
   /** Where the member lives (ISO code, or OTHER); decides the minimum sign-up age. */
@@ -217,6 +219,7 @@ export function parseAccount(serialized: string | null, now = new Date()): Accou
     const parsed = JSON.parse(serialized) as Partial<AccountState> & { version?: number };
     if (parsed.version !== STORAGE_VERSION || !Array.isArray(parsed.roles) || !parsed.safety) return newAccount(now);
     const state: AccountState = { roles: parsed.roles, safety: parsed.safety };
+    if (typeof parsed.displayName === 'string' && parsed.displayName.trim()) state.displayName = parsed.displayName.trim().slice(0, 60);
     if (typeof parsed.birthDate === 'string') state.birthDate = parsed.birthDate;
     if (typeof parsed.countryCode === 'string') state.countryCode = parsed.countryCode;
     if (typeof parsed.onboardingCompletedAt === 'string') state.onboardingCompletedAt = parsed.onboardingCompletedAt;
