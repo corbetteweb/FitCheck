@@ -18,7 +18,7 @@ import { garmentName, tagImageId } from '@/features/fitcheck/outfits';
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { isHydrated, getPublishedFitCheck, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
+  const { isHydrated, getPublishedFitCheck, editPublished, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [highlighted, setHighlighted] = useState<string>();
@@ -94,6 +94,19 @@ export default function FitDetailScreen() {
             <GarmentKnowledge garment={garment} />
           </View>
         ))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Edit this outfit"
+          accessibilityHint="Change its photos and garment details"
+          className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-4"
+          onPress={() => {
+            editPublished(fit.id);
+            router.push('/categorize');
+          }}
+        >
+          <Text className="font-semibold text-primary-foreground">Edit photos and outfit</Text>
+        </Pressable>
+
         {canShareFrom(closet) ? (
           <View className="gap-2 rounded-card border border-border bg-surface p-5">
             <RadioChoice<Visibility>

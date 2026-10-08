@@ -20,6 +20,7 @@ type Action =
   | { type: 'setDraft'; draft: FitCheckDraft }
   | { type: 'resetDraft' }
   | { type: 'publish'; fitCheck: PublishedFitCheck }
+  | { type: 'updatePublished'; fitCheck: PublishedFitCheck }
   | { type: 'screened'; id: string; screening: PhotoScreening }
   | { type: 'photoKept'; from: string; to: string }
   | { type: 'deletePublished'; id: string }
@@ -37,6 +38,7 @@ function reducer(state: State, action: Action): State {
     case 'setDraft': return action.draft.images === state.draft.images && action.draft.garments === state.draft.garments ? state : { ...state, draft: action.draft };
     case 'resetDraft': return { ...state, draft: emptyDraft() };
     case 'publish': return { ...state, published: [action.fitCheck, ...state.published] };
+    case 'updatePublished': return { ...state, published: state.published.map((fit) => (fit.id === action.fitCheck.id ? action.fitCheck : fit)) };
     case 'screened': return { ...state, published: state.published.map((fit) => (fit.id === action.id ? { ...fit, screening: action.screening } : fit)) };
     case 'photoKept': return movePhoto(state, action.from, action.to);
     case 'deletePublished': return withoutOutfit(state, action.id).state;
@@ -58,6 +60,10 @@ type FitCheckContextValue = State & {
   setDraft: (draft: FitCheckDraft) => void;
   /** Save the draft to the active closet: private unless shared (never shared from a child's closet). */
   publishDraft: (options?: { visibility?: Visibility }) => Promise<PublishedFitCheck>;
+  /** The published outfit currently loaded into the editable draft. */
+  editingPublishedId?: string;
+  /** Load a published outfit into the existing photo and garment editor. */
+  editPublished: (id: string) => void;
   /** Remove a published outfit, and its photos when nothing else uses them. */
   deletePublished: (id: string) => void;
   /** Make an outfit private or share it; the outfit is kept either way. */
@@ -84,6 +90,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [isHydrated, setIsHydrated] = useState(false);
   const [storageError, setStorageError] = useState<StorageError>();
+  const [editingPublishedId, setEditingPublishedId] = useState<string>();
   const account = useAccount();
   const teen = account.ageBand === 'teen';
   const { isOffline } = useNetworkStatus();
@@ -116,7 +123,10 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
 
   // Stable identities so screens can autosave from effects without re-running them every render.
   const setDraft = useCallback((draft: FitCheckDraft) => dispatch({ type: 'setDraft', draft }), []);
-  const resetDraft = useCallback(() => dispatch({ type: 'resetDraft' }), []);
+  const resetDraft = useCallback(() => {
+    dispatch({ type: 'resetDraft' });
+    setEditingPublishedId(undefined);
+  }, []);
 
   useEffect(() => {
     if (isHydrated) void save(state);
@@ -200,6 +210,13 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'deleteCloset', id });
         deleteFiles(unusedPhotos);
       },
+      editingPublishedId,
+      editPublished: (id) => {
+        const fit = state.published.find((item) => item.id === id);
+        if (!fit) return;
+        dispatch({ type: 'setDraft', draft: { images: [...fit.images], garments: [...fit.garments] } });
+        setEditingPublishedId(id);
+      },
       setOutfitVisibility: (id, visibility) => {
         const fit = state.published.find((item) => item.id === id);
         if (!fit || (visibility === 'community' && !canShareFrom(closetOf(state.closets, fit)))) return;
@@ -238,19 +255,31 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
           }
           screening = combineScreenings(results);
         }
-        const fitCheck: PublishedFitCheck = { id: `fit-${Date.now()}`, closetId: activeCloset.id, visibility, images, garments, publishedAt: new Date().toISOString(), ...(screening ? { screening } : {}) };
+        const existing = editingPublishedId ? state.published.find((item) => item.id === editingPublishedId) : undefined;
+        const fitCheck: PublishedFitCheck = existing
+          ? { ...existing, visibility, images, garments, ...(screening ? { screening } : {}) }
+          : { id: `fit-${Date.now()}`, closetId: activeCloset.id, visibility, images, garments, publishedAt: new Date().toISOString(), ...(screening ? { screening } : {}) };
+        if (!screening) delete fitCheck.screening;
+        const published = existing
+          ? state.published.map((item) => (item.id === existing.id ? fitCheck : item))
+          : [fitCheck, ...state.published];
         // Persist before committing so a failed save leaves the draft untouched for a retry.
         try {
-          await saveFitCheckState({ ...state, draft: emptyDraft(), published: [fitCheck, ...state.published] });
+          await saveFitCheckState({ ...state, draft: emptyDraft(), published });
         } catch (error) {
           throw toAppError(error, { fallback: 'storage' });
         }
-        dispatch({ type: 'publish', fitCheck });
+        dispatch({ type: existing ? 'updatePublished' : 'publish', fitCheck });
         dispatch({ type: 'resetDraft' });
+        setEditingPublishedId(undefined);
+        if (existing) {
+          const kept = new Set(images.map((image) => image.uri));
+          deleteFiles(existing.images.filter((image) => !kept.has(image.uri)).map((image) => image.uri));
+        }
         return fitCheck;
       },
     };
-  }, [isHydrated, load, resetDraft, save, setDraft, state, storageError, teen]);
+  }, [editingPublishedId, isHydrated, load, resetDraft, save, setDraft, state, storageError, teen]);
 
   return <FitCheckContext.Provider value={value}>{children}</FitCheckContext.Provider>;
 }

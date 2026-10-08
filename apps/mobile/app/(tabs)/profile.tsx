@@ -1,5 +1,6 @@
 import Head from 'expo-router/head';
 import { router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -27,10 +28,8 @@ const PAPER = '#fbf6eb';
 const PAPER_DEEP = '#f1e7d7';
 const INK = '#1d1919';
 const PLUM = '#7b4d66';
-const DOCK = '#171720';
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', web: 'Georgia, serif' });
 const TABS_HEIGHT = 64;
-const DOCK_HEIGHT = 74;
 
 const PROFILE_TABS: { key: ProfileSection; label: string }[] = [
   { key: 'looks', label: 'Looks' },
@@ -70,11 +69,13 @@ function GalleryTile({
   index,
   width,
   title,
+  onEdit,
 }: {
   fit: PublishedFitCheck;
   index: number;
   width: number;
   title: string;
+  onEdit: () => void;
 }) {
   const cover = coverOf(fit);
   const compact = index < 3;
@@ -93,6 +94,18 @@ function GalleryTile({
         accessibilityRole="image"
         accessibilityLabel={cover ? imageLabel(cover, 0, fit.images.length) : title}
       />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={'Edit ' + title}
+        accessibilityHint="Opens the photos and garment details for this outfit"
+        hitSlop={8}
+        style={styles.tileMenu}
+        onPress={onEdit}
+      >
+        <View style={styles.menuLine} />
+        <View style={styles.menuLine} />
+        <View style={styles.menuLine} />
+      </Pressable>
       <View style={styles.tileCaption}>
         <Text numberOfLines={3} style={styles.tileTitle}>{title}</Text>
       </View>
@@ -118,40 +131,9 @@ function EmptyGallery({ title, description, action }: { title: string; descripti
   );
 }
 
-function ProfileDock({ bottom }: { bottom: number }) {
-  return (
-    <View style={[styles.dock, { height: DOCK_HEIGHT + bottom, paddingBottom: bottom }]}>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityLabel="Home"
-        style={styles.dockSideAction}
-        onPress={() => router.replace('/')}
-      >
-        <Text style={styles.dockIcon}>⌂</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Capture an outfit"
-        style={styles.cameraAction}
-        onPress={() => router.push('/capture')}
-      >
-        <Text style={styles.cameraIcon}>▣</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityLabel="Profile, selected"
-        accessibilityState={{ selected: true }}
-        style={styles.dockSideAction}
-      >
-        <Text style={styles.profileIcon}>○</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 export default function ProfileScreen() {
   const account = useAccount();
-  const { isHydrated, closetOutfits, storageError } = useFitCheck();
+  const { isHydrated, closetOutfits, storageError, editPublished } = useFitCheck();
   const [section, setSection] = useState<ProfileSection>('looks');
   const scrollY = useRef(new Animated.Value(0)).current;
   const { height: viewportHeight, width: viewportWidth } = useWindowDimensions();
@@ -159,7 +141,8 @@ export default function ProfileScreen() {
 
   // The portrait itself occupies about a third of a typical phone view. Profile details
   // extend the full expanded header to roughly half the view, then collapse to one row.
-  const expandedHeader = Math.min(470, Math.max(370, viewportHeight * 0.52));
+  const portraitHeight = Math.min(360, Math.max(260, viewportHeight * 0.4));
+  const expandedHeader = Math.min(542, Math.max(442, portraitHeight + 182));
   const compactHeader = insets.top + 92;
   const collapseDistance = Math.max(1, expandedHeader - compactHeader);
   const headerHeight = scrollY.interpolate({
@@ -177,6 +160,11 @@ export default function ProfileScreen() {
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
+  const portraitOpacity = scrollY.interpolate({
+    inputRange: [0, collapseDistance * 0.42, collapseDistance * 0.72],
+    outputRange: [1, 0.72, 0],
+    extrapolate: 'clamp',
+  });
 
   const wardrobeItems = useMemo(
     () => closetOutfits.flatMap((fit) => fit.garments.map((garment) => ({ fit, garment }))),
@@ -185,7 +173,7 @@ export default function ProfileScreen() {
   const firstRowWidth = Math.max(96, (viewportWidth - 56) / 3);
   const gridWidth = Math.max(150, (viewportWidth - 44) / 2);
   const profilePhoto = account.profilePhotoUri ? resolvePhoto(account.profilePhotoUri) : undefined;
-  const displayName = 'Demo profile';
+  const displayName = account.displayName?.trim() || 'Your name';
   const featuredRole = account.roles.find((membership) => membership.status === 'verified');
   const role = featuredRole ? ROLE_INFO[featuredRole.role].label : 'Style enthusiast';
   const wardrobeCount = wardrobeItems.length;
@@ -201,7 +189,7 @@ export default function ProfileScreen() {
         contentContainerStyle={{
           paddingTop: expandedHeader + TABS_HEIGHT + 24,
           paddingHorizontal: 16,
-          paddingBottom: DOCK_HEIGHT + insets.bottom + 36,
+          paddingBottom: 36,
         }}
         contentInsetAdjustmentBehavior="never"
         scrollEventThrottle={16}
@@ -229,6 +217,10 @@ export default function ProfileScreen() {
                   index={index}
                   width={index < 3 ? firstRowWidth : gridWidth}
                   title={lookTitle(fit)}
+                  onEdit={() => {
+                    editPublished(fit.id);
+                    router.push('/categorize');
+                  }}
                 />
               ))}
             </View>
@@ -249,6 +241,10 @@ export default function ProfileScreen() {
                   index={index}
                   width={index < 3 ? firstRowWidth : gridWidth}
                   title={garmentName(garment)}
+                  onEdit={() => {
+                    editPublished(fit.id);
+                    router.push('/categorize');
+                  }}
                 />
               ))}
             </View>
@@ -267,8 +263,8 @@ export default function ProfileScreen() {
         )}
       </Animated.ScrollView>
 
-      <Animated.View style={[styles.hero, { height: headerHeight }]}>
-        <View style={[styles.portrait, { height: expandedHeader * 0.65 }]}>
+      <Animated.View pointerEvents="box-none" style={[styles.hero, { height: headerHeight }]}> 
+        <Animated.View pointerEvents="none" style={[styles.portrait, { height: portraitHeight, opacity: portraitOpacity }]}> 
           {profilePhoto ? (
             <Image
               source={{ uri: profilePhoto }}
@@ -283,10 +279,15 @@ export default function ProfileScreen() {
               <Text style={styles.fallbackText}>Add a portrait in Settings</Text>
             </View>
           )}
-          <View style={styles.fadeTop} />
-          <View style={styles.fadeMiddle} />
-          <View style={styles.fadeBottom} />
-        </View>
+          <LinearGradient
+            colors={['rgba(251,246,235,0)', 'rgba(251,246,235,0.14)', 'rgba(251,246,235,0.58)', PAPER]}
+            locations={[0, 0.28, 0.68, 1]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            dither
+            style={styles.portraitGradient}
+          />
+        </Animated.View>
 
         <Animated.View style={[styles.expandedIdentity, { opacity: expandedOpacity }]}>
           <Text numberOfLines={1} style={[styles.displayName, { fontFamily: SERIF }]}>
@@ -330,20 +331,26 @@ export default function ProfileScreen() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Profile settings"
+          accessibilityLabel="Open profile menu"
           style={[styles.settingsAction, { top: insets.top + 12 }]}
           onPress={() => router.push('/profile-settings')}
         >
-          <Animated.Text style={[styles.settingsText, { opacity: expandedOpacity }]}>Settings</Animated.Text>
-          <Animated.Text style={[styles.settingsGear, { opacity: collapsedOpacity }]}>⚙</Animated.Text>
+          <Animated.View style={[styles.headerMenuLines, { opacity: expandedOpacity }]}> 
+            <View style={[styles.headerMenuLine, styles.headerMenuLineLight]} />
+            <View style={[styles.headerMenuLine, styles.headerMenuLineLight]} />
+            <View style={[styles.headerMenuLine, styles.headerMenuLineLight]} />
+          </Animated.View>
+          <Animated.View style={[styles.headerMenuLines, { opacity: collapsedOpacity }]}> 
+            <View style={styles.headerMenuLine} />
+            <View style={styles.headerMenuLine} />
+            <View style={styles.headerMenuLine} />
+          </Animated.View>
         </Pressable>
       </Animated.View>
 
       <Animated.View style={[styles.tabsLayer, { top: Animated.add(headerHeight, 8) }]}>
         <ProfileTabs active={section} onChange={setSection} />
       </Animated.View>
-
-      <ProfileDock bottom={insets.bottom} />
     </SafeAreaView>
   );
 }
@@ -380,29 +387,12 @@ const styles = StyleSheet.create({
   },
   fallbackLetter: { color: '#f7ead3', fontSize: 92, lineHeight: 100 },
   fallbackText: { marginTop: 8, color: '#fff8ed', fontSize: 14, fontWeight: '600' },
-  fadeTop: {
-    position: 'absolute',
-    right: 0,
-    bottom: 86,
-    left: 0,
-    height: 64,
-    backgroundColor: 'rgba(251,246,235,0.18)',
-  },
-  fadeMiddle: {
-    position: 'absolute',
-    right: 0,
-    bottom: 42,
-    left: 0,
-    height: 70,
-    backgroundColor: 'rgba(251,246,235,0.58)',
-  },
-  fadeBottom: {
+  portraitGradient: {
     position: 'absolute',
     right: 0,
     bottom: 0,
     left: 0,
-    height: 68,
-    backgroundColor: PAPER,
+    height: '52%',
   },
   expandedIdentity: {
     position: 'absolute',
@@ -444,8 +434,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  settingsText: { position: 'absolute', color: '#fffaf2', fontSize: 15, fontWeight: '600' },
-  settingsGear: { position: 'absolute', color: INK, fontSize: 28 },
+  headerMenuLines: { position: 'absolute', alignItems: 'flex-end', justifyContent: 'center', gap: 5 },
+  headerMenuLine: { width: 24, height: 2.5, borderRadius: 2, backgroundColor: INK },
+  headerMenuLineLight: { backgroundColor: '#fffaf2' },
   tabsLayer: {
     position: 'absolute',
     zIndex: 11,
@@ -468,6 +459,19 @@ const styles = StyleSheet.create({
   activeTabLabel: { color: '#fffaf5' },
   gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { overflow: 'hidden', borderRadius: 18, backgroundColor: '#d6c8b6' },
+  tileMenu: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderRadius: 22,
+    backgroundColor: 'rgba(29,25,25,0.72)',
+  },
+  menuLine: { width: 18, height: 2, borderRadius: 1, backgroundColor: '#fffaf5' },
   tileCaption: {
     position: 'absolute',
     right: 0,
@@ -500,37 +504,5 @@ const styles = StyleSheet.create({
     backgroundColor: PLUM,
   },
   emptyActionText: { color: '#fffaf5', fontSize: 15, fontWeight: '700' },
-  dock: {
-    position: 'absolute',
-    zIndex: 20,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    minHeight: DOCK_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    backgroundColor: DOCK,
-  },
-  dockSideAction: { minWidth: 80, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
-  dockIcon: { color: '#f8e6b7', fontSize: 30, lineHeight: 32 },
-  profileIcon: { color: '#fff9ec', fontSize: 33, lineHeight: 34 },
-  cameraAction: {
-    width: 72,
-    height: 72,
-    marginTop: -30,
-    borderRadius: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#f7df9e',
-    backgroundColor: '#ffe8ae',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 7,
-  },
-  cameraIcon: { color: DOCK, fontSize: 29, lineHeight: 31 },
 });
 

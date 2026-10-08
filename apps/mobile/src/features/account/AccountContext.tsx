@@ -15,6 +15,7 @@ type AccountContextValue = A.AccountState & {
   setBirthDate: (birthDate: string, countryCode?: string) => A.AgeBand;
   chooseRoles: (roles: A.Role[]) => void;
   completeOnboarding: () => void;
+  setDisplayName: (name: string) => void;
   setProfilePhoto: (uri?: string) => void;
   /** Returns field errors, or undefined when the setup was saved. */
   submitRoleSetup: (setup: RoleSetup) => Record<string, string | undefined> | undefined;
@@ -61,6 +62,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     },
     chooseRoles: (roles) => setState((current) => A.chooseRoles(current, roles)),
     completeOnboarding: () => setState((current) => A.completeOnboarding(current)),
+    setDisplayName: (name) => setState((current) => {
+      const displayName = name.trim().slice(0, 60);
+      if (!displayName) {
+        const { displayName: _discarded, ...next } = current;
+        return next;
+      }
+      return { ...current, displayName };
+    }),
     setProfilePhoto: (uri) => setState((current) => {
       const next = { ...current, profilePhotoUri: uri };
       if (!uri) delete next.profilePhotoUri;

@@ -5,14 +5,14 @@ import { needsSetup, ROLE_INFO, ROLE_STATUS_LABELS } from '@/features/account/ac
 import { VERIFICATION_STATUS_LABELS } from '@/features/account/verification';
 import { fetchApplication, resendParentRequest } from '@/features/account/verificationService';
 import { CodeEntry } from '@/components/account/CodeEntry';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAccount } from '@/features/account/AccountContext';
 import { styleTagLabel } from '@/features/feed/styleTags';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 import { router } from 'expo-router';
-import { Image, Text, View } from 'react-native';
+import { Image, Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 import { deletePhoto, resolvePhoto } from '@/features/photos/photoStore';
 import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
@@ -26,6 +26,19 @@ export default function ProfileScreen() {
   const [checking, setChecking] = useState<string>();
   const [checkMessage, setCheckMessage] = useState<string>();
   const [photoMessage, setPhotoMessage] = useState<string>();
+  const [displayName, setDisplayName] = useState(account.displayName ?? '');
+  const [nameMessage, setNameMessage] = useState<string>();
+  useEffect(() => setDisplayName(account.displayName ?? ''), [account.displayName]);
+  const saveDisplayName = () => {
+    const name = displayName.trim();
+    if (!name) {
+      setNameMessage('Enter the name you want shown on your profile.');
+      return;
+    }
+    account.setDisplayName(name);
+    setDisplayName(name);
+    setNameMessage('Name saved.');
+  };
   const chooseProfilePhoto = async () => {
     setPhotoMessage(undefined);
     try {
@@ -87,9 +100,32 @@ export default function ProfileScreen() {
             </View>
           )}
           <View className="flex-1 gap-1">
-            <Text className="text-2xl font-bold text-foreground">Demo profile</Text>
+            <Text className="text-2xl font-bold text-foreground">{account.displayName || 'Add your name'}</Text>
             <Text className="text-sm text-subtle">Worcester, Massachusetts · Style enthusiast</Text>
           </View>
+        </View>
+        <View className="gap-2">
+          <Text className="font-semibold text-foreground">Profile name</Text>
+          <TextInput
+            accessibilityLabel="Profile name"
+            autoCapitalize="words"
+            autoComplete="name"
+            enterKeyHint="done"
+            maxLength={60}
+            value={displayName}
+            placeholder="Enter your name"
+            placeholderTextColor="#71717a"
+            className="min-h-11 rounded-2xl border border-control-border bg-surface px-4 py-4 text-foreground"
+            onChangeText={(value) => {
+              setDisplayName(value);
+              setNameMessage(undefined);
+            }}
+            onSubmitEditing={saveDisplayName}
+          />
+          <Pressable accessibilityRole="button" accessibilityLabel="Save profile name" className="min-h-11 items-center justify-center self-start rounded-full bg-primary px-5 py-3" onPress={saveDisplayName}>
+            <Text className="font-semibold text-primary-foreground">Save name</Text>
+          </Pressable>
+          {nameMessage ? <Text accessibilityLiveRegion="polite" role="status" className="text-sm font-semibold text-foreground">{nameMessage}</Text> : null}
         </View>
         <View className="flex-row flex-wrap gap-3">
           <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => void chooseProfilePhoto()}>
