@@ -25,8 +25,8 @@ jobs:
       profile: preview
 
   build_ios:
-    name: Build iOS Preview
+    name: Build iOS Simulator Preview
     type: build
     params:
       platform: ios
-      profile: preview
+      profile: preview-simulator
