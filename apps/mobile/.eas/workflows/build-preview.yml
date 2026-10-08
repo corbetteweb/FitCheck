@@ -1,4 +1,4 @@
-name: Build Wearence Preview
+name: Build and Deploy Wearence Preview
 
 on:
   push:
@@ -11,6 +11,12 @@ on:
       - package-lock.json
 
 jobs:
+  deploy_web:
+    name: Export and Deploy Web Preview
+    type: deploy
+    params:
+      alias: preview
+
   build_android:
     name: Build Android Preview
     type: build
