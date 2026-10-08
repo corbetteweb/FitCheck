@@ -89,7 +89,7 @@ function GalleryTile({
         uri={cover?.uri}
         resizeMode="cover"
         className="h-full w-full"
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
         accessibilityRole="image"
         accessibilityLabel={cover ? imageLabel(cover, 0, fit.images.length) : title}
       />
@@ -273,7 +273,7 @@ export default function ProfileScreen() {
             <Image
               source={{ uri: profilePhoto }}
               resizeMode="cover"
-              style={StyleSheet.absoluteFillObject}
+              style={StyleSheet.absoluteFill}
               accessibilityRole="image"
               accessibilityLabel="Your profile photo"
             />
@@ -369,7 +369,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#8d7567',
   },
   photoFallback: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#8d7567',
@@ -529,3 +533,4 @@ const styles = StyleSheet.create({
   },
   cameraIcon: { color: DOCK, fontSize: 29, lineHeight: 31 },
 });
+
