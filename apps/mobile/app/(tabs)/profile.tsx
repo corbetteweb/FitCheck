@@ -1,195 +1,531 @@
-import { FeatureCard } from '@/components/FeatureCard';
-import { ScreenShell } from '@/components/ScreenShell';
-import { CreatorRow } from '@/components/social/CreatorRow';
-import { needsSetup, ROLE_INFO, ROLE_STATUS_LABELS } from '@/features/account/account';
-import { VERIFICATION_STATUS_LABELS } from '@/features/account/verification';
-import { fetchApplication, resendParentRequest } from '@/features/account/verificationService';
-import { CodeEntry } from '@/components/account/CodeEntry';
-import { useState } from 'react';
-import { useAccount } from '@/features/account/AccountContext';
-import { styleTagLabel } from '@/features/feed/styleTags';
-import { usePreferences } from '@/features/preferences/PreferencesContext';
-import { creators } from '@/features/social/creators';
-import { useSocial } from '@/features/social/SocialContext';
+import Head from 'expo-router/head';
 import { router } from 'expo-router';
-import { Image, Text, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import {
+  Animated,
+  Image,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { Pressable } from '@/components/Pressable';
-import { deletePhoto, resolvePhoto } from '@/features/photos/photoStore';
-import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
+import { OutfitPhoto } from '@/components/OutfitPhoto';
+import { brand } from '@/config/brand';
+import { ROLE_INFO } from '@/features/account/account';
+import { useAccount } from '@/features/account/AccountContext';
+import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { coverOf, garmentName, imageLabel, type PublishedFitCheck } from '@/features/fitcheck/outfits';
+import { resolvePhoto } from '@/features/photos/photoStore';
 
-export default function ProfileScreen() {
-  const { followingIds, myFollowingCount, statusFor, storageError } = useSocial();
-  const followed = creators.filter((creator) => followingIds.includes(creator.id));
-  const requested = creators.filter((creator) => statusFor(creator.id) === 'pending');
-  const { styleInterests } = usePreferences();
-  const account = useAccount();
-  const [checking, setChecking] = useState<string>();
-  const [checkMessage, setCheckMessage] = useState<string>();
-  const [photoMessage, setPhotoMessage] = useState<string>();
-  const chooseProfilePhoto = async () => {
-    setPhotoMessage(undefined);
-    try {
-      const uri = await pickOutfitPhoto('library');
-      if (!uri) return;
-      const previous = account.profilePhotoUri;
-      account.setProfilePhoto(uri);
-      if (previous && previous !== uri) void deletePhoto(previous).catch(() => undefined);
-    } catch (error) {
-      setPhotoMessage(error instanceof Error ? error.message : 'Could not choose that photo.');
-    }
-  };
-  const removeProfilePhoto = () => {
-    const previous = account.profilePhotoUri;
-    account.setProfilePhoto(undefined);
-    if (previous) void deletePhoto(previous).catch(() => undefined);
-  };
-  const checkStatus = async (role: (typeof account.roles)[number]) => {
-    const verification = role.verification;
-    if (!verification?.applicationId || !verification.applicantToken) return;
-    setChecking(role.role);
-    setCheckMessage(undefined);
-    try {
-      const view = await fetchApplication(verification.applicationId, verification.applicantToken);
-      account.syncApplication(role.role, view);
-      setCheckMessage(`${ROLE_INFO[role.role].label}: ${VERIFICATION_STATUS_LABELS[view.status]}.`);
-    } catch {
-      setCheckMessage('Could not check right now. Try again in a moment.');
-    } finally {
-      setChecking(undefined);
-    }
-  };
-  /** Send the parent or guardian a fresh approval link. */
-  const resendToParent = async (role: (typeof account.roles)[number]) => {
-    const verification = role.verification;
-    if (!verification?.applicationId || !verification.applicantToken) return;
-    setChecking(role.role);
-    setCheckMessage(undefined);
-    try {
-      const view = await resendParentRequest(verification.applicationId, verification.applicantToken);
-      account.syncApplication(role.role, view);
-      setCheckMessage(`${ROLE_INFO[role.role].label}: we sent your parent or guardian a new link.`);
-    } catch (error) {
-      setCheckMessage(error instanceof Error && error.message ? error.message : 'Could not send it right now. Try again in a moment.');
-    } finally {
-      setChecking(undefined);
-    }
-  };
+type ProfileSection = 'looks' | 'wardrobe' | 'saved';
 
+const PAPER = '#fbf6eb';
+const PAPER_DEEP = '#f1e7d7';
+const INK = '#1d1919';
+const PLUM = '#7b4d66';
+const DOCK = '#171720';
+const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', web: 'Georgia, serif' });
+const TABS_HEIGHT = 64;
+const DOCK_HEIGHT = 74;
+
+const PROFILE_TABS: { key: ProfileSection; label: string }[] = [
+  { key: 'looks', label: 'Looks' },
+  { key: 'wardrobe', label: 'Wardrobe' },
+  { key: 'saved', label: 'Saved' },
+];
+
+function lookTitle(fit: PublishedFitCheck) {
+  const garment = fit.garments[0];
+  return garment ? garmentName(garment) : 'Outfit';
+}
+
+function ProfileTabs({ active, onChange }: { active: ProfileSection; onChange: (section: ProfileSection) => void }) {
   return (
-    <ScreenShell title="Your style" description="A living record of what you wear, keep, care for, repair, and make your own.">
-      <View className="gap-5">
-        <View className="flex-row items-center gap-4">
-          {account.profilePhotoUri ? (
-            <Image source={{ uri: resolvePhoto(account.profilePhotoUri) }} style={{ width: 72, height: 72, borderRadius: 36 }} accessibilityRole="image" accessibilityLabel="Your profile photo" />
-          ) : (
-            <View className="items-center justify-center rounded-full border border-control-border bg-muted" style={{ width: 72, height: 72 }} accessibilityRole="image" accessibilityLabel="No profile photo yet">
-              <Text className="text-2xl text-subtle">○</Text>
-            </View>
-          )}
-          <View className="flex-1 gap-1">
-            <Text className="text-2xl font-bold text-foreground">Demo profile</Text>
-            <Text className="text-sm text-subtle">Worcester, Massachusetts · Style enthusiast</Text>
-          </View>
-        </View>
-        <View className="flex-row flex-wrap gap-3">
-          <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => void chooseProfilePhoto()}>
-            <Text className="font-semibold text-foreground">{account.profilePhotoUri ? 'Change profile photo' : 'Choose profile photo'}</Text>
+    <View style={styles.tabs} role="tablist" aria-label="Profile sections">
+      {PROFILE_TABS.map((tab) => {
+        const selected = active === tab.key;
+        return (
+          <Pressable
+            key={tab.key}
+            role="tab"
+            aria-selected={selected}
+            accessibilityLabel={tab.label}
+            style={[styles.tab, selected && styles.activeTab]}
+            onPress={() => onChange(tab.key)}
+          >
+            <Text style={[styles.tabLabel, selected && styles.activeTabLabel]}>{tab.label}</Text>
           </Pressable>
-          {account.profilePhotoUri ? (
-            <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={removeProfilePhoto}>
-              <Text className="font-semibold text-foreground">Remove photo</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        {photoMessage ? <Text accessibilityRole="alert" className="text-sm font-semibold text-danger">{photoMessage}</Text> : null}
-        <View className="gap-3">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Roles</Text>
-          {account.roles.map((membership) => {
-            const label = ROLE_INFO[membership.role].label;
-            const status = membership.status === 'pending_verification' && membership.verification ? VERIFICATION_STATUS_LABELS[membership.verification.status] : ROLE_STATUS_LABELS[membership.status];
-            const action = needsSetup(membership) ? 'Finish setup' : ROLE_INFO[membership.role].requiresVerification && membership.status !== 'verified' ? 'Edit setup' : undefined;
-            return (
-              <View key={membership.role} className="gap-2 rounded-card border border-border bg-surface p-4">
-                <View accessible accessibilityLabel={`${label}: ${status}`} className="flex-row flex-wrap items-center justify-between gap-2">
-                  <Text className="font-semibold text-foreground">{label}</Text>
-                  <Text className="text-sm font-semibold text-foreground">{membership.status === 'verified' ? '✓ ' : ''}{status}</Text>
-                </View>
-                {membership.setup?.role === 'maker' && membership.setup.shopName?.trim() ? <Text className="text-sm text-foreground">{membership.setup.shopName.trim()}</Text> : null}
-                {membership.verification && membership.status !== 'verified' ? <Text className="text-xs leading-5 text-subtle">{membership.verification.reason}</Text> : null}
-                {membership.status === 'pending_verification' && membership.verification?.status === 'awaiting_code' && membership.verification.applicationId && membership.verification.applicantToken ? (
-                  <CodeEntry role={membership.role} applicationId={membership.verification.applicationId} applicantToken={membership.verification.applicantToken} workEmail={membership.verification.workEmail} />
-                ) : null}
-                {membership.status === 'pending_verification' && membership.verification?.status === 'awaiting_parent' && membership.verification.applicationId ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Email my parent or guardian again about ${label}`} accessibilityState={{ busy: checking === membership.role }} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => void resendToParent(membership)}>
-                    <Text className="text-sm font-semibold text-foreground">{checking === membership.role ? 'Sending…' : 'Email my parent again'}</Text>
-                  </Pressable>
-                ) : null}
-                {membership.status === 'pending_verification' && (membership.verification?.status === 'pending_review' || membership.verification?.status === 'awaiting_parent') && membership.verification.applicationId ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Check for updates on ${label}`} accessibilityState={{ busy: checking === membership.role }} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => void checkStatus(membership)}>
-                    <Text className="text-sm font-semibold text-foreground">{checking === membership.role ? 'Checking…' : 'Check for updates'}</Text>
-                  </Pressable>
-                ) : null}
-                {membership.setup && (membership.role === 'stylist' || membership.role === 'brand' || membership.role === 'retailer') ? (
-                  <Pressable accessibilityRole="link" accessibilityLabel={`View your ${label.toLowerCase()} profile`} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => router.push({ pathname: '/pro-profile/[role]', params: { role: membership.role } })}>
-                    <Text className="text-sm font-semibold text-foreground">View profile</Text>
-                  </Pressable>
-                ) : null}
-                {action ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${action} for ${label}`} className="min-h-11 justify-center self-start rounded-full border border-control-border bg-background px-4 py-2" onPress={() => router.push({ pathname: '/role-setup/[role]', params: { role: membership.role } })}>
-                    <Text className="text-sm font-semibold text-foreground">{action}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })}
-          {checkMessage ? <Text role="status" accessibilityLiveRegion="polite" className="text-sm text-foreground">{checkMessage}</Text> : null}
-          {account.roles.some((membership) => membership.status === 'pending_verification') ? (
-            <Text className="text-xs leading-5 text-subtle">Roles waiting for verification have no badge or professional tools yet.</Text>
-          ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="Add or change roles" className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/roles')}>
-            <Text className="font-semibold text-foreground">Add or change roles</Text>
-          </Pressable>
-          {account.safety.profileVisibility === 'private' ? (
-            <Text className="text-xs leading-5 text-subtle">Your profile is private: only people you approve can see your outfits.</Text>
-          ) : null}
-        </View>
-        <View className="gap-3">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Style interests</Text>
-          <Text className="text-sm leading-5 text-subtle">
-            {styleInterests.length ? styleInterests.map(styleTagLabel).join(' · ') : 'None chosen yet. Your feed is ordered by who you follow and what is new.'}
-          </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Edit style interests" className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/interests')}>
-            <Text className="font-semibold text-foreground">Edit style interests</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Blocked accounts" className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/blocked')}>
-            <Text className="font-semibold text-foreground">Blocked accounts</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Personalization settings" className="min-h-11 items-center justify-center self-start rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => router.push('/personalization')}>
-            <Text className="font-semibold text-foreground">Personalization settings</Text>
-          </Pressable>
-        </View>
-        <View className="gap-3">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">
-            Following · {myFollowingCount}
-          </Text>
-          {storageError ? <Text accessibilityRole="alert" className="text-sm text-danger">{storageError}</Text> : null}
-          {followed.length ? followed.map((creator) => <CreatorRow key={creator.id} creator={creator} />) : (
-            <Text className="text-sm text-subtle">You are not following anyone yet. Find creators on Home.</Text>
-          )}
-          {requested.length ? (
-            <>
-              <Text className="mt-2 font-semibold text-foreground">Requests sent · {requested.length}</Text>
-              {requested.map((creator) => <CreatorRow key={creator.id} creator={creator} />)}
-            </>
-          ) : null}
-        </View>
-        <View className="gap-3">
-          <FeatureCard title="Styleprint" description="Workwear · classic layers · earth tones · durable materials · repeat wear" />
-          <FeatureCard title="Wardrobe story" description="12 outfits · 21 garments · 4 pieces reworn this month · 2 repairs recorded" />
-          <FeatureCard title="Care matters" description="Your saved care interests: leather care, tailoring, denim repair, and knitwear." />
-        </View>
-        <Text className="text-xs leading-5 text-subtle">Demo data is illustrative. Your real profile will grow from the garments, outfits, care history, and preferences you choose to share.</Text>
-      </View>
-    </ScreenShell>
+        );
+      })}
+    </View>
   );
 }
+
+function GalleryTile({
+  fit,
+  index,
+  width,
+  title,
+}: {
+  fit: PublishedFitCheck;
+  index: number;
+  width: number;
+  title: string;
+}) {
+  const cover = coverOf(fit);
+  const compact = index < 3;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={'View ' + title + ' outfit details'}
+      style={[styles.tile, { width, height: compact ? 210 : 310 }]}
+      onPress={() => router.push({ pathname: '/fit/[id]', params: { id: fit.id } })}
+    >
+      <OutfitPhoto
+        uri={cover?.uri}
+        resizeMode="cover"
+        className="h-full w-full"
+        style={StyleSheet.absoluteFillObject}
+        accessibilityRole="image"
+        accessibilityLabel={cover ? imageLabel(cover, 0, fit.images.length) : title}
+      />
+      <View style={styles.tileCaption}>
+        <Text numberOfLines={3} style={styles.tileTitle}>{title}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function EmptyGallery({ title, description, action }: { title: string; description: string; action?: string }) {
+  return (
+    <View style={styles.emptyCard}>
+      <Text style={[styles.emptyTitle, { fontFamily: SERIF }]}>{title}</Text>
+      <Text style={styles.emptyDescription}>{description}</Text>
+      {action ? (
+        <Pressable
+          accessibilityRole="button"
+          style={styles.emptyAction}
+          onPress={() => router.push('/capture')}
+        >
+          <Text style={styles.emptyActionText}>{action}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function ProfileDock({ bottom }: { bottom: number }) {
+  return (
+    <View style={[styles.dock, { height: DOCK_HEIGHT + bottom, paddingBottom: bottom }]}>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityLabel="Home"
+        style={styles.dockSideAction}
+        onPress={() => router.replace('/')}
+      >
+        <Text style={styles.dockIcon}>⌂</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Capture an outfit"
+        style={styles.cameraAction}
+        onPress={() => router.push('/capture')}
+      >
+        <Text style={styles.cameraIcon}>▣</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityLabel="Profile, selected"
+        accessibilityState={{ selected: true }}
+        style={styles.dockSideAction}
+      >
+        <Text style={styles.profileIcon}>○</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export default function ProfileScreen() {
+  const account = useAccount();
+  const { isHydrated, closetOutfits, storageError } = useFitCheck();
+  const [section, setSection] = useState<ProfileSection>('looks');
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const { height: viewportHeight, width: viewportWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
+  // The portrait itself occupies about a third of a typical phone view. Profile details
+  // extend the full expanded header to roughly half the view, then collapse to one row.
+  const expandedHeader = Math.min(470, Math.max(370, viewportHeight * 0.52));
+  const compactHeader = insets.top + 92;
+  const collapseDistance = Math.max(1, expandedHeader - compactHeader);
+  const headerHeight = scrollY.interpolate({
+    inputRange: [0, collapseDistance],
+    outputRange: [expandedHeader, compactHeader],
+    extrapolate: 'clamp',
+  });
+  const expandedOpacity = scrollY.interpolate({
+    inputRange: [0, collapseDistance * 0.55, collapseDistance * 0.78],
+    outputRange: [1, 0.45, 0],
+    extrapolate: 'clamp',
+  });
+  const collapsedOpacity = scrollY.interpolate({
+    inputRange: [collapseDistance * 0.62, collapseDistance],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
+
+  const wardrobeItems = useMemo(
+    () => closetOutfits.flatMap((fit) => fit.garments.map((garment) => ({ fit, garment }))),
+    [closetOutfits],
+  );
+  const firstRowWidth = Math.max(96, (viewportWidth - 56) / 3);
+  const gridWidth = Math.max(150, (viewportWidth - 44) / 2);
+  const profilePhoto = account.profilePhotoUri ? resolvePhoto(account.profilePhotoUri) : undefined;
+  const displayName = 'Demo profile';
+  const featuredRole = account.roles.find((membership) => membership.status === 'verified');
+  const role = featuredRole ? ROLE_INFO[featuredRole.role].label : 'Style enthusiast';
+  const wardrobeCount = wardrobeItems.length;
+
+  return (
+    <SafeAreaView edges={['left', 'right']} style={styles.screen}>
+      <Head>
+        <title>{'Profile · ' + brand.name}</title>
+      </Head>
+
+      <Animated.ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{
+          paddingTop: expandedHeader + TABS_HEIGHT + 24,
+          paddingHorizontal: 16,
+          paddingBottom: DOCK_HEIGHT + insets.bottom + 36,
+        }}
+        contentInsetAdjustmentBehavior="never"
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false },
+        )}
+      >
+        {storageError ? (
+          <View accessibilityRole="alert" style={styles.notice}>
+            <Text style={styles.noticeText}>Your saved profile content could not be loaded completely.</Text>
+          </View>
+        ) : null}
+
+        {!isHydrated ? (
+          <EmptyGallery title="Loading your style" description="Restoring the outfits saved on this device." />
+        ) : section === 'looks' ? (
+          closetOutfits.length ? (
+            <View style={styles.gallery} role="list" aria-label="Your looks">
+              {closetOutfits.map((fit, index) => (
+                <GalleryTile
+                  key={fit.id}
+                  fit={fit}
+                  index={index}
+                  width={index < 3 ? firstRowWidth : gridWidth}
+                  title={lookTitle(fit)}
+                />
+              ))}
+            </View>
+          ) : (
+            <EmptyGallery
+              title="Your first look belongs here"
+              description="Capture an outfit to begin your visual style history."
+              action="Capture a look"
+            />
+          )
+        ) : section === 'wardrobe' ? (
+          wardrobeItems.length ? (
+            <View style={styles.gallery} role="list" aria-label="Your wardrobe">
+              {wardrobeItems.map(({ fit, garment }, index) => (
+                <GalleryTile
+                  key={fit.id + '-' + garment.id}
+                  fit={fit}
+                  index={index}
+                  width={index < 3 ? firstRowWidth : gridWidth}
+                  title={garmentName(garment)}
+                />
+              ))}
+            </View>
+          ) : (
+            <EmptyGallery
+              title="Build your wardrobe"
+              description="Garments tagged in your outfits will collect here automatically."
+              action="Add an outfit"
+            />
+          )
+        ) : (
+          <EmptyGallery
+            title="Saved inspiration"
+            description="Looks and knowledge you save will appear here when saving is connected."
+          />
+        )}
+      </Animated.ScrollView>
+
+      <Animated.View style={[styles.hero, { height: headerHeight }]}>
+        <View style={[styles.portrait, { height: expandedHeader * 0.65 }]}>
+          {profilePhoto ? (
+            <Image
+              source={{ uri: profilePhoto }}
+              resizeMode="cover"
+              style={StyleSheet.absoluteFillObject}
+              accessibilityRole="image"
+              accessibilityLabel="Your profile photo"
+            />
+          ) : (
+            <View style={styles.photoFallback} accessibilityRole="image" accessibilityLabel="No profile photo yet">
+              <Text style={[styles.fallbackLetter, { fontFamily: SERIF }]}>W</Text>
+              <Text style={styles.fallbackText}>Add a portrait in Settings</Text>
+            </View>
+          )}
+          <View style={styles.fadeTop} />
+          <View style={styles.fadeMiddle} />
+          <View style={styles.fadeBottom} />
+        </View>
+
+        <Animated.View style={[styles.expandedIdentity, { opacity: expandedOpacity }]}>
+          <Text numberOfLines={1} style={[styles.displayName, { fontFamily: SERIF }]}>
+            {displayName.toUpperCase()}
+          </Text>
+          <Text style={styles.bio}>Worcester, Massachusetts · {role}</Text>
+          <View style={styles.stats}>
+            <View style={styles.stat}>
+              <Text style={styles.statNumber}>{closetOutfits.length}</Text>
+              <Text style={styles.statLabel}>Outfit Count</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text style={styles.statNumber}>{wardrobeCount}</Text>
+              <Text style={styles.statLabel}>Wardrobe Count</Text>
+            </View>
+          </View>
+        </Animated.View>
+
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.collapsedIdentity, { top: insets.top + 14, opacity: collapsedOpacity }]}
+        >
+          {profilePhoto ? (
+            <Image
+              source={{ uri: profilePhoto }}
+              resizeMode="cover"
+              style={styles.avatar}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            />
+          ) : (
+            <View style={styles.avatarFallback} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text style={[styles.avatarLetter, { fontFamily: SERIF }]}>W</Text>
+            </View>
+          )}
+          <Text numberOfLines={1} style={[styles.collapsedName, { fontFamily: SERIF }]}>
+            {displayName.toUpperCase()}
+          </Text>
+        </Animated.View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Profile settings"
+          style={[styles.settingsAction, { top: insets.top + 12 }]}
+          onPress={() => router.push('/profile-settings')}
+        >
+          <Animated.Text style={[styles.settingsText, { opacity: expandedOpacity }]}>Settings</Animated.Text>
+          <Animated.Text style={[styles.settingsGear, { opacity: collapsedOpacity }]}>⚙</Animated.Text>
+        </Pressable>
+      </Animated.View>
+
+      <Animated.View style={[styles.tabsLayer, { top: Animated.add(headerHeight, 8) }]}>
+        <ProfileTabs active={section} onChange={setSection} />
+      </Animated.View>
+
+      <ProfileDock bottom={insets.bottom} />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: PAPER },
+  scroll: { flex: 1, backgroundColor: PAPER },
+  hero: {
+    position: 'absolute',
+    zIndex: 10,
+    left: 0,
+    right: 0,
+    top: 0,
+    overflow: 'hidden',
+    backgroundColor: PAPER,
+  },
+  portrait: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    overflow: 'hidden',
+    backgroundColor: '#8d7567',
+  },
+  photoFallback: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#8d7567',
+  },
+  fallbackLetter: { color: '#f7ead3', fontSize: 92, lineHeight: 100 },
+  fallbackText: { marginTop: 8, color: '#fff8ed', fontSize: 14, fontWeight: '600' },
+  fadeTop: {
+    position: 'absolute',
+    right: 0,
+    bottom: 86,
+    left: 0,
+    height: 64,
+    backgroundColor: 'rgba(251,246,235,0.18)',
+  },
+  fadeMiddle: {
+    position: 'absolute',
+    right: 0,
+    bottom: 42,
+    left: 0,
+    height: 70,
+    backgroundColor: 'rgba(251,246,235,0.58)',
+  },
+  fadeBottom: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    left: 0,
+    height: 68,
+    backgroundColor: PAPER,
+  },
+  expandedIdentity: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
+    left: 16,
+  },
+  displayName: { color: INK, fontSize: 36, lineHeight: 42, letterSpacing: -1.1 },
+  bio: { marginTop: 3, color: INK, fontSize: 14, lineHeight: 20 },
+  stats: { marginTop: 12, flexDirection: 'row', alignItems: 'center' },
+  stat: { flex: 1 },
+  statNumber: { color: PLUM, fontSize: 25, lineHeight: 28, fontWeight: '600' },
+  statLabel: { color: INK, fontSize: 13, lineHeight: 18 },
+  statDivider: { width: 1, height: 42, marginHorizontal: 16, backgroundColor: '#d7cbbb' },
+  collapsedIdentity: {
+    position: 'absolute',
+    right: 72,
+    left: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  avatar: { width: 48, height: 48, borderRadius: 24 },
+  avatarFallback: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#8d7567',
+  },
+  avatarLetter: { color: '#fff8ed', fontSize: 24 },
+  collapsedName: { flex: 1, color: INK, fontSize: 25, lineHeight: 30 },
+  settingsAction: {
+    position: 'absolute',
+    right: 12,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  settingsText: { position: 'absolute', color: '#fffaf2', fontSize: 15, fontWeight: '600' },
+  settingsGear: { position: 'absolute', color: INK, fontSize: 28 },
+  tabsLayer: {
+    position: 'absolute',
+    zIndex: 11,
+    right: 16,
+    left: 16,
+    height: TABS_HEIGHT,
+    justifyContent: 'center',
+    backgroundColor: PAPER,
+  },
+  tabs: {
+    height: 46,
+    flexDirection: 'row',
+    borderRadius: 24,
+    padding: 3,
+    backgroundColor: PAPER_DEEP,
+  },
+  tab: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 21 },
+  activeTab: { backgroundColor: PLUM },
+  tabLabel: { color: INK, fontSize: 16, fontWeight: '500' },
+  activeTabLabel: { color: '#fffaf5' },
+  gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  tile: { overflow: 'hidden', borderRadius: 18, backgroundColor: '#d6c8b6' },
+  tileCaption: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    left: 0,
+    minHeight: 66,
+    justifyContent: 'flex-end',
+    padding: 10,
+    backgroundColor: 'rgba(20,17,18,0.48)',
+  },
+  tileTitle: { color: '#fffdf8', fontSize: 15, lineHeight: 18, fontWeight: '500' },
+  notice: { marginBottom: 12, borderRadius: 16, padding: 14, backgroundColor: '#f4ddd6' },
+  noticeText: { color: '#642d26', fontSize: 14, fontWeight: '600' },
+  emptyCard: {
+    minHeight: 280,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    borderRadius: 24,
+    padding: 28,
+    backgroundColor: PAPER_DEEP,
+  },
+  emptyTitle: { color: INK, fontSize: 30, lineHeight: 36 },
+  emptyDescription: { marginTop: 10, maxWidth: 330, color: '#5f5350', fontSize: 15, lineHeight: 22 },
+  emptyAction: {
+    minHeight: 46,
+    marginTop: 20,
+    justifyContent: 'center',
+    borderRadius: 23,
+    paddingHorizontal: 20,
+    backgroundColor: PLUM,
+  },
+  emptyActionText: { color: '#fffaf5', fontSize: 15, fontWeight: '700' },
+  dock: {
+    position: 'absolute',
+    zIndex: 20,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    minHeight: DOCK_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    backgroundColor: DOCK,
+  },
+  dockSideAction: { minWidth: 80, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
+  dockIcon: { color: '#f8e6b7', fontSize: 30, lineHeight: 32 },
+  profileIcon: { color: '#fff9ec', fontSize: 33, lineHeight: 34 },
+  cameraAction: {
+    width: 72,
+    height: 72,
+    marginTop: -30,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#f7df9e',
+    backgroundColor: '#ffe8ae',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 7,
+  },
+  cameraIcon: { color: DOCK, fontSize: 29, lineHeight: 31 },
+});
