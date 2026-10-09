@@ -31,6 +31,7 @@ export default function RootLayout() {
                 <Stack.Screen name="fit/[id]" />
                 <Stack.Screen name="closets" />
                 <Stack.Screen name="creator/[id]" />
+                <Stack.Screen name="stylist/[id]" />
                 <Stack.Screen name="interests" />
               <Stack.Screen name="personalization" />
               <Stack.Screen name="report" />

@@ -12,10 +12,14 @@ import { MAX_REPORT_DETAILS, REPORT_REASONS, type ReportReason, type ReportTarge
 import { findCreator } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 
-function resolveTarget(type?: string, id?: string): { target: ReportTarget; noun: string; title: string } | undefined {
+function resolveTarget(type?: string, id?: string, name?: string): { target: ReportTarget; noun: string; title: string } | undefined {
   if (type === 'post') {
     const post = findPost(id);
     return post ? { target: { type: 'post', id: post.id, ownerUserId: post.creatorId }, noun: 'post', title: post.title } : undefined;
+  }
+  // A stylist's public profile: reported as the account behind it (docs/stylist-profiles.md).
+  if (type === 'stylist' && id && /^stylist-[a-f0-9]{16}$/.test(id)) {
+    return { target: { type: 'user', id, ownerUserId: id }, noun: 'profile', title: name || 'Stylist profile' };
   }
   if (type === 'user') {
     const creator = findCreator(id);
@@ -25,8 +29,8 @@ function resolveTarget(type?: string, id?: string): { target: ReportTarget; noun
 }
 
 export default function ReportScreen() {
-  const { type, id } = useLocalSearchParams<{ type?: string; id?: string }>();
-  const resolved = resolveTarget(type, id);
+  const { type, id, name } = useLocalSearchParams<{ type?: string; id?: string; name?: string }>();
+  const resolved = resolveTarget(type, id, name);
   const { submitReport } = useReports();
   const { isBlocked, blockCreator } = useSocial();
   const [reason, setReason] = useState<ReportReason>();

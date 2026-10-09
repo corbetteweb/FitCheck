@@ -5,6 +5,7 @@ import { Linking, Text, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 
 import { FeatureCard } from '@/components/FeatureCard';
+import { PublishStylistProfile } from '@/components/stylists/PublishStylistProfile';
 import { ScreenShell } from '@/components/ScreenShell';
 import { ROLE_INFO } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';
@@ -110,7 +111,7 @@ export default function ProfessionalProfileScreen() {
   }
 
   const verification = profile.verification;
-  const name = stylist ? 'Demo profile' : (brand ?? retailer)!.displayName;
+  const name = stylist ? account.displayName || 'Your stylist profile' : (brand ?? retailer)!.displayName;
   const proposed = (brand ?? retailer)?.organizationId.startsWith('proposed:');
   const editLabel = verification === 'verified' ? undefined : 'Edit setup';
 
@@ -144,6 +145,15 @@ export default function ProfessionalProfileScreen() {
             </Section>
             <Section title="Links">
               <Links links={stylist.links} />
+            </Section>
+            <Section title="Public profile">
+              <PublishStylistProfile
+                profile={stylist}
+                applicationId={membership.verification?.applicationId}
+                applicantToken={membership.verification?.applicantToken}
+                defaultName={account.displayName}
+                teen={account.ageBand === 'teen'}
+              />
             </Section>
             <Section title="Portfolio">
               {shared.length ? (
