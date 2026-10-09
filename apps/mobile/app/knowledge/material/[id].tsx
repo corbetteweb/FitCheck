@@ -31,8 +31,8 @@ export default function MaterialScreen() {
   const FACT_LABELS: Record<string, string> = { absorbency: 'Absorbency', elasticity: 'Elasticity', wrinkleResistance: 'Wrinkle resistance', heatSensitivity: 'Heat sensitivity', abrasionSensitivity: 'Abrasion', pillingTendency: 'Pilling', odorCharacteristics: 'Odour' };
 
   return (
-    <ScreenShell eyebrow={FAMILY_LABELS[material.family]} title={material.name} description={material.summary}>
-      <View className="gap-6">
+    <ScreenShell eyebrow={`Wearence Editorial · ${FAMILY_LABELS[material.family]}`} title={material.name} description={material.summary}>
+      <View className="gap-8 rounded-3xl border border-border p-4" style={{ backgroundColor: "#F5F1E6" }}>\n        <Text style={{ fontFamily: "Georgia", fontSize: 14, color: "#76505E" }}>MATERIALS · WEARENCE KNOWLEDGE</Text>\n        <Text accessibilityRole="header" style={{ fontFamily: "Georgia", fontSize: 36, color: "#211D1C" }}>The Story of {material.name}</Text>
         {photos.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3" accessibilityLabel={`Photos of ${material.name.toLowerCase()}`}>
             {photos.map((photo) => (
@@ -46,12 +46,12 @@ export default function MaterialScreen() {
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="h-28 rounded-card border border-border" style={{ backgroundColor: material.swatch }} />
         )}
         <View className="gap-2">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">How it ages</Text>
+          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">01. Origins & longevity</Text>
           <Text className="text-base leading-6 text-foreground">{material.ageing}</Text>
         </View>
         {facts.length ? (
           <View className="gap-2">
-            <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Fibre facts</Text>
+            <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">02. Materials & construction</Text>
             {facts.map((fact) => (
               <Text key={`${fact.fiber}-${fact.key}`} className="text-sm leading-5 text-foreground">
                 <Text className="font-semibold">{fibers.length > 1 ? `${fact.fiber} · ` : ''}{FACT_LABELS[fact.key] ?? fact.key}:</Text> {fact.value}
@@ -60,7 +60,7 @@ export default function MaterialScreen() {
           </View>
         ) : null}
         <View className="gap-3">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Care, repair and longevity</Text>
+          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">03. Care & repair</Text>
           {guidesForMaterial(material.id).map((guide) => <GuideCard key={guide.id} guide={guide} />)}
         </View>
         {related.length ? (
