@@ -1,23 +1,7 @@
 import { Redirect, Tabs, router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { FloatingMainNav } from '@/components/FloatingMainNav';
 
 import { useAccount } from '@/features/account/AccountContext';
-
-type TabIconProps = {
-  symbol: string;
-  focused: boolean;
-};
-
-function TabIcon({ symbol, focused }: TabIconProps) {
-  return (
-    <View
-      className={`h-8 min-w-8 items-center justify-center rounded-full px-2 ${focused ? 'bg-muted' : ''}`}
-      accessible={false}
-    >
-      <Text className={`text-lg ${focused ? 'font-bold text-accent' : 'text-subtle'}`}>{symbol}</Text>
-    </View>
-  );
-}
 
 export default function TabLayout() {
   const { isHydrated, onboardingCompletedAt } = useAccount();
@@ -26,6 +10,7 @@ export default function TabLayout() {
 
   return (
     <Tabs
+      tabBar={() => <FloatingMainNav />}
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
