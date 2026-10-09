@@ -21,7 +21,7 @@ const BLOCKED_ANDROID_PERMISSIONS = [
 ] as const;
 
 const BRAND_ASSETS = {
-  appIcon: './assets/branding/wearence-app-icon-solid.png',
+  appIcon: './assets/branding/wearence-app-icon.png',
 } as const;
 
 type ExpoConfigWithNewArchitecture = ExpoConfig & {
@@ -39,6 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     scheme: TECHNICAL_IDENTITY.scheme,
     icon: BRAND_ASSETS.appIcon,
     userInterfaceStyle: 'automatic',
+    splash: { image: BRAND_ASSETS.appIcon, resizeMode: 'contain', backgroundColor: '#F7F2E9' },
     newArchEnabled: true,
     ios: {
       ...config.ios,
