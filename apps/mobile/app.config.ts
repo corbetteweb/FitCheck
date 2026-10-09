@@ -39,7 +39,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     scheme: TECHNICAL_IDENTITY.scheme,
     icon: BRAND_ASSETS.appIcon,
     userInterfaceStyle: 'automatic',
-    splash: { image: BRAND_ASSETS.appIcon, resizeMode: 'contain', backgroundColor: '#F7F2E9' },
     newArchEnabled: true,
     ios: {
       ...config.ios,
