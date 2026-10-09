@@ -21,9 +21,21 @@ export type PublicStylistProfile = {
   bookingUrl?: string;
   publishedAt: string;
   updatedAt: string;
+  /** Sample data for testing, shown labelled as such (docs/testing.md). */
+  sample?: true;
 };
 
 type StoredStylistProfile = PublicStylistProfile & { applicationId: string };
+
+/** Fictional stylists for testing Discover. No real people, links or contact details. */
+export const SAMPLE_STYLISTS: Omit<PublicStylistProfile, 'id' | 'publishedAt' | 'updatedAt' | 'sample'>[] = [
+  { displayName: 'Ama Owusu (sample)', bio: 'Capsule wardrobes for busy professionals, built around pieces you already own.', specialties: ['minimalist', 'workwear', 'tailored'], serviceAreas: ['Worcester, MA'], remoteAvailable: true, links: [], contactPreference: 'website' },
+  { displayName: 'Diego Ramírez (sample)', bio: 'Streetwear styling and sneaker-first outfits.', specialties: ['streetwear', 'denim', 'layering'], serviceAreas: ['Boston, MA'], remoteAvailable: false, links: [], contactPreference: 'in_app' },
+  { displayName: 'Mei Lin (sample)', bio: 'Vintage sourcing and modern ways to wear it.', specialties: ['vintage', 'maximalist'], serviceAreas: ['Providence, RI'], remoteAvailable: true, links: [], contactPreference: 'website' },
+  { displayName: 'Noor Haddad (sample)', bio: 'Modest fashion for work, weddings and everything between.', specialties: ['modest', 'formal'], serviceAreas: ['Brooklyn, NY'], remoteAvailable: true, links: [], contactPreference: 'email' },
+  { displayName: 'Sam Okafor (sample)', bio: 'Gender-neutral wardrobes and tailoring that fits your body as it is.', specialties: ['unisex', 'tailored', 'avant-garde'], serviceAreas: ['Chicago, IL'], remoteAvailable: false, links: [], contactPreference: 'in_app' },
+  { displayName: 'Riley Brooks (sample)', bio: 'Remote wardrobe edits and outfit planning over video.', specialties: ['athletic', 'minimalist', 'craft'], serviceAreas: [], remoteAvailable: true, links: [], contactPreference: 'website' },
+];
 
 export const STYLIST_PROFILES_COLLECTION = 'stylist_profiles';
 
@@ -147,7 +159,25 @@ export class StylistProfileService {
     return Boolean(profile);
   }
 
+  /** Replace the sample stylists with a fresh set; returns how many were added. */
+  addSamples() {
+    this.removeSamples();
+    const at = this.now().toISOString();
+    for (const sample of SAMPLE_STYLISTS) {
+      this.profiles.set({ ...sample, id: `stylist-${randomBytes(8).toString('hex')}`, applicationId: '', sample: true, publishedAt: at, updatedAt: at });
+    }
+    return SAMPLE_STYLISTS.length;
+  }
+
+  /** Delete every sample stylist; returns how many were removed. */
+  removeSamples() {
+    const samples = [...this.profiles.values()].filter((profile) => profile.sample);
+    for (const profile of samples) this.profiles.delete(profile.id);
+    return samples.length;
+  }
+
   private visible(profile: StoredStylistProfile) {
+    if (profile.sample) return !this.isHidden(profile.id);
     const application = this.application(profile.applicationId);
     return Boolean(application) && !StylistProfileService.eligibility(application!) && !this.isHidden(profile.id);
   }

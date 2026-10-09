@@ -57,8 +57,9 @@ export function FindStylists() {
       {!error && !stylists ? <Text className="text-sm text-subtle">Finding stylists…</Text> : null}
       {stylists && !stylists.length ? <Text accessibilityLiveRegion="polite" className="text-sm text-subtle">No verified stylists match yet. Try another specialty or area.</Text> : null}
       {stylists?.map((stylist) => (
-        <Pressable key={stylist.id} accessibilityRole="link" accessibilityLabel={`${stylist.displayName}, verified stylist. ${stylist.specialties.map(tagLabel).join(', ')}`} className="gap-1 rounded-card border border-border bg-surface p-4" onPress={() => router.push({ pathname: '/stylist/[id]', params: { id: stylist.id } })}>
-          <Text className="text-lg font-semibold text-foreground">{stylist.displayName} ✓</Text>
+        <Pressable key={stylist.id} accessibilityRole="link" accessibilityLabel={`${stylist.displayName}, ${stylist.sample ? 'sample profile for testing' : 'verified stylist'}. ${stylist.specialties.map(tagLabel).join(', ')}`} className="gap-1 rounded-card border border-border bg-surface p-4" onPress={() => router.push({ pathname: '/stylist/[id]', params: { id: stylist.id } })}>
+          <Text className="text-lg font-semibold text-foreground">{stylist.displayName}{stylist.sample ? '' : ' ✓'}</Text>
+          {stylist.sample ? <Text className="self-start rounded-full border border-dashed border-control-border px-2 py-0.5 text-xs font-bold uppercase tracking-widest text-subtle">Sample profile</Text> : null}
           {stylist.specialties.length ? <Text className="text-sm text-subtle">{stylist.specialties.map(tagLabel).join(' · ')}</Text> : null}
           <Text className="text-sm text-subtle">{[...stylist.serviceAreas, stylist.remoteAvailable ? 'Remote' : ''].filter(Boolean).join(' · ')}</Text>
         </Pressable>

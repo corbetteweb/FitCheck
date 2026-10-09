@@ -44,8 +44,13 @@ export default function StylistProfileScreen() {
   const open = (url: string) => void Linking.openURL(url);
 
   return (
-    <ScreenShell eyebrow="Verified stylist" title={`${stylist.displayName} ✓`} description={stylist.bio || 'Stylist on Wearence.'}>
+    <ScreenShell eyebrow={stylist.sample ? 'Sample profile' : 'Verified stylist'} title={`${stylist.displayName}${stylist.sample ? '' : ' ✓'}`} description={stylist.bio || 'Stylist on Wearence.'}>
       <View className="gap-6">
+        {stylist.sample ? (
+          <View role="status" className="rounded-card border border-dashed border-control-border bg-muted p-4">
+            <Text className="text-sm leading-5 text-foreground">This is a sample profile for testing Wearence. It is not a real stylist and cannot be booked.</Text>
+          </View>
+        ) : null}
         <View className="gap-2">
           <Text accessibilityRole="header" className="text-lg font-semibold text-foreground">Specialties</Text>
           <View className="flex-row flex-wrap gap-2">
@@ -72,7 +77,7 @@ export default function StylistProfileScreen() {
             </Pressable>
           ))}
         </View>
-        <Text className="text-xs leading-5 text-subtle">Wearence checked this stylist's work before verifying them. Bookings and payments happen with the stylist directly, not through Wearence.</Text>
+        {stylist.sample ? null : <Text className="text-xs leading-5 text-subtle">Wearence checked this stylist's work before verifying them. Bookings and payments happen with the stylist directly, not through Wearence.</Text>}
         <Pressable accessibilityRole="button" accessibilityLabel={`Report ${stylist.displayName}'s profile`} className="min-h-11 justify-center self-start" onPress={() => router.push({ pathname: '/report', params: { type: 'stylist', id: stylist.id, name: stylist.displayName } })}>
           <Text className="text-sm font-semibold text-danger underline">Report this profile</Text>
         </Pressable>

@@ -36,3 +36,6 @@ export async function forgetUnusedPhotos(_referenced: (string | undefined)[]): P
 
 /** Delete one kept photo (web keeps no files). */
 export async function deletePhoto(_uri: string): Promise<void> {}
+
+/** Delete every kept photo (web keeps no files). */
+export async function deleteAllPhotos(): Promise<void> {}

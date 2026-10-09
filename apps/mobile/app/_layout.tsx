@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { AccountProvider } from '@/features/account/AccountContext';
+import { DeviceSessionProvider } from '@/features/device/DeviceSession';
 import { FitCheckProvider } from '@/features/fitcheck/FitCheckContext';
 import { PreferencesProvider } from '@/features/preferences/PreferencesContext';
 import { EnforcementProvider } from '@/features/safety/EnforcementContext';
@@ -12,6 +13,7 @@ import { SocialProvider } from '@/features/social/SocialContext';
 
 export default function RootLayout() {
   return (
+    <DeviceSessionProvider>
     <AccountProvider>
       <EnforcementProvider>
       <FitCheckProvider>
@@ -43,5 +45,6 @@ export default function RootLayout() {
       </FitCheckProvider>
       </EnforcementProvider>
     </AccountProvider>
+    </DeviceSessionProvider>
   );
 }
