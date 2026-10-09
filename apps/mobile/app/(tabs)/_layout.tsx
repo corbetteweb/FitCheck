@@ -1,23 +1,7 @@
 import { Redirect, Tabs, router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { FloatingMainNav } from '@/components/FloatingMainNav';
 
 import { useAccount } from '@/features/account/AccountContext';
-
-type TabIconProps = {
-  symbol: string;
-  focused: boolean;
-};
-
-function TabIcon({ symbol, focused }: TabIconProps) {
-  return (
-    <View
-      className={`h-8 min-w-8 items-center justify-center rounded-full px-2 ${focused ? 'bg-muted' : ''}`}
-      accessible={false}
-    >
-      <Text className={`text-lg ${focused ? 'font-bold text-accent' : 'text-subtle'}`}>{symbol}</Text>
-    </View>
-  );
-}
 
 export default function TabLayout() {
   const { isHydrated, onboardingCompletedAt } = useAccount();
@@ -26,6 +10,7 @@ export default function TabLayout() {
 
   return (
     <Tabs
+      tabBar={() => <FloatingMainNav />}
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
@@ -40,15 +25,15 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarAccessibilityLabel: 'Home', tabBarIcon: ({ focused }) => <TabIcon symbol="⌂" focused={focused} /> }} />
-      <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarAccessibilityLabel: 'Discover', tabBarIcon: ({ focused }) => <TabIcon symbol="⌕" focused={focused} /> }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarAccessibilityLabel: 'Home' }} />
+      <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarAccessibilityLabel: 'Discover' }} />
       <Tabs.Screen
         name="create"
         listeners={{ tabPress: (event) => { event.preventDefault(); router.push('/capture'); } }}
-        options={{ title: 'Create', tabBarAccessibilityLabel: 'Create an outfit post', tabBarIcon: ({ focused }) => <TabIcon symbol="＋" focused={focused} /> }}
+        options={{ title: 'Create', tabBarAccessibilityLabel: 'Create an outfit post' }}
       />
-      <Tabs.Screen name="portfolio" options={{ title: 'Portfolio', tabBarAccessibilityLabel: 'Portfolio', tabBarIcon: ({ focused }) => <TabIcon symbol="▦" focused={focused} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarAccessibilityLabel: 'Profile', tabBarIcon: ({ focused }) => <TabIcon symbol="○" focused={focused} /> }} />
+      <Tabs.Screen name="portfolio" options={{ title: 'Portfolio', tabBarAccessibilityLabel: 'Portfolio' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarAccessibilityLabel: 'Profile' }} />
     </Tabs>
   );
 }

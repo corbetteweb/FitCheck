@@ -21,7 +21,7 @@ const BLOCKED_ANDROID_PERMISSIONS = [
 ] as const;
 
 const BRAND_ASSETS = {
-  appIcon: './assets/branding/wearence-app-icon-solid.png',
+  appIcon: './assets/branding/wearence-app-icon.png',
 } as const;
 
 type ExpoConfigWithNewArchitecture = ExpoConfig & {

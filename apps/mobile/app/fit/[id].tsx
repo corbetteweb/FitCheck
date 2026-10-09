@@ -51,8 +51,8 @@ export default function FitDetailScreen() {
   const note = shared ? screeningNote(fit.screening) : visibilityNote(fit, closet);
 
   return (
-    <ScreenShell scrollRef={scrollRef} eyebrow="Outfit" title="Outfit details" description={`Saved ${new Date(fit.publishedAt).toLocaleDateString()}${closets.length > 1 && closet ? ` in ${closet.name}` : ''}`}>
-      <View className="gap-4" onLayout={(event) => { photoTop.current.list = event.nativeEvent.layout.y; }}>
+    <ScreenShell scrollRef={scrollRef} eyebrow="My Wardrobe · Wearence Editorial" title="My Wardrobe" description={`Saved ${new Date(fit.publishedAt).toLocaleDateString()}${closets.length > 1 && closet ? ` in ${closet.name}` : ''}`}>
+      <View className="gap-6 rounded-3xl p-4" style={{ backgroundColor: "#F5F1E6" }} onLayout={(event) => { photoTop.current.list = event.nativeEvent.layout.y; }}>
         {note ? (
           <View role="status" className="gap-1 rounded-card border border-control-border bg-muted p-4">
             <Text className="text-xs font-bold uppercase tracking-widest text-foreground">{shared && fit.screening?.status === 'blocked' ? 'Not shared' : 'Only you'}</Text>
@@ -62,9 +62,10 @@ export default function FitDetailScreen() {
         <View onLayout={(event) => { photoTop.current.gallery = event.nativeEvent.layout.y; }}>
           <PhotoGallery images={fit.images} garments={fit.garments} selectedGarmentId={highlighted} onSelectGarment={setHighlighted} />
         </View>
+        <View className="rounded-2xl p-5" style={{ backgroundColor: "#36172E" }}><Text accessibilityRole="header" style={{ fontFamily: "Georgia", fontSize: 28, color: "#FFF9F0" }}>Garments & details</Text></View>
         {fit.garments.map((garment, index) => (
-          <View key={garment.id} className={`gap-2 rounded-card bg-surface p-5 ${highlighted === garment.id ? 'border-2 border-primary' : 'border border-border'}`}>
-            <Text className="text-lg font-semibold text-foreground">{index + 1}. {garmentName(garment)}</Text>
+          <View key={garment.id} className={`gap-3 rounded-2xl bg-surface p-5 ${highlighted === garment.id ? 'border-2 border-primary' : 'border border-border'}`}>
+            <View className="flex-row items-start gap-3"><Text style={{ fontFamily: "Georgia", fontSize: 38, color: "#76505E" }}>{String(index + 1).padStart(2, "0")}.</Text><Text style={{ fontFamily: "Georgia", fontSize: 24, flexShrink: 1, color: "#211D1C" }}>{garmentName(garment)}</Text></View>
             <Text className="text-sm text-subtle">Category: {garment.category}</Text>
             {garment.customBrandName ? <Text className="text-sm text-subtle">Brand or maker: {garment.customBrandName}</Text> : null}
             {garment.customRetailerName ? <Text className="text-sm text-subtle">Retailer: {garment.customRetailerName}</Text> : null}
@@ -94,6 +95,7 @@ export default function FitDetailScreen() {
             <GarmentKnowledge garment={garment} />
           </View>
         ))}
+        <View className="rounded-xl border border-border bg-surface p-4"><Text accessibilityRole="header" style={{ fontFamily: "Georgia", fontSize: 23, color: "#211D1C" }}>Fabric Facts & Care</Text><Text className="mt-2 text-sm leading-5 text-subtle">Explore each tagged garment below for material guidance. Always follow its actual care label.</Text></View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Edit this outfit"

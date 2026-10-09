@@ -26,7 +26,7 @@ export function ScreenShell({ eyebrow, title, description, children, scrollRef }
       <View className="border-b border-border bg-background px-5 py-2">
         <View className="mx-auto w-full max-w-3xl items-start">
           <Image
-            source={require('../../assets/branding/wearence-app-icon-solid.png')}
+            source={require('../../assets/branding/wearence-app-icon.png')}
             // A size in `style`, not only classes: on web a bundled image otherwise takes its
             // file's own size (1024px) as an inline style, which overrides the classes.
             style={{ width: 36, height: 36 }}
