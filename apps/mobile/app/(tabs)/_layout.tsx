@@ -25,15 +25,15 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarAccessibilityLabel: 'Home', tabBarIcon: ({ focused }) => <TabIcon symbol="⌂" focused={focused} /> }} />
-      <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarAccessibilityLabel: 'Discover', tabBarIcon: ({ focused }) => <TabIcon symbol="⌕" focused={focused} /> }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarAccessibilityLabel: 'Home' }} />
+      <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarAccessibilityLabel: 'Discover' }} />
       <Tabs.Screen
         name="create"
         listeners={{ tabPress: (event) => { event.preventDefault(); router.push('/capture'); } }}
-        options={{ title: 'Create', tabBarAccessibilityLabel: 'Create an outfit post', tabBarIcon: ({ focused }) => <TabIcon symbol="＋" focused={focused} /> }}
+        options={{ title: 'Create', tabBarAccessibilityLabel: 'Create an outfit post' }}
       />
-      <Tabs.Screen name="portfolio" options={{ title: 'Portfolio', tabBarAccessibilityLabel: 'Portfolio', tabBarIcon: ({ focused }) => <TabIcon symbol="▦" focused={focused} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarAccessibilityLabel: 'Profile', tabBarIcon: ({ focused }) => <TabIcon symbol="○" focused={focused} /> }} />
+      <Tabs.Screen name="portfolio" options={{ title: 'Portfolio', tabBarAccessibilityLabel: 'Portfolio' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarAccessibilityLabel: 'Profile' }} />
     </Tabs>
   );
 }
