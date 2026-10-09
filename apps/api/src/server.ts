@@ -7,6 +7,8 @@ import { handleScreeningRoute, type PhotoScreeningService } from './content/scre
 import type { CareProviderService } from './care/service.ts';
 import { ApiError, type Reply, type StaffToken } from './http.ts';
 import { handleModerationRoute } from './moderation/routes.ts';
+import { handleProfileRoute } from './profiles/routes.ts';
+import type { StylistProfileService } from './profiles/service.ts';
 import type { ModerationService } from './moderation/service.ts';
 import { handleVerificationRoute } from './verification/routes.ts';
 import type { VerificationService } from './verification/service.ts';
@@ -26,6 +28,8 @@ export type ApiOptions = {
   care?: CareProviderService;
   /** Reports and moderation; omitted, /reports and /moderation are not served. */
   moderation?: { service: ModerationService; moderators: StaffToken[]; services?: StaffToken[]; now?: () => Date };
+  /** Public stylist profiles; served only together with verification, which authorises stylists. */
+  profiles?: StylistProfileService;
 };
 
 function isSearchKind(value: string | null): value is CatalogSearchKind {
@@ -77,11 +81,11 @@ function handleSearch(params: URLSearchParams, response: ServerResponse) {
   return sendJson(response, 200, { kind, results });
 }
 
-export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care, screening }: ApiOptions = {}) {
+export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care, screening, profiles }: ApiOptions = {}) {
   applyCors(request, response, corsOrigins);
 
   if (request.method === 'OPTIONS') {
-    response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Age-Band', 'Access-Control-Max-Age': '600' });
+    response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Age-Band', 'Access-Control-Max-Age': '600' });
     return response.end();
   }
 
@@ -92,6 +96,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
   try {
     if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()), verification.reviewerServices);
     if (!reply && screening) reply = await handleScreeningRoute(request, url, screening);
+    if (!reply && profiles && verification) reply = await handleProfileRoute(request, url, profiles, verification.service);
     if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()), moderation.services);
   } catch (error) {
     failure = error;
@@ -100,7 +105,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
   // Save what this request changed (failed requests too: a wrong code still counts as an
   // attempt) before answering, so nothing is lost when Cloud Run stops the server.
   try {
-    await Promise.all([verification?.service.flush(), moderation?.service.flush()]);
+    await Promise.all([verification?.service.flush(), moderation?.service.flush(), profiles?.flush()]);
   } catch (error) {
     console.error(error);
     return sendError(response, 503, 'storage_unavailable', 'Your change could not be saved. Try again in a moment.');

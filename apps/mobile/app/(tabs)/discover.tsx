@@ -4,6 +4,7 @@ import { GuideCard } from '@/components/knowledge/GuideCard';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { PostCard } from '@/components/PostCard';
 import { ScreenShell } from '@/components/ScreenShell';
+import { FindStylists } from '@/components/stylists/FindStylists';
 import { brand } from '@/config/brand';
 import { byNewest, editorialPosts, type EditorialKind } from '@/features/feed/posts';
 import { describeReason, rankPosts } from '@/features/feed/ranking';
@@ -53,6 +54,7 @@ export default function DiscoverScreen() {
             <Text className="font-semibold text-foreground">All care & knowledge</Text>
           </Pressable>
         </View>
+        <FindStylists />
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Explore</Text>
           <FeatureCard title="Everyday style" description="Real outfits built for work, weekends, weather, movement, and repeat wear." />

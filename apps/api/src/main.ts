@@ -3,6 +3,7 @@ import { metadataAccessToken, onCloudRun } from './content/googleAuth.ts';
 import { PhotoScreeningService } from './content/screening.ts';
 import { parseStaffTokens } from './http.ts';
 import { CASES_COLLECTION, DEFAULT_MODERATION_POLICY, ModerationService } from './moderation/service.ts';
+import { moderationHides, STYLIST_PROFILES_COLLECTION, StylistProfileService } from './profiles/service.ts';
 import { createApiServer } from './server.ts';
 import { Collection, type DocumentBackend } from './storage/collection.ts';
 import { FirestoreBackend, metadataProjectId } from './storage/firestore.ts';
@@ -68,9 +69,18 @@ const moderation = { service: new ModerationService(DEFAULT_MODERATION_POLICY, (
 // The atinuda.io staff pages use the same service token for moderation (X-Acting-Moderator).
 if (!moderation.moderators.length && !reviewerServices.length) console.warn('No MODERATOR_TOKENS or REVIEWER_SERVICE_TOKENS: reports are accepted but nobody can review them.');
 
+// Public stylist profiles: only approved adult stylists, hidden while moderation has them
+// suspended, banned, removed or held (docs/stylist-profiles.md).
+const profiles = new StylistProfileService(
+  (id) => { try { return verification.service.get(id); } catch { return undefined; } },
+  () => new Date(),
+  (profileId) => moderationHides(moderation.service.enforcement(), profileId),
+  new Collection(STYLIST_PROFILES_COLLECTION, backend),
+);
+
 // Load saved records before answering any request.
-const [applicationCount, caseCount] = await Promise.all([verification.service.load(), moderation.service.load()]);
-console.log(`Data: ${storageLabel}; loaded ${applicationCount} applications and ${caseCount} moderation cases.`);
+const [applicationCount, caseCount, profileCount] = await Promise.all([verification.service.load(), moderation.service.load(), profiles.load()]);
+console.log(`Data: ${storageLabel}; loaded ${applicationCount} applications, ${caseCount} moderation cases and ${profileCount} stylist profiles.`);
 if (!backend && production) console.warn('DATA_STORE is not firestore: applications and reports are lost whenever the server restarts.');
 
 /** Upkeep that runs outside requests: retry failed urgent alerts, apply retention, save. */
@@ -108,7 +118,7 @@ if (accessToken) console.log('Photo screening: Cloud Vision with the Cloud Run s
 else if (!visionKey) console.warn('No GOOGLE_VISION_API_KEY: photos are not screened (development).');
 const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Number(process.env.SCREENING_MAX_PER_HOUR) || 60, endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
 
-const server = createApiServer({ corsOrigins, verification, moderation, care, screening }).listen(port, host, () => {
+const server = createApiServer({ corsOrigins, verification, moderation, care, screening, profiles }).listen(port, host, () => {
   console.log(`Wearence API listening on http://${host}:${port}`);
 });
 
