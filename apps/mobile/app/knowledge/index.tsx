@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Image, Text, View } from 'react-native';
+import { useState } from 'react';
 import { Pressable } from '@/components/Pressable';
 
 import { GuideCard } from '@/components/knowledge/GuideCard';
@@ -7,12 +8,14 @@ import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
 import { fashionCultures } from '@/features/knowledge/culture';
 import { findMaterial, type GuideTopic, guidesForTopic, materials, TOPIC_LABELS } from '@/features/knowledge/graph';
-import { FABRIC_ASSETS } from '@/features/visual-content/assets';
+import { FABRIC_ASSETS, useFabricAssets } from '@/features/visual-content/assets';
 import { contextualImages } from '@/features/visual-content/library';
 
 const TOPIC_ORDER: GuideTopic[] = ['care', 'repair', 'footwear', 'eyewear', 'alteration', 'longevity', 'construction', 'provenance', 'reuse'];
 
 export default function KnowledgeScreen() {
+  const fabricAssets = useFabricAssets();
+  const [visibleImageCount, setVisibleImageCount] = useState(4);
   return (
     <ScreenShell eyebrow="Care & knowledge" title="Know what you wear" description="How materials behave, where fashion traditions develop, and how to care for and extend the life of clothes. Always check the care label first.">
       <View className="gap-6">
@@ -20,11 +23,11 @@ export default function KnowledgeScreen() {
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Materials in context</Text>
           <Text className="text-sm leading-5 text-subtle">Fibres, textures and where they come from. Tap a photo to learn about that material.</Text>
           <View className="flex-row flex-wrap gap-3">
-            {contextualImages.map((image) => {
+            {contextualImages.slice(0, visibleImageCount).map((image) => {
               const material = findMaterial(image.materialIds[0]);
               const card = (
                 <>
-                  <Image source={FABRIC_ASSETS[image.assetId]} accessibilityLabel={image.alt} style={{ width: '100%', height: 128 }} resizeMode="cover" />
+                  <Image source={fabricAssets[image.assetId]} accessibilityLabel={image.alt} style={{ width: '100%', height: 128 }} resizeMode="cover" />
                   <View className="gap-0.5 px-3 py-2">
                     {material ? <Text className="text-sm font-semibold text-foreground">{material.name}</Text> : null}
                     <Text className="text-xs text-subtle">{image.alt}</Text>
@@ -40,6 +43,7 @@ export default function KnowledgeScreen() {
               );
             })}
           </View>
+          {visibleImageCount < contextualImages.length ? <Pressable accessibilityRole="button" className="min-h-11 justify-center self-start rounded-full border border-border bg-surface px-5" onPress={() => setVisibleImageCount((count) => Math.min(count + 4, contextualImages.length))}><Text className="font-semibold text-foreground">Show more fabric images</Text></Pressable> : null}
         </View>
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Materials</Text>

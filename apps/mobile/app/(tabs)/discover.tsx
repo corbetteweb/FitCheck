@@ -10,7 +10,7 @@ import { describeReason, rankPosts } from '@/features/feed/ranking';
 import { findGuide, findMaterial, materials } from '@/features/knowledge/graph';
 import { router } from 'expo-router';
 import { useRankingSignals } from '@/features/preferences/PreferencesContext';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { FlatList, Image, ScrollView, Text, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 import { FABRIC_ASSETS } from '@/features/visual-content/assets';
 import { contextualImages } from '@/features/visual-content/library';
@@ -29,14 +29,12 @@ export default function DiscoverScreen() {
         <ChangeNotice />
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Materials in context</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3" accessibilityLabel="Materials in context photos">
-            {contextualImages.map((image) => (
+          <FlatList horizontal data={contextualImages} keyExtractor={(image) => image.id} initialNumToRender={3} maxToRenderPerBatch={3} windowSize={3} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }} accessibilityLabel="Materials in context photos" renderItem={({ item: image }) => (
               <Pressable key={image.id} accessibilityRole="link" accessibilityLabel={`${image.alt}. ${image.materialIds[0] ? `About ${findMaterial(image.materialIds[0])?.name.toLowerCase()}` : 'Open materials and knowledge'}`} className="overflow-hidden rounded-2xl border border-border bg-surface" onPress={() => (image.materialIds[0] ? router.push({ pathname: '/knowledge/material/[id]', params: { id: image.materialIds[0] } }) : router.push('/knowledge'))}>
                 {/* A size in style: on web a bundled image otherwise takes its file's own size. */}
                 <Image source={FABRIC_ASSETS[image.assetId]} style={{ width: 144, height: 112 }} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
               </Pressable>
-            ))}
-          </ScrollView>
+            )} />
         </View>
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">From the {brand.name} editors</Text>
