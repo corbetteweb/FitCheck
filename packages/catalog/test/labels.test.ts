@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONSTRUCTION_OPTIONS, MATERIAL_OPTIONS, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '../src/labels.ts';
+import { CONSTRUCTION_OPTIONS, MATERIAL_OPTIONS, exactMaterialOption, selectedMaterialOptions, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '../src/labels.ts';
 
 test('label parsing offers an exact brand and readable fields without guessing a product', () => {
   const result = parseClothingLabel('NIKE\nSIZE: 10\nSTYLE: AB123\nMade in Vietnam\n95% Polyester\n5% Elastane\nMachine wash cold');
@@ -38,4 +38,20 @@ test('blend validation accepts partial/unknown proportions and rejects impossibl
 test('fabric constructions are offered apart from fiber choices', () => {
   for (const name of ['Denim', 'Satin', 'Jersey', 'Canvas']) assert.ok(CONSTRUCTION_OPTIONS.includes(name), name);
   assert.ok(!CONSTRUCTION_OPTIONS.some((name) => MATERIAL_OPTIONS.includes(name)));
+});
+
+test('complete typed materials and aliases select canonical options without matching partial text', () => {
+  for (const [input, expected] of [[' COTTON ', 'Cotton'], ['spandex', 'Elastane'], ['Viscose', 'Rayon / viscose'], ['LYCELL', 'Lyocell']]) {
+    assert.equal(exactMaterialOption(input), expected);
+  }
+  for (const input of ['', 'poly', 'cot', 'unknown fabric']) assert.equal(exactMaterialOption(input), undefined);
+});
+
+test('typed blends select every recognized option once and preserve specific wool names', () => {
+  assert.deepEqual(selectedMaterialOptions('95% polyester, 5% spandex'), ['Polyester', 'Elastane']);
+  assert.deepEqual(selectedMaterialOptions('Cotton, cotton, unlisted fiber'), ['Cotton']);
+  assert.deepEqual(selectedMaterialOptions('100% Merino wool'), ['Merino wool']);
+  assert.deepEqual(selectedMaterialOptions('Rayon / viscose'), ['Rayon / viscose']);
+  assert.deepEqual(selectedMaterialOptions('cottonlike, woolly, unknown'), []);
+  assert.deepEqual(selectedMaterialOptions(''), []);
 });
