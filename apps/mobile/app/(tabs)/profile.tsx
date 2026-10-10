@@ -340,23 +340,7 @@ export default function ProfileScreen() {
           </Text>
         </Animated.View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open profile menu"
-          style={[styles.settingsAction, { top: insets.top + 12 }]}
-          onPress={() => router.push('/profile-settings')}
-        >
-          <Animated.View style={[styles.headerMenuLines, { opacity: expandedOpacity }]}> 
-            <View style={[styles.headerMenuLine, styles.headerMenuLineLight]} />
-            <View style={[styles.headerMenuLine, styles.headerMenuLineLight]} />
-            <View style={[styles.headerMenuLine, styles.headerMenuLineLight]} />
-          </Animated.View>
-          <Animated.View style={[styles.headerMenuLines, { opacity: collapsedOpacity }]}> 
-            <View style={styles.headerMenuLine} />
-            <View style={styles.headerMenuLine} />
-            <View style={styles.headerMenuLine} />
-          </Animated.View>
-        </Pressable>
+
       </Animated.View>
 
       <Animated.View style={[styles.tabsLayer, { top: Animated.add(headerHeight, 8) }]}>
