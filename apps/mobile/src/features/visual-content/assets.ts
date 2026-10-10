@@ -16,6 +16,8 @@ export const FABRIC_ASSETS: Record<string, ImageSourcePropType> = {
   '515516923': require('../../../assets/fabric/optimized/AdobeStock_515516923-mobile.webp'),
   '559539715': require('../../../assets/fabric/optimized/AdobeStock_559539715-mobile.webp'),
   '649133318': require('../../../assets/fabric/optimized/AdobeStock_649133318-mobile.webp'),
+  '1008720034': require('../../../assets/fabric/optimized/AdobeStock_1008720034-mobile.webp'),
+  '483738787': require('../../../assets/fabric/optimized/AdobeStock_483738787-mobile.webp'),
 };
 
 /** Select bundled assets by physical display width; thumbnails use the small variant. */
@@ -34,6 +36,8 @@ export const FABRIC_TABLET_ASSETS: Record<string, ImageSourcePropType> = {
   '515516923': require('../../../assets/fabric/optimized/AdobeStock_515516923-tablet.webp'),
   '559539715': require('../../../assets/fabric/optimized/AdobeStock_559539715-tablet.webp'),
   '649133318': require('../../../assets/fabric/optimized/AdobeStock_649133318-tablet.webp'),
+  '1008720034': require('../../../assets/fabric/optimized/AdobeStock_1008720034-tablet.webp'),
+  '483738787': require('../../../assets/fabric/optimized/AdobeStock_483738787-tablet.webp'),
 };
 export const FABRIC_LARGE_ASSETS: Record<string, ImageSourcePropType> = {
   '114650906': require('../../../assets/fabric/optimized/AdobeStock_114650906-large.webp'),
@@ -50,6 +54,8 @@ export const FABRIC_LARGE_ASSETS: Record<string, ImageSourcePropType> = {
   '515516923': require('../../../assets/fabric/optimized/AdobeStock_515516923-large.webp'),
   '559539715': require('../../../assets/fabric/optimized/AdobeStock_559539715-large.webp'),
   '649133318': require('../../../assets/fabric/optimized/AdobeStock_649133318-large.webp'),
+  '1008720034': require('../../../assets/fabric/optimized/AdobeStock_1008720034-large.webp'),
+  '483738787': require('../../../assets/fabric/optimized/AdobeStock_483738787-large.webp'),
 };
 export function useFabricAssets() {
   const { width } = useWindowDimensions();
@@ -66,6 +72,17 @@ export const GARMENT_ASSETS: Record<string, ImageSourcePropType> = {
   'denim-jeans': require('../../../assets/fabric/optimized/garment-denim-jeans-mobile.webp'),
   'velvet-jacket': require('../../../assets/fabric/optimized/garment-velvet-jacket-mobile.webp'),
   'shearling-coat': require('../../../assets/fabric/optimized/garment-shearling-coat-mobile.webp'),
+  'nylon-windbreaker': require('../../../assets/fabric/optimized/garment-nylon-windbreaker-mobile.webp'),
+  'linen-shirt': require('../../../assets/fabric/optimized/garment-linen-shirt-mobile.webp'),
+  'hemp-chore-jacket': require('../../../assets/fabric/optimized/garment-hemp-chore-jacket-mobile.webp'),
+  'polyester-fleece': require('../../../assets/fabric/optimized/garment-polyester-fleece-mobile.webp'),
+  'titanium-glasses': require('../../../assets/fabric/optimized/garment-titanium-glasses-mobile.webp'),
+  'acetate-glasses': require('../../../assets/fabric/optimized/garment-acetate-glasses-mobile.webp'),
+  'cashmere-sweater': require('../../../assets/fabric/optimized/garment-cashmere-sweater-mobile.webp'),
+  'calf-hair-jacket': require('../../../assets/fabric/optimized/garment-calf-hair-jacket-mobile.webp'),
+  'leather-moto-jacket': require('../../../assets/fabric/optimized/garment-leather-moto-jacket-mobile.webp'),
+  'viscose-dress': require('../../../assets/fabric/optimized/garment-viscose-dress-mobile.webp'),
+  'cotton-oxford-shirt': require('../../../assets/fabric/optimized/garment-cotton-oxford-shirt-mobile.webp'),
 };
 export const GARMENT_TABLET_ASSETS: Record<string, ImageSourcePropType> = {
   'silk-shirt': require('../../../assets/fabric/optimized/garment-silk-shirt-tablet.webp'),
@@ -75,6 +92,17 @@ export const GARMENT_TABLET_ASSETS: Record<string, ImageSourcePropType> = {
   'denim-jeans': require('../../../assets/fabric/optimized/garment-denim-jeans-tablet.webp'),
   'velvet-jacket': require('../../../assets/fabric/optimized/garment-velvet-jacket-tablet.webp'),
   'shearling-coat': require('../../../assets/fabric/optimized/garment-shearling-coat-tablet.webp'),
+  'nylon-windbreaker': require('../../../assets/fabric/optimized/garment-nylon-windbreaker-tablet.webp'),
+  'linen-shirt': require('../../../assets/fabric/optimized/garment-linen-shirt-tablet.webp'),
+  'hemp-chore-jacket': require('../../../assets/fabric/optimized/garment-hemp-chore-jacket-tablet.webp'),
+  'polyester-fleece': require('../../../assets/fabric/optimized/garment-polyester-fleece-tablet.webp'),
+  'titanium-glasses': require('../../../assets/fabric/optimized/garment-titanium-glasses-tablet.webp'),
+  'acetate-glasses': require('../../../assets/fabric/optimized/garment-acetate-glasses-tablet.webp'),
+  'cashmere-sweater': require('../../../assets/fabric/optimized/garment-cashmere-sweater-tablet.webp'),
+  'calf-hair-jacket': require('../../../assets/fabric/optimized/garment-calf-hair-jacket-tablet.webp'),
+  'leather-moto-jacket': require('../../../assets/fabric/optimized/garment-leather-moto-jacket-tablet.webp'),
+  'viscose-dress': require('../../../assets/fabric/optimized/garment-viscose-dress-tablet.webp'),
+  'cotton-oxford-shirt': require('../../../assets/fabric/optimized/garment-cotton-oxford-shirt-tablet.webp'),
 };
 export function useGarmentAssets() {
   const { width } = useWindowDimensions();

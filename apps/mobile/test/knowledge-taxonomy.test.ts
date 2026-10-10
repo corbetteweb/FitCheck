@@ -28,7 +28,7 @@ test('cultural taxonomy allows multiple regions, influences and interpretations'
 });
 
 test('visual library requires provenance and accessible alt text for every curated image', () => {
-  assert.equal(contextualImages.length, 14);
+  assert.equal(contextualImages.length, 16);
   for (const image of contextualImages) {
     assert.ok(image.alt.trim());
     assert.equal(image.license.name, 'Adobe Stock Standard License');
@@ -37,7 +37,7 @@ test('visual library requires provenance and accessible alt text for every curat
     assert.ok(image.license.sourceUrl.startsWith('https://stock.adobe.com/'));
     assert.ok(image.providerAssetId);
   }
-  assert.equal(imagesForContext('materials').length, 14);
+  assert.equal(imagesForContext('materials').length, 16);
 });
 
 test('fabric photos link only to materials that exist, and the main materials have one', async () => {
@@ -55,6 +55,5 @@ test('garment photos have alt text and provenance, and point at real material pa
     if (image.materialId) assert.ok(findMaterial(image.materialId), `${image.materialId} has a material page`);
   }
   assert.equal(new Set(garmentImages.map((image) => image.materialId).filter(Boolean)).size, garmentImages.filter((image) => image.materialId).length, 'one photo per material');
-  assert.equal(garmentImageForMaterial('leather')?.assetId, 'leather-jacket');
-  assert.equal(garmentImageForMaterial('nylon'), undefined);
+  assert.equal(garmentImageForMaterial('leather')?.assetId, 'leather-moto-jacket');
 });

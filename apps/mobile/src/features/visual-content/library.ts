@@ -46,6 +46,8 @@ export const contextualImages: ContextualImage[] = [
   asset('515516923', 'Cream shearling-style pile', ['materials', 'textile'], ['shearling']),
   asset('559539715', 'Raw wool and hand spindles of spun yarn in a basket', ['materials', 'sourcing', 'craft'], ['wool']),
   asset('649133318', 'Curly locks of raw sheep fleece', ['materials', 'sourcing'], ['wool']),
+  asset('1008720034', 'Close-up of deep crimson velvet pile', ['materials', 'textile'], ['velvet']),
+  asset('483738787', 'Folded woven fabrics in a row of colours', ['materials', 'textile']),
 ];
 
 export function imagesForContext(context: string) {
@@ -79,10 +81,22 @@ export const garmentImages: GarmentImage[] = [
   { assetId: 'silk-shirt', alt: 'A brown silk shirt laid flat on a tan background', materialId: 'silk', license: fireflyLicense },
   { assetId: 'wool-sweater', alt: 'A brown wool crew-neck sweater laid flat on a tan background', materialId: 'wool', license: fireflyLicense },
   { assetId: 'suede-jacket', alt: 'A purple suede jacket on a hanger against a tan wall', materialId: 'suede', license: fireflyLicense },
-  { assetId: 'leather-jacket', alt: 'An oxblood leather motorcycle jacket on a wooden workbench', materialId: 'leather', license: fireflyLicense },
   { assetId: 'denim-jeans', alt: 'Faded blue denim jeans laid flat on a tan background', materialId: 'denim', license: fireflyLicense },
+  { assetId: 'nylon-windbreaker', alt: 'A burnt orange nylon ripstop windbreaker with a hood, laid flat on a tan background', materialId: 'nylon', license: fireflyLicense },
+  { assetId: 'linen-shirt', alt: 'A loose oatmeal linen shirt with soft wrinkles, laid flat on a tan background', materialId: 'linen', license: fireflyLicense },
+  { assetId: 'hemp-chore-jacket', alt: 'An undyed hemp canvas chore jacket with patch pockets, laid flat on a tan background', materialId: 'hemp', license: fireflyLicense },
+  { assetId: 'polyester-fleece', alt: 'A navy polyester fleece zip-up jacket, laid flat on a tan background', materialId: 'polyester', license: fireflyLicense },
+  { assetId: 'titanium-glasses', alt: 'Thin gold titanium wire-frame glasses on a tan background', materialId: 'frame-metal', license: fireflyLicense },
+  { assetId: 'acetate-glasses', alt: 'Tortoiseshell acetate glasses on a tan background', materialId: 'acetate', license: fireflyLicense },
+  { assetId: 'cashmere-sweater', alt: 'A heather grey cashmere V-neck sweater, laid flat on a tan background', materialId: 'cashmere', license: fireflyLicense },
+  { assetId: 'calf-hair-jacket', alt: 'A brown and white cow-pattern calf hair motorcycle jacket, laid flat on a tan background', materialId: 'calf-hair', license: fireflyLicense },
+  { assetId: 'leather-moto-jacket', alt: 'An oxblood leather motorcycle jacket with silver zips, laid flat on a tan background', materialId: 'leather', license: fireflyLicense },
+  { assetId: 'viscose-dress', alt: 'An emerald green viscose midi dress, laid flat on a tan background', materialId: 'viscose', license: fireflyLicense },
+  { assetId: 'cotton-oxford-shirt', alt: 'A white cotton oxford button-down shirt, laid flat on a tan background', materialId: 'cotton', license: fireflyLicense },
   { assetId: 'velvet-jacket', alt: 'A green velvet blazer on a hanger against a tan wall', materialId: 'velvet', license: fireflyLicense },
   { assetId: 'shearling-coat', alt: 'A light brown shearling coat on a hanger against a tan wall', materialId: 'shearling', license: fireflyLicense },
+  // Replaced on the Leather page by the tan-background jacket; kept for other uses.
+  { assetId: 'leather-jacket', alt: 'An oxblood leather motorcycle jacket on a wooden workbench', license: fireflyLicense },
 ];
 
 /** The garment photo for a material's page, if there is one. */

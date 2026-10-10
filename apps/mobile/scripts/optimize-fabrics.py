@@ -26,6 +26,17 @@ GARMENTS = {
     "Firefly_A picture of  just a purple seude jacket with a plain tan colored background 860912.png": "suede-jacket",
     "Firefly_A picture of a Schott ox blood colored leather motorcycle jacket 860912.png": "leather-jacket",
     "Firefly_A picture of blue denim jeans and plain tan colored background 860912.png": "denim-jeans",
+    "Firefly_A product photo of just a burnt orange nylon ripstop windbreaker with a hood, laid fl 860912.png": "nylon-windbreaker",
+    "Firefly_A product photo of just a loose oatmeal-colored linen button-up shirt with natural so 860912.png": "linen-shirt",
+    "Firefly_A product photo of just a natural undyed hemp canvas chore jacket with patch pockets, 860912.png": "hemp-chore-jacket",
+    "Firefly_A product photo of just a navy blue polyester fleece zip-up jacket, laid flat and cen 860912.png": "polyester-fleece",
+    "Firefly_A product photo of just a pair of thin gold titanium wire-frame eyeglasses, folded an 860912.png": "titanium-glasses",
+    "Firefly_A product photo of just a pair of tortoiseshell acetate eyeglasses, folded and center 860912.png": "acetate-glasses",
+    "Firefly_A product photo of just a soft heather grey cashmere V-neck sweater, laid flat and ce 860912.png": "cashmere-sweater",
+    "Firefly_A product photo of just an John Varvatos light brown cow pattern calf hair leather mo 860912.png": "calf-hair-jacket",
+    "Firefly_A product photo of just an Schott oxblood steerhide leather motorcycle jacket with si 860912.png": "leather-moto-jacket",
+    "Firefly_A product photo of just an emerald green viscose midi dress with a fluid drape, laid  860912.png": "viscose-dress",
+    "Firefly_Gemini Flash_ A product photo of just a crisp white cotton oxford button-down shirt, laid flat and 860912.png": "cotton-oxford-shirt",
 }
 
 def save_variants(source, stem, sizes):
@@ -39,8 +50,8 @@ def save_variants(source, stem, sizes):
 def main():
     OUTPUT.mkdir(exist_ok=True)
     originals = sorted(SOURCE.glob("AdobeStock_*.jpeg"))
-    if len(originals) != 14:
-        raise SystemExit(f"Expected 14 source images, found {len(originals)}. No sources were changed.")
+    if len(originals) != 16:
+        raise SystemExit(f"Expected 16 source images, found {len(originals)}. No sources were changed.")
     for original in originals:
         with Image.open(original) as source:
             source = ImageOps.exif_transpose(source).convert("RGB")
