@@ -1,10 +1,12 @@
 import { brands } from './data.ts';
-import { materialFibers } from './materials.ts';
+import { fabricConstructions, materialFibers } from './materials.ts';
 import type { Brand } from './types.ts';
 
 export const FOOTWEAR_TYPES = ['Sneakers', 'Boots', 'Sandals', 'Loafers', 'Dress shoes', 'Heels', 'Flats', 'Slippers'] as const;
 export const SIZE_SYSTEMS = ['US', 'UK', 'EU', 'CM', 'Other'] as const;
 export const MATERIAL_OPTIONS = [...materialFibers.map((fiber) => fiber.name === 'Viscose' ? 'Rayon / viscose' : fiber.name), 'Hemp', 'Cashmere', 'Leather', 'Suede', 'Rubber', 'EVA', 'Other / unknown'];
+/** Fabric structure is recorded apart from fiber content: satin can be polyester, denim can be a blend. */
+export const CONSTRUCTION_OPTIONS = fabricConstructions.map((construction) => construction.name);
 export type LabelDetails = { text: string; brands: Brand[]; material?: string; size?: string; styleCode?: string; madeIn?: string; careText?: string };
 const words = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 

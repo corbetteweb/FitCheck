@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { materialPercentageError, parseClothingLabel, searchMaterialOptions } from '../src/labels.ts';
+import { CONSTRUCTION_OPTIONS, MATERIAL_OPTIONS, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '../src/labels.ts';
 
 test('label parsing offers an exact brand and readable fields without guessing a product', () => {
   const result = parseClothingLabel('NIKE\nSIZE: 10\nSTYLE: AB123\nMade in Vietnam\n95% Polyester\n5% Elastane\nMachine wash cold');
@@ -33,4 +33,9 @@ test('material choices retain distinct regenerated fibers and searchable aliases
 test('blend validation accepts partial/unknown proportions and rejects impossible percentages', () => {
   for (const value of ['95% polyester, 5% elastane', '50% cotton, unknown fiber', 'Modal, lyocell', '99.5% cotton, 0.5% elastane']) assert.equal(materialPercentageError(value), undefined);
   for (const value of ['101% cotton', '-5% wool', '0% polyester', '80% cotton, 30% polyester']) assert.ok(materialPercentageError(value), value);
+});
+
+test('fabric constructions are offered apart from fiber choices', () => {
+  for (const name of ['Denim', 'Satin', 'Jersey', 'Canvas']) assert.ok(CONSTRUCTION_OPTIONS.includes(name), name);
+  assert.ok(!CONSTRUCTION_OPTIONS.some((name) => MATERIAL_OPTIONS.includes(name)));
 });

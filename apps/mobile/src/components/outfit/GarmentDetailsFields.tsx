@@ -1,4 +1,4 @@
-import { FOOTWEAR_TYPES, SIZE_SYSTEMS, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '@fitcheck/catalog';
+import { CONSTRUCTION_OPTIONS, FOOTWEAR_TYPES, SIZE_SYSTEMS, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '@fitcheck/catalog';
 import { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
@@ -68,6 +68,10 @@ export function GarmentDetailsFields({ garment, onChange }: { garment: GarmentDr
     <Entry label="Find a material" value={query} onChange={setQuery} placeholder="Polyester, rayon, lyocell, modal…" />
     <View className="flex-row flex-wrap gap-2">{searchMaterialOptions(query).map((name) => <Choice key={name} label={name} onPress={() => onChange({ material: garment.material?.trim() ? `${garment.material.trim()}, ${name}` : name })} />)}</View>
     <Text className="text-xs text-subtle">Tap to add a material, then edit the blend above. Percentages are optional; leave unknown amounts blank. You can also enter other materials.</Text>
+    <Text className="font-semibold text-foreground">Fabric construction (optional)</Text>
+    <View className="flex-row flex-wrap gap-2">{CONSTRUCTION_OPTIONS.map((name) => <Choice key={name} label={name} selected={garment.construction === name} onPress={() => onChange({ construction: garment.construction === name ? undefined : name })} />)}</View>
+    {field('construction', 'Construction, other or unknown', 'e.g. poplin, ripstop or unknown')}
+    <Text className="text-xs text-subtle">Construction is how the fabric is made, separate from its fibers: satin can be polyester and denim can be a cotton blend.</Text>
     {field('size', 'Size as printed on label', 'e.g. M, 10, 42')}
     <Text className="font-semibold text-foreground">Size system (optional)</Text>
     <View className="flex-row flex-wrap gap-2">{SIZE_SYSTEMS.map((system) => <Choice key={system} label={system} selected={garment.sizeSystem === system} onPress={() => onChange({ sizeSystem: garment.sizeSystem === system ? undefined : system })} />)}</View>
