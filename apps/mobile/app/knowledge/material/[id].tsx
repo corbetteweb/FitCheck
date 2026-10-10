@@ -8,6 +8,7 @@ import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
 import { FAMILY_LABELS, fibersForMaterial, findMaterial, guidesForMaterial, TOPIC_LABELS } from '@/features/knowledge/graph';
 import { FABRIC_ASSETS } from '@/features/visual-content/assets';
+import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { imagesForMaterial } from '@/features/visual-content/library';
 
 // The editorial palette of the Wearence design reference.
@@ -50,9 +51,20 @@ function Fact({ symbol, label, value, first = false }: { symbol: string; label: 
   );
 }
 
+/** A bookmark drawn with views: a body and a notch cut by a paper-coloured triangle. */
+function Bookmark({ color, filled }: { color: string; filled: boolean }) {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 12, height: 15 }}>
+      <View style={{ width: 12, height: 15, borderWidth: 1.5, borderColor: color, backgroundColor: filled ? color : 'transparent', borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+      <View style={{ position: 'absolute', bottom: 0, left: 1.5, width: 0, height: 0, borderLeftWidth: 4.5, borderRightWidth: 4.5, borderBottomWidth: 5, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: filled ? PAPER : INK }} />
+    </View>
+  );
+}
+
 export default function MaterialScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const material = findMaterial(id);
+  const { isHydrated, savedMaterialIds, toggleSavedMaterial } = usePreferences();
 
   if (!material) {
     return (
@@ -73,6 +85,7 @@ export default function MaterialScreen() {
   const sources = [...new Map(fibers.flatMap((fiber) => fiber.sources).map((source) => [source.url, source])).values()];
   const facts = fibers.flatMap((fiber) => Object.entries(fiber.properties).filter(([, value]) => value).map(([key, value]) => ({ fiber: fiber.name, key, value: value as string })));
   const labelNames = material.aliases.filter((alias) => alias.toLowerCase() !== material.name.toLowerCase());
+  const saved = savedMaterialIds.includes(material.id);
   const family = FAMILY_LABELS[material.family];
   const careGuide = guides.find((guide) => guide.topic === 'care' || guide.topic === 'footwear');
   const constructionGuide = guides.find((guide) => guide.topic === 'construction');
@@ -173,16 +186,30 @@ export default function MaterialScreen() {
             </View>
           ) : null}
 
-          {sources.length ? (
-            <View className="flex-row flex-wrap items-center gap-x-2">
-              <Text className="text-xs" style={{ color: INK }}>Sources:</Text>
+          <View className="flex-row flex-wrap items-center justify-between gap-3">
+            <View className="min-w-48 flex-1 flex-row flex-wrap items-center gap-x-2">
+              {sources.length ? <Text className="text-xs" style={{ color: INK }}>Sources:</Text> : null}
               {sources.map((source) => (
                 <Pressable key={source.url} accessibilityRole="link" accessibilityLabel={`${source.label} (opens in browser)`} className="min-h-11 justify-center" onPress={() => void Linking.openURL(source.url)}>
                   <Text className="text-xs underline" style={{ color: INK }}>{source.label}</Text>
                 </Pressable>
               ))}
             </View>
-          ) : null}
+            {/* Disabled until saved items load, so a tap never overwrites them. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={saved ? `Saved. Remove ${material.name} from your saved items` : `Save ${material.name} to your profile`}
+              accessibilityState={{ selected: saved, disabled: !isHydrated }}
+              disabled={!isHydrated}
+              className="min-h-11 flex-row items-center gap-2 rounded-full px-5 py-2"
+              style={{ backgroundColor: saved ? PAPER : INK, borderWidth: 1, borderColor: INK }}
+              onPress={() => toggleSavedMaterial(material.id)}
+            >
+              <Bookmark color={saved ? INK : PAPER} filled={saved} />
+              <Text className="font-semibold" style={{ color: saved ? INK : PAPER }}>{saved ? 'Saved' : 'Save'}</Text>
+            </Pressable>
+          </View>
+          {saved ? <Text accessibilityLiveRegion="polite" className="text-right text-xs" style={{ color: '#5A4F4C' }}>Find it in Profile, under Saved.</Text> : null}
         </View>
       </View>
     </ScreenShell>

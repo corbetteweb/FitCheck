@@ -14,6 +14,8 @@ export type Personalization = {
   hiddenPostIds: string[];
   /** Net "Show me more" (+) / "Show me less" (−) per style, clamped to ±FEEDBACK_LIMIT. */
   tagFeedback: Partial<Record<StyleTag, number>>;
+  /** Knowledge-library materials the member saved, newest first. */
+  savedMaterialIds: string[];
 };
 
 export const PERSONALIZATION_VERSION = 2;
@@ -25,6 +27,7 @@ export const DEFAULT_PERSONALIZATION: Personalization = {
   mutedTags: [],
   hiddenPostIds: [],
   tagFeedback: {},
+  savedMaterialIds: [],
 };
 
 function isStyleTag(value: unknown): value is StyleTag {
@@ -53,6 +56,7 @@ export function parsePersonalization(serialized: string | null): Personalization
       mutedTags: Array.isArray(parsed.mutedTags) ? parsed.mutedTags.filter(isStyleTag) : [],
       hiddenPostIds: Array.isArray(parsed.hiddenPostIds) ? parsed.hiddenPostIds.filter((id): id is string => typeof id === 'string') : [],
       tagFeedback: feedback,
+      savedMaterialIds: Array.isArray(parsed.savedMaterialIds) ? [...new Set(parsed.savedMaterialIds.filter((id): id is string => typeof id === 'string'))] : [],
     };
   } catch {
     return DEFAULT_PERSONALIZATION;
@@ -104,9 +108,16 @@ export function restoreHiddenPosts(state: Personalization): Personalization {
   return { ...state, hiddenPostIds: [] };
 }
 
-/** Clears interests, feedback, mutes and hidden posts. The first-run prompt stays answered. */
+/** Clears interests, feedback, mutes and hidden posts. The first-run prompt and saved items stay. */
 export function resetPersonalization(state: Personalization): Personalization {
-  return { ...DEFAULT_PERSONALIZATION, interestsPromptDone: state.interestsPromptDone };
+  return { ...DEFAULT_PERSONALIZATION, interestsPromptDone: state.interestsPromptDone, savedMaterialIds: state.savedMaterialIds };
+}
+
+/** Save a material, or unsave it if it is already saved. */
+export function toggleSavedMaterial(state: Personalization, materialId: string): Personalization {
+  return state.savedMaterialIds.includes(materialId)
+    ? { ...state, savedMaterialIds: state.savedMaterialIds.filter((id) => id !== materialId) }
+    : { ...state, savedMaterialIds: [materialId, ...state.savedMaterialIds] };
 }
 
 export function hasPersonalization(state: Personalization) {

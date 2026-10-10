@@ -20,7 +20,10 @@ import { ROLE_INFO } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 import { coverOf, garmentName, imageLabel, type PublishedFitCheck } from '@/features/fitcheck/outfits';
+import { MaterialTile } from '@/components/knowledge/MaterialTile';
+import { findMaterial } from '@/features/knowledge/graph';
 import { resolvePhoto } from '@/features/photos/photoStore';
+import { usePreferences } from '@/features/preferences/PreferencesContext';
 
 type ProfileSection = 'looks' | 'wardrobe' | 'saved';
 
@@ -134,6 +137,8 @@ function EmptyGallery({ title, description, action }: { title: string; descripti
 export default function ProfileScreen() {
   const account = useAccount();
   const { isHydrated, closetOutfits, storageError, editPublished } = useFitCheck();
+  const { savedMaterialIds } = usePreferences();
+  const savedMaterials = savedMaterialIds.map(findMaterial).filter((material) => material !== undefined);
   const [section, setSection] = useState<ProfileSection>('looks');
   const scrollY = useRef(new Animated.Value(0)).current;
   const { height: viewportHeight, width: viewportWidth } = useWindowDimensions();
@@ -255,10 +260,14 @@ export default function ProfileScreen() {
               action="Add an outfit"
             />
           )
+        ) : savedMaterials.length ? (
+          <View style={styles.gallery} role="list" aria-label="Saved materials">
+            {savedMaterials.map((material) => <MaterialTile key={material.id} material={material} />)}
+          </View>
         ) : (
           <EmptyGallery
             title="Saved inspiration"
-            description="Looks and knowledge you save will appear here when saving is connected."
+            description="Materials you save from the knowledge library appear here."
           />
         )}
       </Animated.ScrollView>

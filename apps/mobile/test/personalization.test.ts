@@ -6,7 +6,7 @@ import { rankPosts } from '../src/features/feed/ranking.ts';
 import {
   type Personalization,
   clearTagFeedback, DEFAULT_PERSONALIZATION, FEEDBACK_LIMIT, markNotInterested, muteTag, parsePersonalization,
-  resetPersonalization, restoreHiddenPosts, serializePersonalization, showLessLike, showMoreLike, unmuteTag,
+  resetPersonalization, restoreHiddenPosts, serializePersonalization, showLessLike, showMoreLike, toggleSavedMaterial, unmuteTag,
 } from '../src/features/preferences/personalization.ts';
 
 const now = new Date('2026-10-03T00:00:00Z');
@@ -75,4 +75,14 @@ test('migrates v1 preferences and round-trips v2', () => {
   assert.deepEqual(parsePersonalization(serializePersonalization(state)), state);
   assert.deepEqual(parsePersonalization('{bad'), DEFAULT_PERSONALIZATION);
   assert.deepEqual(parsePersonalization(JSON.stringify({ version: 2, tagFeedback: { goth: 99, fake: 1, workwear: 0 } })).tagFeedback, { goth: FEEDBACK_LIMIT });
+});
+
+test('saving a material toggles it, newest first, and survives reset and a round trip', () => {
+  let state = toggleSavedMaterial(toggleSavedMaterial(DEFAULT_PERSONALIZATION, 'denim'), 'leather');
+  assert.deepEqual(state.savedMaterialIds, ['leather', 'denim']);
+  assert.deepEqual(parsePersonalization(serializePersonalization(state)), state);
+  assert.deepEqual(resetPersonalization(state).savedMaterialIds, ['leather', 'denim']);
+  state = toggleSavedMaterial(state, 'leather');
+  assert.deepEqual(state.savedMaterialIds, ['denim']);
+  assert.deepEqual(parsePersonalization(JSON.stringify({ version: 2, savedMaterialIds: ['wool', 7, 'wool'] })).savedMaterialIds, ['wool']);
 });
