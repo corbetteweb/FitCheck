@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import type { GarmentMaterialsProfile } from '@fitcheck/catalog';
 
 import { fashionCultures } from '../src/features/knowledge/culture.ts';
-import { contextualImages, imagesForContext } from '../src/features/visual-content/library.ts';
+import { findMaterial } from '../src/features/knowledge/graph.ts';
+import { contextualImages, garmentImageForMaterial, garmentImages, imagesForContext, imagesForMaterial } from '../src/features/visual-content/library.ts';
 
 test('material profiles support blends and evidence-backed sustainability claims', () => {
   const profile: GarmentMaterialsProfile = {
@@ -27,22 +28,42 @@ test('cultural taxonomy allows multiple regions, influences and interpretations'
 });
 
 test('visual library requires provenance and accessible alt text for every curated image', () => {
-  assert.equal(contextualImages.length, 14);
+  assert.equal(contextualImages.length, 28);
   for (const image of contextualImages) {
     assert.ok(image.alt.trim());
-    assert.equal(image.license.name, 'Adobe Stock Standard License');
-    assert.equal(image.license.licenseTier, 'standard');
     assert.equal(image.license.licensedBy, 'user_account');
-    assert.ok(image.license.sourceUrl.startsWith('https://stock.adobe.com/'));
     assert.ok(image.providerAssetId);
+    if (image.id.startsWith('firefly-')) {
+      assert.ok(image.license.sourceUrl.startsWith('https://www.adobe.com/'));
+    } else {
+      assert.equal(image.license.name, 'Adobe Stock Standard License');
+      assert.equal(image.license.licenseTier, 'standard');
+      assert.ok(image.license.sourceUrl.startsWith('https://stock.adobe.com/'));
+    }
   }
-  assert.equal(imagesForContext('materials').length, 14);
+  assert.equal(imagesForContext('materials').length, 28);
 });
 
-test('fabric photos link only to materials that exist, and the main materials have one', async () => {
+test('fabric photos link only to materials that exist', async () => {
   const { findMaterial } = await import('../src/features/knowledge/graph.ts');
-  const { imagesForMaterial } = await import('../src/features/visual-content/library.ts');
   for (const image of contextualImages) for (const id of image.materialIds) assert.ok(findMaterial(id), `${image.id} links to unknown material ${id}`);
-  for (const id of ['leather', 'silk', 'linen', 'wool', 'denim', 'suede', 'cotton']) assert.ok(imagesForMaterial(id).length > 0, `${id} has a photo`);
-  assert.equal(imagesForMaterial('nylon').length, 0, 'materials without a photo keep their colour swatch');
+});
+
+test('garment photos have alt text and provenance, and point at real material pages', () => {
+  for (const image of garmentImages) {
+    assert.ok(image.alt.trim());
+    assert.ok(image.license.sourceUrl.startsWith('https://www.adobe.com/'));
+    if (image.materialId) assert.ok(findMaterial(image.materialId), `${image.materialId} has a material page`);
+  }
+  assert.equal(new Set(garmentImages.map((image) => image.materialId).filter(Boolean)).size, garmentImages.filter((image) => image.materialId).length, 'one photo per material');
+  assert.equal(garmentImageForMaterial('leather')?.assetId, 'leather-moto-jacket');
+  // These pages have a garment photo and a fabric photo; any others fall back to their colour swatch.
+  const illustrated = ['cotton', 'denim', 'linen', 'hemp', 'wool', 'cashmere', 'silk', 'leather', 'suede', 'calf-hair', 'shearling', 'velvet', 'polyester', 'nylon', 'viscose', 'acetate', 'frame-metal', 'modal', 'lyocell', 'acrylic', 'elastane'];
+  for (const id of illustrated) {
+    assert.ok(findMaterial(id), `${id} is a material`);
+    assert.ok(garmentImageForMaterial(id), `garment photo for ${id}`);
+    assert.ok(imagesForMaterial(id).length, `fabric photo for ${id}`);
+  }
+  assert.equal(imagesForMaterial('polyester')[0].assetId, 'polyester-fleece');
+  assert.deepEqual(imagesForMaterial('acetate').map((image) => image.assetId), ['334768428', 'acetate-block']);
 });

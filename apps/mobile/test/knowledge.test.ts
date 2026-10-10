@@ -31,6 +31,9 @@ test('matches materials in free text and labels', () => {
   assert.deepEqual(materialsInText('Woollen jumper').map((m) => m.id), ['wool']);
   assert.deepEqual(materialsInText('Woollywoo'), [], 'whole words only');
   assert.deepEqual(materialsInText('Black jeans').map((m) => m.id), ['denim']);
+  assert.deepEqual(materialsInText('Silk velvet').map((m) => m.id), ['silk', 'velvet']);
+  assert.deepEqual(materialsInText('Calf hair loafers').map((m) => m.id), ['calf-hair']);
+  assert.deepEqual(materialsInText('Sheepskin coat').map((m) => m.id), ['shearling']);
 });
 
 test('a garment leads to material, specialty and category guidance, most specific first', () => {

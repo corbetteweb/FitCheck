@@ -1,17 +1,72 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, Linking, ScrollView, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
+import { Image, Linking, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 
-import { GuideCard } from '@/components/knowledge/GuideCard';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
-import { FAMILY_LABELS, fibersForMaterial, findMaterial, guidesForMaterial } from '@/features/knowledge/graph';
-import { FABRIC_ASSETS } from '@/features/visual-content/assets';
-import { imagesForMaterial } from '@/features/visual-content/library';
+import { FAMILY_LABELS, fibersForMaterial, findMaterial, guidesForMaterial, TOPIC_LABELS } from '@/features/knowledge/graph';
+import { FABRIC_ASSETS, useGarmentAssets } from '@/features/visual-content/assets';
+import { usePreferences } from '@/features/preferences/PreferencesContext';
+import { garmentImageForMaterial, imagesForMaterial } from '@/features/visual-content/library';
+
+// The editorial palette of the Wearence design reference.
+const PAPER = '#F5F1E6';
+const INK = '#211D1C';
+const MAUVE = '#76505E';
+const RULE = '#B79AA5';
+const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' });
+const FACT_LABELS: Record<string, string> = { absorbency: 'Absorbency', elasticity: 'Elasticity', wrinkleResistance: 'Wrinkle resistance', heatSensitivity: 'Heat sensitivity', abrasionSensitivity: 'Abrasion', pillingTendency: 'Pilling', odorCharacteristics: 'Odour' };
+
+function Pill({ children }: { children: ReactNode }) {
+  return (
+    <View className="rounded-full px-3 py-1" style={{ backgroundColor: MAUVE }}>
+      <Text className="text-xs" style={{ color: '#FFF9F0' }}>{children}</Text>
+    </View>
+  );
+}
+
+function Section({ number, title, children }: { number: string; title: string; children: ReactNode }) {
+  return (
+    <View className="gap-3">
+      <View className="flex-row items-baseline gap-3">
+        <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontFamily: SERIF, fontSize: 34, color: RULE }}>{number}.</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: SERIF, fontSize: 30, color: INK, flexShrink: 1 }}>{title}</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Fact({ symbol, label, value, first = false }: { symbol: string; label: string; value: string; first?: boolean }) {
+  return (
+    <View className="min-w-36 flex-1 basis-40 flex-row gap-2 px-3 py-2" style={first ? undefined : { borderLeftWidth: 1, borderLeftColor: RULE }}>
+      <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: 18, color: MAUVE }}>{symbol}</Text>
+      <View className="flex-1">
+        <Text className="text-sm font-semibold" style={{ color: INK }}>{label}:</Text>
+        <Text className="text-sm leading-5" style={{ color: INK }}>{value}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** A bookmark drawn with views: a body and a notch cut by a paper-coloured triangle. */
+function Bookmark({ color, filled }: { color: string; filled: boolean }) {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 12, height: 15 }}>
+      <View style={{ width: 12, height: 15, borderWidth: 1.5, borderColor: color, backgroundColor: filled ? color : 'transparent', borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+      <View style={{ position: 'absolute', bottom: 0, left: 1.5, width: 0, height: 0, borderLeftWidth: 4.5, borderRightWidth: 4.5, borderBottomWidth: 5, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: filled ? PAPER : INK }} />
+    </View>
+  );
+}
 
 export default function MaterialScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const material = findMaterial(id);
+  const { isHydrated, savedMaterialIds, toggleSavedMaterial } = usePreferences();
+  const garmentAssets = useGarmentAssets();
+  const { width: windowWidth } = useWindowDimensions();
 
   if (!material) {
     return (
@@ -24,64 +79,161 @@ export default function MaterialScreen() {
   }
 
   const photos = imagesForMaterial(material.id);
+  const hero = photos[0];
+  const detail = photos[1] ?? photos[0];
+  const garment = garmentImageForMaterial(material.id);
+  // The card's content width on a phone (page and card padding are 20 each side), at most 320.
+  const garmentWidth = Math.min(320, windowWidth - 80);
   const related = material.relatedMaterialIds.map(findMaterial).filter((item) => item !== undefined);
+  const guides = guidesForMaterial(material.id);
   const fibers = fibersForMaterial(material);
   const sources = [...new Map(fibers.flatMap((fiber) => fiber.sources).map((source) => [source.url, source])).values()];
   const facts = fibers.flatMap((fiber) => Object.entries(fiber.properties).filter(([, value]) => value).map(([key, value]) => ({ fiber: fiber.name, key, value: value as string })));
-  const FACT_LABELS: Record<string, string> = { absorbency: 'Absorbency', elasticity: 'Elasticity', wrinkleResistance: 'Wrinkle resistance', heatSensitivity: 'Heat sensitivity', abrasionSensitivity: 'Abrasion', pillingTendency: 'Pilling', odorCharacteristics: 'Odour' };
+  const labelNames = material.aliases.filter((alias) => alias.toLowerCase() !== material.name.toLowerCase());
+  const saved = savedMaterialIds.includes(material.id);
+  const family = FAMILY_LABELS[material.family];
+  const careGuide = guides.find((guide) => guide.topic === 'care' || guide.topic === 'footwear');
+  const constructionGuide = guides.find((guide) => guide.topic === 'construction');
+  const words = [material.summary, material.ageing, ...facts.map((fact) => fact.value), ...guides.flatMap((guide) => [guide.title, guide.summary])].join(' ').split(/\s+/).length;
+  const readingMinutes = Math.max(1, Math.round(words / 200));
 
   return (
-    <ScreenShell eyebrow={`Wearence Editorial · ${FAMILY_LABELS[material.family]}`} title={material.name} description={material.summary}>
-      <View className="gap-8 rounded-3xl border border-border p-4" style={{ backgroundColor: "#F5F1E6" }}>
-        <Text style={{ fontFamily: "Georgia", fontSize: 14, color: "#76505E" }}>MATERIALS · WEARENCE KNOWLEDGE</Text>
-        <Text accessibilityRole="header" style={{ fontFamily: "Georgia", fontSize: 36, color: "#211D1C" }}>The Story of {material.name}</Text>
-        {photos.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3" accessibilityLabel={`Photos of ${material.name.toLowerCase()}`}>
-            {photos.map((photo) => (
-              <View key={photo.id} className="overflow-hidden rounded-card border border-border">
-                {/* Sized in style: on web a bundled image otherwise takes its file's own size. */}
-                <Image source={FABRIC_ASSETS[photo.assetId]} resizeMode="cover" style={{ width: photos.length > 1 ? 260 : 320, height: 180 }} accessibilityRole="image" accessibilityLabel={photo.alt} />
+    <ScreenShell header={false} backdrop={hero ? FABRIC_ASSETS[hero.assetId] : undefined} eyebrow={`Wearence Editorial · ${FAMILY_LABELS[material.family]}`} title={material.name} description={material.summary}>
+      <View className="overflow-hidden rounded-3xl" style={{ backgroundColor: PAPER, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, elevation: 6 }}>
+        {/* Hero: the title over the fabric, which fades into the paper. */}
+        <View style={{ minHeight: 260 }}>
+          {hero ? (
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '70%' }}>
+              <Image source={FABRIC_ASSETS[hero.assetId]} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+              <LinearGradient colors={[PAPER, 'rgba(245,241,230,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 0.45, y: 0.5 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+              <LinearGradient colors={['rgba(245,241,230,0)', PAPER]} start={{ x: 0.5, y: 0.6 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+            </View>
+          ) : null}
+          <View className="gap-6 p-5">
+            <View className="flex-row flex-wrap justify-between gap-2">
+              <Pill>{`Topic: ${FAMILY_LABELS[material.family]} | Reading time: ${readingMinutes} min`}</Pill>
+              <Pill>Wearence Editorial</Pill>
+            </View>
+            <Text accessibilityRole="header" style={{ fontFamily: SERIF, fontSize: 48, lineHeight: 54, color: INK, maxWidth: 340 }}>The Story of {material.name}</Text>
+          </View>
+        </View>
+
+        <View className="gap-9 px-5 pb-6">
+          <Section number="01" title="Origins">
+            <View className="flex-row flex-wrap items-center gap-4">
+              {garment ? (
+                <View className="overflow-hidden rounded-2xl">
+                  {/* Sized in style: on web a bundled image otherwise takes its file's own size. */}
+                  <Image source={garmentAssets[garment.assetId]} resizeMode="cover" style={{ width: garmentWidth, height: Math.round((garmentWidth * 768) / 1408) }} accessibilityRole="image" accessibilityLabel={garment.alt} />
+                </View>
+              ) : null}
+              <Text className="min-w-48 flex-1 basis-56 text-base leading-6" style={{ color: INK }}>{material.summary}</Text>
+            </View>
+            <View className="py-4" style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: RULE }}>
+              <Text style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: 21, lineHeight: 30, color: INK }}>“{material.ageing}”</Text>
+            </View>
+          </Section>
+
+          <Section number="02" title="Materials">
+            <View className="flex-row flex-wrap gap-4">
+              <View className="min-w-48 flex-1 basis-56 gap-4">
+                {/* One group per fibre, headed by its name when there is more than one. */}
+                {fibers.map((fiber) => {
+                  const own = facts.filter((fact) => fact.fiber === fiber.name);
+                  if (!own.length) return null;
+                  return (
+                    <View key={fiber.name} className="gap-1">
+                      {fibers.length > 1 ? <Text accessibilityRole="header" className="text-xs font-bold uppercase tracking-widest" style={{ color: MAUVE }}>{fiber.name}</Text> : null}
+                      {own.map((fact) => (
+                        <Text key={fact.key} className="text-base leading-6" style={{ color: INK }}>
+                          <Text className="font-semibold">{FACT_LABELS[fact.key] ?? fact.key}:</Text> {fact.value}
+                        </Text>
+                      ))}
+                    </View>
+                  );
+                })}
+                {labelNames.length ? (
+                  <Text className="text-base leading-6" style={{ color: INK }}>On labels it may appear as {labelNames.join(', ')}.</Text>
+                ) : null}
               </View>
-            ))}
-          </ScrollView>
-        ) : (
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="h-28 rounded-card border border-border" style={{ backgroundColor: material.swatch }} />
-        )}
-        <View className="gap-2">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">01. Origins & longevity</Text>
-          <Text className="text-base leading-6 text-foreground">{material.ageing}</Text>
+              {detail ? (
+                <View className="overflow-hidden rounded-2xl">
+                  {/* Sized in style: on web a bundled image otherwise takes its file's own size. */}
+                  <Image source={FABRIC_ASSETS[detail.assetId]} resizeMode="cover" style={{ width: 200, height: 200 }} accessibilityRole="image" accessibilityLabel={detail.alt} />
+                </View>
+              ) : (
+                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="rounded-2xl" style={{ width: 200, height: 200, backgroundColor: material.swatch }} />
+              )}
+            </View>
+          </Section>
+
+          <Section number="03" title="Care">
+            {guides.length ? (
+              <View style={{ borderTopWidth: 1, borderColor: RULE }}>
+                {guides.map((guide) => (
+                  <Pressable
+                    key={guide.id}
+                    accessibilityRole="link"
+                    accessibilityLabel={`${TOPIC_LABELS[guide.topic]} guide: ${guide.title}. ${guide.summary}`}
+                    className="min-h-11 flex-row items-center gap-3 py-3"
+                    style={{ borderBottomWidth: 1, borderColor: RULE }}
+                    onPress={() => router.push({ pathname: '/knowledge/guide/[id]', params: { id: guide.id } })}
+                  >
+                    <View className="flex-1 gap-1">
+                      <Text className="text-xs font-bold uppercase tracking-widest" style={{ color: MAUVE }}>{TOPIC_LABELS[guide.topic]}</Text>
+                      <Text style={{ fontFamily: SERIF, fontSize: 18, color: INK }}>{guide.title}</Text>
+                      <Text className="text-sm leading-5" style={{ color: '#5A4F4C' }}>{guide.summary}</Text>
+                    </View>
+                    <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: 20, color: MAUVE }}>→</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <Text className="text-xs leading-5" style={{ color: '#5A4F4C' }}>General guidance only. Follow the garment's care label, and ask a specialist about valuable or delicate pieces.</Text>
+          </Section>
+
+          <View className="gap-3 rounded-xl p-4" style={{ borderWidth: 1, borderColor: INK }}>
+            <Text accessibilityRole="header" style={{ fontFamily: SERIF, fontSize: 23, color: INK }}>Fabric Facts & Care</Text>
+            <View style={{ height: 1, backgroundColor: RULE }} />
+            <View className="flex-row flex-wrap gap-y-2">
+              <Fact first symbol="≋" label="Fabric" value={family === material.name ? material.name : `${material.name} · ${family}`} />
+              {constructionGuide ? <Fact symbol="✂" label="Construction" value={constructionGuide.summary} /> : null}
+              {careGuide ? <Fact symbol="◡" label="Care" value={careGuide.summary} /> : null}
+            </View>
+          </View>
+
+          {related.length ? (
+            <View className="gap-3">
+              <Text accessibilityRole="header" style={{ fontFamily: SERIF, fontSize: 23, color: INK }}>Related materials</Text>
+              <View className="flex-row flex-wrap gap-3">{related.map((item) => <MaterialTile key={item.id} material={item} />)}</View>
+            </View>
+          ) : null}
+
+          <View className="flex-row flex-wrap items-center justify-between gap-3">
+            <View className="min-w-48 flex-1 flex-row flex-wrap items-center gap-x-2">
+              {sources.length ? <Text className="text-xs" style={{ color: INK }}>Sources:</Text> : null}
+              {sources.map((source) => (
+                <Pressable key={source.url} accessibilityRole="link" accessibilityLabel={`${source.label} (opens in browser)`} className="min-h-11 justify-center" onPress={() => void Linking.openURL(source.url)}>
+                  <Text className="text-xs underline" style={{ color: INK }}>{source.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {/* Disabled until saved items load, so a tap never overwrites them. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={saved ? `Saved. Remove ${material.name} from your saved items` : `Save ${material.name} to your profile`}
+              accessibilityState={{ selected: saved, disabled: !isHydrated }}
+              disabled={!isHydrated}
+              className="min-h-11 flex-row items-center gap-2 rounded-full px-5 py-2"
+              style={{ backgroundColor: saved ? PAPER : INK, borderWidth: 1, borderColor: INK }}
+              onPress={() => toggleSavedMaterial(material.id)}
+            >
+              <Bookmark color={saved ? INK : PAPER} filled={saved} />
+              <Text className="font-semibold" style={{ color: saved ? INK : PAPER }}>{saved ? 'Saved' : 'Save'}</Text>
+            </Pressable>
+          </View>
+          {saved ? <Text accessibilityLiveRegion="polite" className="text-right text-xs" style={{ color: '#5A4F4C' }}>Find it in Profile, under Saved.</Text> : null}
         </View>
-        {facts.length ? (
-          <View className="gap-2">
-            <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">02. Materials & construction</Text>
-            {facts.map((fact) => (
-              <Text key={`${fact.fiber}-${fact.key}`} className="text-sm leading-5 text-foreground">
-                <Text className="font-semibold">{fibers.length > 1 ? `${fact.fiber} · ` : ''}{FACT_LABELS[fact.key] ?? fact.key}:</Text> {fact.value}
-              </Text>
-            ))}
-          </View>
-        ) : null}
-        <View className="gap-3">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">03. Care & repair</Text>
-          {guidesForMaterial(material.id).map((guide) => <GuideCard key={guide.id} guide={guide} />)}
-        </View>
-        {related.length ? (
-          <View className="gap-3">
-            <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Related materials</Text>
-            <View className="flex-row flex-wrap gap-3">{related.map((item) => <MaterialTile key={item.id} material={item} />)}</View>
-          </View>
-        ) : null}
-        {sources.length ? (
-          <View className="gap-2">
-            <Text accessibilityRole="header" className="font-semibold text-foreground">Sources</Text>
-            {sources.map((source) => (
-              <Pressable key={source.url} accessibilityRole="link" accessibilityLabel={`${source.label} (opens in browser)`} className="min-h-11 justify-center" onPress={() => void Linking.openURL(source.url)}>
-                <Text className="text-sm text-foreground underline">{source.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-        <Text className="text-xs leading-5 text-subtle">General guidance only. Follow the garment's care label, and ask a specialist about valuable or delicate pieces.</Text>
       </View>
     </ScreenShell>
   );

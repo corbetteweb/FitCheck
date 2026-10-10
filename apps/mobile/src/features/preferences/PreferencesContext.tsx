@@ -30,6 +30,7 @@ type PreferencesContextValue = P.Personalization & {
   clearTagFeedback: (tag?: StyleTag) => void;
   restoreHiddenPosts: () => void;
   resetPersonalization: () => void;
+  toggleSavedMaterial: (materialId: string) => void;
   undoLastChange: () => void;
   dismissLastChange: () => void;
 };
@@ -87,6 +88,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     clearTagFeedback: (tag) => change((current) => P.clearTagFeedback(current, tag), tag ? `Cleared feedback for ${styleTagLabel(tag)}.` : 'Cleared all more and less feedback.'),
     restoreHiddenPosts: () => change(P.restoreHiddenPosts, 'Hidden posts will show again.'),
     resetPersonalization: () => change(P.resetPersonalization, 'Personalization reset. Your feed is ordered by who you follow and what is new.'),
+    toggleSavedMaterial: (materialId) => setState((current) => P.toggleSavedMaterial(current, materialId)),
     undoLastChange: () => {
       if (!lastChange) return;
       setState(lastChange.previous);
