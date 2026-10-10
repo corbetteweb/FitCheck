@@ -7,7 +7,7 @@ import { Pressable } from '@/components/Pressable';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
 import { FAMILY_LABELS, fibersForMaterial, findMaterial, guidesForMaterial, TOPIC_LABELS } from '@/features/knowledge/graph';
-import { FABRIC_ASSETS, useGarmentAssets } from '@/features/visual-content/assets';
+import { FABRIC_ASSETS, useFabricAssets, useGarmentAssets } from '@/features/visual-content/assets';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { garmentImageForMaterial, imagesForMaterial } from '@/features/visual-content/library';
 
@@ -66,6 +66,7 @@ export default function MaterialScreen() {
   const material = findMaterial(id);
   const { isHydrated, savedMaterialIds, toggleSavedMaterial } = usePreferences();
   const garmentAssets = useGarmentAssets();
+  const fabricAssets = useFabricAssets();
   const { width: windowWidth } = useWindowDimensions();
 
   if (!material) {
@@ -98,13 +99,13 @@ export default function MaterialScreen() {
   const readingMinutes = Math.max(1, Math.round(words / 200));
 
   return (
-    <ScreenShell header={false} backdrop={hero ? FABRIC_ASSETS[hero.assetId] : undefined} eyebrow={`Wearence Editorial · ${FAMILY_LABELS[material.family]}`} title={material.name} description={material.summary}>
+    <ScreenShell header={false} backdrop={hero ? fabricAssets[hero.assetId] : undefined} eyebrow={`Wearence Editorial · ${FAMILY_LABELS[material.family]}`} title={material.name} description={material.summary}>
       <View className="overflow-hidden rounded-3xl" style={{ backgroundColor: PAPER, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, elevation: 6 }}>
         {/* Hero: the title over the fabric, which fades into the paper. */}
         <View style={{ minHeight: 260 }}>
           {hero ? (
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '70%' }}>
-              <Image source={FABRIC_ASSETS[hero.assetId]} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+              <Image source={fabricAssets[hero.assetId]} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
               <LinearGradient colors={[PAPER, 'rgba(245,241,230,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 0.45, y: 0.5 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               <LinearGradient colors={['rgba(245,241,230,0)', PAPER]} start={{ x: 0.5, y: 0.6 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
             </View>
