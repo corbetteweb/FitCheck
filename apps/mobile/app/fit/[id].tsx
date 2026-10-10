@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { type ScrollView, Text, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 
@@ -18,13 +18,18 @@ import { garmentName, tagImageId } from '@/features/fitcheck/outfits';
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { isHydrated, getPublishedFitCheck, editPublished, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
+  const { isHydrated, recordLookView, getPublishedFitCheck, editPublished, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [highlighted, setHighlighted] = useState<string>();
   const scrollRef = useRef<ScrollView>(null);
   // Where the photo is in the scrolling content: the details list's top plus the photo's.
   const photoTop = useRef({ list: 0, gallery: 0 });
+
+  const loadedLookId = isHydrated ? fit?.id : undefined;
+  useFocusEffect(useCallback(() => {
+    if (loadedLookId) recordLookView(loadedLookId);
+  }, [loadedLookId, recordLookView]));
 
   if (!isHydrated) {
     return (

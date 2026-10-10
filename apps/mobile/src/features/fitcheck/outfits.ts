@@ -53,7 +53,7 @@ export type Visibility = 'private' | 'community';
  * A saved outfit, in one closet. `screening` covers all of its photos and is only done for
  * outfits being shared (features/fitcheck/screening.ts).
  */
-export type PublishedFitCheck = { id: string; closetId: string; visibility: Visibility; images: OutfitImage[]; garments: GarmentDraft[]; publishedAt: string; screening?: PhotoScreening };
+export type PublishedFitCheck = { id: string; closetId: string; visibility: Visibility; images: OutfitImage[]; garments: GarmentDraft[]; publishedAt: string; title?: string; isFavorite?: boolean; viewCount?: number; screening?: PhotoScreening };
 export type OutfitState = { draft: FitCheckDraft; published: PublishedFitCheck[] };
 
 export const MAX_OUTFIT_IMAGES = 6;
