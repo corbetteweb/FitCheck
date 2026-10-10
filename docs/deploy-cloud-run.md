@@ -5,12 +5,34 @@ later. Cloud Run's free tier covers 2 million requests and 180,000 vCPU-seconds 
 which is more than FitCheck uses today.
 
 All commands run in **Google Cloud Shell** (the `>_` button in the console), which already
-has `gcloud`, from a clone of this repository. Replace `PROJECT_ID` with your project.
+has `gcloud`, from a clone of this repository.
+
+## Updating the live API (after merging to `main`)
+
+This is all that is needed once the API is set up. Settings and secrets from the first deploy
+are kept, so do **not** run the first-time setup again.
+
+```sh
+cd ~/FitCheck            # first time in a new Cloud Shell: git clone https://github.com/corbetteweb/FitCheck.git ~/FitCheck
+git pull
+gcloud run deploy fitcheck-api --source . --region us-central1
+```
+
+The output should say **Building using Dockerfile** ("Buildpacks" means it is running in the
+wrong folder). Then check it:
+
+```sh
+curl https://fitcheck-api-114456925539.us-central1.run.app/health   # {"status":"ok"}
+gcloud run services logs read fitcheck-api --region us-central1 --limit 20
+```
+
+The logs should include `Data: Firestore …; loaded … applications, … moderation cases, …
+stylist profiles and … accounts.`
 
 ## How data is kept
 
-Verification applications and moderation cases (reports) are saved in **Firestore**, in the
-same project, within its free tier. The API loads them when it starts and saves every change
+Verification applications, moderation cases (reports), stylist profiles and member accounts
+are saved in **Firestore**, in the same project, within its free tier. The API loads them when it starts and saves every change
 before it answers, so nothing is lost when Cloud Run stops the server while it is idle.
 
 - Reads come from the server's memory, so the service must run as **one instance**
@@ -18,10 +40,22 @@ before it answers, so nothing is lost when Cloud Run stops the server while it i
 - Not saved, and rebuilt as needed: the care-provider cache from OpenStreetMap, and
   rate-limit counters.
 
+---
+
+# First-time setup only
+
+Everything below was done once for Wearence's project (`project-06aa59d6-a5d0-486e-814`).
+Running it again only prints "already exists" errors. It is here for setting up a new project.
+Start by naming the project, so the commands below can be pasted as they are:
+
+```sh
+PROJECT_ID=project-06aa59d6-a5d0-486e-814   # or the new project's ID
+```
+
 ## 1. Project, billing and APIs
 
 ```sh
-gcloud config set project PROJECT_ID
+gcloud config set project "$PROJECT_ID"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   vision.googleapis.com secretmanager.googleapis.com firestore.googleapis.com
 # The Firestore database. Its location can't be changed later; keep it next to Cloud Run.
@@ -38,17 +72,17 @@ The API runs as this account. On Cloud Run it calls Vision with the account's id
 
 ```sh
 gcloud iam service-accounts create fitcheck-api --display-name "FitCheck API"
-SA=fitcheck-api@PROJECT_ID.iam.gserviceaccount.com
+SA="fitcheck-api@$PROJECT_ID.iam.gserviceaccount.com"
 # Lets the account use the project's Vision quota.
-gcloud projects add-iam-policy-binding PROJECT_ID \
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:$SA" --role roles/serviceusage.serviceUsageConsumer
 # Lets the account read and write Firestore.
-gcloud projects add-iam-policy-binding PROJECT_ID \
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:$SA" --role roles/datastore.user
 # New projects don't give the default build account any access, so source deploys fail with
 # "does not have storage.objects.get access". Let it build Cloud Run services.
-PROJECT_NUMBER=$(gcloud projects describe PROJECT_ID --format='value(projectNumber)')
-gcloud projects add-iam-policy-binding PROJECT_ID \
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:$PROJECT_NUMBER-compute@developer.gserviceaccount.com" --role roles/run.builder
 ```
 
@@ -126,25 +160,20 @@ gcloud run services logs read fitcheck-api --region us-central1 --limit 20
 ```
 
 The logs should include `Photo screening: Cloud Vision with the Cloud Run service account.` and
-`Data: Firestore PROJECT_ID/(default); loaded … applications and … moderation cases.`
+`Data: Firestore project-06aa59d6-a5d0-486e-814/(default); loaded … applications and … moderation cases.`
 
 ## Adding Firestore to a service deployed without it
 
 ```sh
 gcloud services enable firestore.googleapis.com
 gcloud firestore databases create --location=us-central1
-gcloud projects add-iam-policy-binding PROJECT_ID \
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:$SA" --role roles/datastore.user
 gcloud run deploy fitcheck-api --source . --region us-central1 --update-env-vars DATA_STORE=firestore
 ```
 
 To see the saved records, open **Firestore → Data** in the console: `verification_applications`
 and `moderation_cases`.
-
-## Updating
-
-Run the same `gcloud run deploy` command again after merging to `main`. Environment
-variables and secrets are kept.
 
 ## About the Vision API key you created
 
