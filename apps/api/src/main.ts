@@ -1,3 +1,4 @@
+import { ACCOUNTS_COLLECTION, AccountService } from './accounts/service.ts';
 import { CareProviderService, DEFAULT_CARE_CONFIG } from './care/service.ts';
 import { metadataAccessToken, onCloudRun } from './content/googleAuth.ts';
 import { PhotoScreeningService } from './content/screening.ts';
@@ -78,9 +79,12 @@ const profiles = new StylistProfileService(
   new Collection(STYLIST_PROFILES_COLLECTION, backend),
 );
 
+// Member accounts and device sessions (docs/accounts.md). Codes go out from the same sender as verification.
+const accounts = { service: new AccountService(email, () => new Date(), new Collection(ACCOUNTS_COLLECTION, backend)) };
+
 // Load saved records before answering any request.
-const [applicationCount, caseCount, profileCount] = await Promise.all([verification.service.load(), moderation.service.load(), profiles.load()]);
-console.log(`Data: ${storageLabel}; loaded ${applicationCount} applications, ${caseCount} moderation cases and ${profileCount} stylist profiles.`);
+const [applicationCount, caseCount, profileCount, accountCount] = await Promise.all([verification.service.load(), moderation.service.load(), profiles.load(), accounts.service.load()]);
+console.log(`Data: ${storageLabel}; loaded ${applicationCount} applications, ${caseCount} moderation cases, ${profileCount} stylist profiles and ${accountCount} accounts.`);
 if (!backend && production) console.warn('DATA_STORE is not firestore: applications and reports are lost whenever the server restarts.');
 
 /** Upkeep that runs outside requests: retry failed urgent alerts, apply retention, save. */
@@ -89,7 +93,9 @@ async function upkeep() {
     await moderation.service.retryAlerts();
     const removed = moderation.service.purgeExpired();
     if (removed) console.log(`Deleted ${removed} closed moderation cases past retention.`);
-    await Promise.all([moderation.service.flush(), verification.service.flush()]);
+    const erased = accounts.service.purgeDeleted();
+    if (erased) console.log(`Erased ${erased} accounts whose deletion grace period ended.`);
+    await Promise.all([moderation.service.flush(), verification.service.flush(), accounts.service.flush()]);
   } catch (error) {
     console.error('Upkeep failed:', error);
   }
@@ -118,14 +124,14 @@ if (accessToken) console.log('Photo screening: Cloud Vision with the Cloud Run s
 else if (!visionKey) console.warn('No GOOGLE_VISION_API_KEY: photos are not screened (development).');
 const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Number(process.env.SCREENING_MAX_PER_HOUR) || 60, endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
 
-const server = createApiServer({ corsOrigins, verification, moderation, care, screening, profiles }).listen(port, host, () => {
+const server = createApiServer({ corsOrigins, verification, moderation, care, screening, profiles, accounts }).listen(port, host, () => {
   console.log(`Wearence API listening on http://${host}:${port}`);
 });
 
 // Cloud Run sends SIGTERM before stopping the server: save anything still pending first.
 process.once('SIGTERM', () => {
   server.close();
-  void Promise.all([verification.service.flush(), moderation.service.flush()])
+  void Promise.all([verification.service.flush(), moderation.service.flush(), accounts.service.flush()])
     .catch((error: unknown) => console.error('Could not save before stopping:', error))
     .finally(() => process.exit(0));
 });

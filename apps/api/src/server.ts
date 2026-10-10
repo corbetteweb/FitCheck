@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { type CatalogSearchKind, findCatalogEntity, MAX_SEARCH_LIMIT, searchCatalogEntities } from '@fitcheck/catalog';
 
+import { handleAccountRoute } from './accounts/routes.ts';
+import type { AccountService } from './accounts/service.ts';
 import { handleCareRoute } from './care/routes.ts';
 import { handleScreeningRoute, type PhotoScreeningService } from './content/screening.ts';
 import type { CareProviderService } from './care/service.ts';
@@ -30,6 +32,8 @@ export type ApiOptions = {
   moderation?: { service: ModerationService; moderators: StaffToken[]; services?: StaffToken[]; now?: () => Date };
   /** Public stylist profiles; served only together with verification, which authorises stylists. */
   profiles?: StylistProfileService;
+  /** Member accounts and device sessions (docs/accounts.md); omitted, /accounts and /sessions are not served. */
+  accounts?: { service: AccountService; now?: () => Date };
 };
 
 function isSearchKind(value: string | null): value is CatalogSearchKind {
@@ -81,11 +85,11 @@ function handleSearch(params: URLSearchParams, response: ServerResponse) {
   return sendJson(response, 200, { kind, results });
 }
 
-export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care, screening, profiles }: ApiOptions = {}) {
+export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care, screening, profiles, accounts }: ApiOptions = {}) {
   applyCors(request, response, corsOrigins);
 
   if (request.method === 'OPTIONS') {
-    response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Age-Band', 'Access-Control-Max-Age': '600' });
+    response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Age-Band', 'Access-Control-Max-Age': '600' });
     return response.end();
   }
 
@@ -97,6 +101,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
     if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()), verification.reviewerServices);
     if (!reply && screening) reply = await handleScreeningRoute(request, url, screening);
     if (!reply && profiles && verification) reply = await handleProfileRoute(request, url, profiles, verification.service, { reviewers: verification.reviewers, services: verification.reviewerServices ?? [] });
+    if (!reply && accounts) reply = await handleAccountRoute(request, url, accounts.service, accounts.now ?? (() => new Date()));
     if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()), moderation.services);
   } catch (error) {
     failure = error;
@@ -105,7 +110,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
   // Save what this request changed (failed requests too: a wrong code still counts as an
   // attempt) before answering, so nothing is lost when Cloud Run stops the server.
   try {
-    await Promise.all([verification?.service.flush(), moderation?.service.flush(), profiles?.flush()]);
+    await Promise.all([verification?.service.flush(), moderation?.service.flush(), profiles?.flush(), accounts?.service.flush()]);
   } catch (error) {
     console.error(error);
     return sendError(response, 503, 'storage_unavailable', 'Your change could not be saved. Try again in a moment.');
