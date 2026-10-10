@@ -23,7 +23,7 @@ Status: **agreed**, from decisions on 2026-10-10 (open items resolved the same d
 | --- | --- | --- |
 | Account: email, phone, password hash, age band, roles, verification links | Wearence API (Firestore) | Needed to sign in on any device and to run verification and safety |
 | Family links: guardian ↔ child, child device codes | Wearence API | The parent manages children from their own device |
-| Devices: public keys, last seen | Wearence API | Device unlock and "sign out everywhere" |
+| Devices: session name, hashed tokens, last used | Wearence API | Device unlock and "sign out everywhere" |
 | Outfits, photos, closets, preferences | The device, backed up to the member's cloud | Decision 3: personal content stays with the member |
 | Shared (community) outfits, public profiles | Wearence API, once the community feed is server-backed | Others must be able to see them; only what the member chose to share |
 | Moderation cases and reports | Wearence API | Safety; retention rules in docs/safety.md |
@@ -42,17 +42,29 @@ account* pre-filled and keep their outfits (they are already on the device).
 2. Confirm email with a 6-digit code (sent from verify@atinuda.io, as verification is today).
 3. Confirm phone with a 6-digit SMS code (needed for password reset, decision 6). Switched on
    once an SMS provider is chosen; until then the phone is collected but not confirmed.
-4. Turn on device unlock: the device creates a key pair in its secure hardware, usable only
-   after fingerprint, face or device PIN. The API keeps the public key.
+4. Turn on device unlock: the device keeps its session's refresh token in secure storage
+   (iOS Keychain, Android Keystore) that opens only after fingerprint, face or device PIN.
 
 **Sign in:**
-- *On a device already set up:* fingerprint, face or PIN. The device signs a challenge from the
-  API with its key, so the server knows it is that device and that its owner unlocked it.
+- *On a device already set up:* fingerprint, face or PIN releases the refresh token, which the
+  API swaps for new tokens (both are replaced each time, and the old ones stop working). The
+  token never leaves secure storage without the owner unlocking the device.
 - *On a new device:* email and password, then a code sent to the email address. The new
   device then sets up its own unlock.
 
-**Sessions:** short-lived access tokens plus a refresh token kept in the device's secure
-storage. *Sign out* ends this device's session; *Sign out everywhere* revokes all devices.
+**Sessions:** access tokens last 60 minutes; refresh tokens 180 days. The API stores only
+their hashes. *Sign out* ends this device's session; *Sign out everywhere* revokes all devices;
+a device can also be signed out from another one.
+
+**Limits:** codes expire after 15 minutes, allow 5 tries, and at most one a minute and five an
+hour are sent. Ten wrong passwords lock sign-in for 15 minutes. Sign-up, resend and sign-in
+answer the same whether or not an email has an account; the owner of an existing account is
+emailed instead.
+
+**API (phase 1):** `POST /accounts`, `POST /accounts/confirm`, `POST /accounts/resend-code`,
+`POST /sessions`, `POST /sessions/refresh`; signed in: `GET`/`PATCH /accounts/me`,
+`POST /accounts/me/delete`, `DELETE /sessions/current`, `DELETE /sessions/:id`,
+`DELETE /sessions`.
 
 **Delete (decision 5):**
 - *Remove from this device:* signs out and wipes local data, as **Start over** does today.
