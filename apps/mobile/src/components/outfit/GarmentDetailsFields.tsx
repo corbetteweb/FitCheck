@@ -1,4 +1,4 @@
-import { CONSTRUCTION_OPTIONS, FOOTWEAR_TYPES, SIZE_SYSTEMS, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '@fitcheck/catalog';
+import { CONSTRUCTION_OPTIONS, FOOTWEAR_TYPES, SIZE_SYSTEMS, exactMaterialOption, selectedMaterialOptions, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '@fitcheck/catalog';
 import { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
@@ -61,13 +61,22 @@ export function LabelScanner({ garment, onChange }: { garment: GarmentDraft; onC
 export function GarmentDetailsFields({ garment, onChange }: { garment: GarmentDraft; onChange: (patch: Partial<GarmentDraft>) => void }) {
   const [query, setQuery] = useState('');
   const error = materialPercentageError(garment.material);
+  const selectedMaterials = selectedMaterialOptions(garment.material);
+  const addMaterial = (name: string) => {
+    if (!selectedMaterials.includes(name)) onChange({ material: garment.material?.trim() ? `${garment.material.trim()}, ${name}` : name });
+  };
+  const findMaterial = (value: string) => {
+    setQuery(value);
+    const match = exactMaterialOption(value);
+    if (match) addMaterial(match);
+  };
   const field = (key: keyof GarmentDraft, label: string, placeholder?: string) => <Entry key={key} label={label} value={String(garment[key] ?? '')} placeholder={placeholder} onChange={(value) => onChange({ [key]: value || undefined })} />;
   return <View className="gap-3">
     {field('material', 'Materials / fiber blend', 'e.g. 95% polyester, 5% elastane')}
     {error ? <Text accessibilityRole="alert" className="text-danger">{error}</Text> : null}
-    <Entry label="Find a material" value={query} onChange={setQuery} placeholder="Polyester, rayon, lyocell, modal…" />
-    <View className="flex-row flex-wrap gap-2">{searchMaterialOptions(query).map((name) => <Choice key={name} label={name} onPress={() => onChange({ material: garment.material?.trim() ? `${garment.material.trim()}, ${name}` : name })} />)}</View>
-    <Text className="text-xs text-subtle">Tap to add a material, then edit the blend above. Percentages are optional; leave unknown amounts blank. You can also enter other materials.</Text>
+    <Entry label="Find a material" value={query} onChange={findMaterial} placeholder="Polyester, rayon, lyocell, modal…" />
+    <View className="flex-row flex-wrap gap-2">{searchMaterialOptions(query).map((name) => <Choice key={name} label={name} selected={selectedMaterials.includes(name)} onPress={() => addMaterial(name)} />)}</View>
+    <Text className="text-xs text-subtle">Type a complete material name to select it automatically, or tap to add it. Edit the blend above. Percentages are optional; leave unknown amounts blank. You can also enter other materials.</Text>
     <Text className="font-semibold text-foreground">Fabric construction (optional)</Text>
     <View className="flex-row flex-wrap gap-2">{CONSTRUCTION_OPTIONS.map((name) => <Choice key={name} label={name} selected={garment.construction === name} onPress={() => onChange({ construction: garment.construction === name ? undefined : name })} />)}</View>
     {field('construction', 'Construction, other or unknown', 'e.g. poplin, ripstop or unknown')}
