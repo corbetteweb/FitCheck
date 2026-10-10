@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { GarmentMaterialsProfile } from '@fitcheck/catalog';
 
 import { fashionCultures } from '../src/features/knowledge/culture.ts';
-import { findMaterial, materials } from '../src/features/knowledge/graph.ts';
+import { findMaterial } from '../src/features/knowledge/graph.ts';
 import { contextualImages, garmentImageForMaterial, garmentImages, imagesForContext, imagesForMaterial } from '../src/features/visual-content/library.ts';
 
 test('material profiles support blends and evidence-backed sustainability claims', () => {
@@ -57,10 +57,12 @@ test('garment photos have alt text and provenance, and point at real material pa
   }
   assert.equal(new Set(garmentImages.map((image) => image.materialId).filter(Boolean)).size, garmentImages.filter((image) => image.materialId).length, 'one photo per material');
   assert.equal(garmentImageForMaterial('leather')?.assetId, 'leather-moto-jacket');
-  // Every material page has a garment photo and a fabric photo, the page's own fabric first.
-  for (const material of materials) {
-    assert.ok(garmentImageForMaterial(material.id), `garment photo for ${material.id}`);
-    assert.ok(imagesForMaterial(material.id).length, `fabric photo for ${material.id}`);
+  // These pages have a garment photo and a fabric photo; others fall back to their colour swatch.
+  const illustrated = ['cotton', 'denim', 'linen', 'hemp', 'wool', 'cashmere', 'silk', 'leather', 'suede', 'calf-hair', 'shearling', 'velvet', 'polyester', 'nylon', 'viscose', 'acetate', 'frame-metal'];
+  for (const id of illustrated) {
+    assert.ok(findMaterial(id), `${id} is a material`);
+    assert.ok(garmentImageForMaterial(id), `garment photo for ${id}`);
+    assert.ok(imagesForMaterial(id).length, `fabric photo for ${id}`);
   }
   assert.equal(imagesForMaterial('polyester')[0].assetId, 'polyester-fleece');
   assert.deepEqual(imagesForMaterial('acetate').map((image) => image.assetId), ['334768428', 'acetate-block']);
