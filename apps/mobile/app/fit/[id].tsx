@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Linking, Platform, type ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 
@@ -29,7 +29,7 @@ const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Geor
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { isHydrated, getPublishedFitCheck, editPublished, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
+  const { isHydrated, recordLookView, getPublishedFitCheck, editPublished, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [highlighted, setHighlighted] = useState<string>();
@@ -38,6 +38,11 @@ export default function FitDetailScreen() {
   const { width } = useWindowDimensions();
   // Where the photo is in the scrolling content: the details list's top plus the photo's.
   const photoTop = useRef({ list: 0, gallery: 0 });
+
+  const loadedLookId = isHydrated ? fit?.id : undefined;
+  useFocusEffect(useCallback(() => {
+    if (loadedLookId) recordLookView(loadedLookId);
+  }, [loadedLookId, recordLookView]));
 
   if (!isHydrated) {
     return (
