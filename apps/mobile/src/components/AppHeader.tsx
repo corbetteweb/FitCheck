@@ -11,7 +11,7 @@ const PLUM = '#38202F';
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' });
 
 /** One branded header for every screen, including modal and settings views. */
-export function AppHeader({ isSettings, canGoBack = false }: { isSettings: boolean; canGoBack?: boolean }) {
+export function AppHeader({ isSettings, canGoBack = false, contentNavigation = false }: { isSettings: boolean; canGoBack?: boolean; contentNavigation?: boolean }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const narrow = width < 360;
@@ -35,13 +35,13 @@ export function AppHeader({ isSettings, canGoBack = false }: { isSettings: boole
 
   return (
     <View style={[styles.header, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <Image
-        source={require('../../assets/fabric/optimized/material-hemp-canvas-mobile.webp')}
-        resizeMode="repeat"
-        style={[StyleSheet.absoluteFill, { opacity: 0.12 }]}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Image
+          source={require('../../assets/fabric/header-bg.png')}
+          resizeMode="cover"
+          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
+        />
+      </View>
       <View style={[styles.row, { paddingHorizontal: narrow ? 12 : 20, paddingVertical: wide ? 18 : 14 }]}>
         <Image
           source={require('../../assets/branding/wearence-app-icon.png')}
@@ -74,7 +74,7 @@ export function AppHeader({ isSettings, canGoBack = false }: { isSettings: boole
           )}
         </Pressable>
       </View>
-      {canGoBack && !isSettings ? (
+      {canGoBack && !isSettings && !contentNavigation ? (
         <View style={styles.backRow}>
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backAction} onPress={() => router.back()}>
             <Text style={styles.backLabel}>‹ Back</Text>
