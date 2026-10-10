@@ -25,7 +25,7 @@ test('matches materials in free text and labels', () => {
   assert.deepEqual(materialsInText('Selvedge denim').map((m) => m.id), ['denim']);
   assert.deepEqual(materialsInText('100% Merino').map((m) => m.id), ['wool']);
   assert.deepEqual(materialsInText('Suede').map((m) => m.id), ['suede']);
-  assert.deepEqual(materialsInText('Lyocell blend').map((m) => m.id), ['viscose']);
+  assert.deepEqual(materialsInText('Lyocell blend').map((m) => m.id), ['lyocell']);
   assert.deepEqual(materialsInText('Polyamide'), [findMaterial('nylon')]);
   assert.deepEqual(materialsInText(''), []);
   assert.deepEqual(materialsInText('Woollen jumper').map((m) => m.id), ['wool']);
