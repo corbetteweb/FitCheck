@@ -1,10 +1,8 @@
 import '../global.css';
 
 import { router, Stack, useSegments } from 'expo-router';
-import { useCallback, useEffect } from 'react';
-import { Platform, Text, View } from 'react-native';
-import { Pressable } from '@/components/Pressable';
-import { brand } from '@/config/brand';
+import { useEffect } from 'react';
+import { AppHeader } from '@/components/AppHeader';
 import { StatusBar } from 'expo-status-bar';
 
 import { AccountProvider } from '@/features/account/AccountContext';
@@ -29,44 +27,6 @@ function SessionGate() {
 }
 
 
-/** Shared by every stack screen, including capture and settings. */
-function SettingsMenuAction({ isSettings }: { isSettings: boolean }) {
-  const close = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)/profile');
-  }, []);
-
-  useEffect(() => {
-    if (!isSettings || Platform.OS !== 'web') return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        close();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isSettings, close]);
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={isSettings ? 'Close settings menu' : 'Open settings menu'}
-      accessibilityHint={isSettings ? 'Return to the previous view' : 'Open your profile and account settings'}
-      style={{ minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}
-      onPress={isSettings ? close : () => router.push('/profile-settings')}
-    >
-      {isSettings ? (
-        <Text style={{ color: '#211D1C', fontSize: 16, fontWeight: '600' }}>× Close</Text>
-      ) : (
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ gap: 5 }}>
-          {[0, 1, 2].map((line) => <View key={line} style={{ width: 24, height: 2, borderRadius: 1, backgroundColor: '#211D1C' }} />)}
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
 export default function RootLayout() {
   return (
     <DeviceSessionProvider>
@@ -79,14 +39,10 @@ export default function RootLayout() {
             <PreferencesProvider>
               <StatusBar style="auto" />
               <SessionGate />
-              <Stack screenOptions={({ route }) => ({
+              <Stack screenOptions={{
                 headerShown: true,
-                headerTitle: route.name === 'profile-settings' ? 'Settings' : brand.name,
-                headerStyle: { backgroundColor: '#F5F1E6' },
-                headerTintColor: '#211D1C',
-                headerBackVisible: route.name !== 'profile-settings',
-                headerRight: () => <SettingsMenuAction isSettings={route.name === 'profile-settings'} />,
-              })}>
+                header: ({ route, back }) => <AppHeader isSettings={route.name === 'profile-settings'} canGoBack={Boolean(back)} />,
+              }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="sign-in" />
