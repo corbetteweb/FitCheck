@@ -31,9 +31,14 @@ export default function DiscoverScreen() {
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Materials in context</Text>
           <FlatList horizontal data={contextualImages} keyExtractor={(image) => image.id} initialNumToRender={3} maxToRenderPerBatch={3} windowSize={3} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }} accessibilityLabel="Materials in context photos" renderItem={({ item: image }) => (
-              <Pressable key={image.id} accessibilityRole="link" accessibilityLabel={`${image.alt}. ${image.materialIds[0] ? `About ${findMaterial(image.materialIds[0])?.name.toLowerCase()}` : 'Open materials and knowledge'}`} className="overflow-hidden rounded-2xl border border-border bg-surface" onPress={() => (image.materialIds[0] ? router.push({ pathname: '/knowledge/material/[id]', params: { id: image.materialIds[0] } }) : router.push('/knowledge'))}>
+              <Pressable key={image.id} accessibilityRole="link" accessibilityLabel={`${image.alt}. ${image.materialIds[0] ? `About ${findMaterial(image.materialIds[0])?.name.toLowerCase()}` : 'Open materials and knowledge'}`} className="relative overflow-hidden rounded-2xl border border-border bg-surface" onPress={() => (image.materialIds[0] ? router.push({ pathname: '/knowledge/material/[id]', params: { id: image.materialIds[0] } }) : router.push('/knowledge'))}>
                 {/* A size in style: on web a bundled image otherwise takes its file's own size. */}
                 <Image source={FABRIC_ASSETS[image.assetId]} style={{ width: 144, height: 112 }} resizeMode="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+                <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(33,29,28,0.9)', paddingHorizontal: 10, paddingVertical: 7 }}>
+                  <Text style={{ color: '#FFF9F0', fontSize: 13, lineHeight: 18, fontWeight: '600' }}>
+                    {image.materialIds.map((id) => findMaterial(id)?.name).filter(Boolean).join(' · ') || 'Materials & craft'}
+                  </Text>
+                </View>
               </Pressable>
             )} />
         </View>
