@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+import { parsePortrait, type ProfilePortrait } from '../photos/portrait';
 import * as A from './account';
 import type { RoleSetup } from './roleSetup';
 import { accountForMember, type MemberAccount } from '../session/session';
@@ -18,6 +19,7 @@ type AccountContextValue = A.AccountState & {
   completeOnboarding: () => void;
   setDisplayName: (name: string) => void;
   setProfilePhoto: (uri?: string) => void;
+  setProfilePortrait: (portrait?: ProfilePortrait) => void;
   /** Returns field errors, or undefined when the setup was saved. */
   submitRoleSetup: (setup: RoleSetup) => Record<string, string | undefined> | undefined;
   /** Record the verification server's view of a role's application. */
@@ -79,8 +81,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setProfilePhoto: (uri) => setState((current) => {
       const next = { ...current, profilePhotoUri: uri };
       if (!uri) delete next.profilePhotoUri;
+      if (uri !== current.profilePhotoUri) delete next.profilePortrait;
       return next;
     }),
+    setProfilePortrait: (portrait) => setState((current) => ({ ...current, profilePortrait: current.profilePhotoUri ? parsePortrait(portrait) : undefined })),
     syncApplication: (role, view, applicantToken) => setState((current) => A.applyServerApplication(current, role, view, applicantToken)),
     submitRoleSetup: (setup) => {
       const result = A.submitRoleSetup(state, setup);

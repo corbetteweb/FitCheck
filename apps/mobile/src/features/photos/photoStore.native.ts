@@ -37,6 +37,21 @@ export async function keepPhoto(uri: string, mimeType?: string): Promise<string>
   }
 }
 
+/** Keep a processed alpha PNG in app documents, independent of cache lifetimes. */
+export async function keepPng(base64: string): Promise<string> {
+  const dir = folder();
+  const file = new File(dir, newPhotoName('png'));
+  try {
+    if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+    file.create();
+    file.write(base64, { encoding: 'base64' });
+    return file.uri;
+  } catch (error) {
+    if (file.exists) file.delete();
+    throw new AppError('storage', 'The portrait could not be saved. Your original photo is unchanged.', { cause: error });
+  }
+}
+
 /** Whether the photo is still on the device. */
 export function photoAvailable(uri: string | undefined): boolean {
   if (!uri) return false;

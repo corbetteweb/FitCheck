@@ -28,6 +28,7 @@ import { featuredLooks, lookTitle, MAX_LOOK_TITLE } from '@/features/fitcheck/lo
 import { coverOf, garmentName, imageLabel, type PublishedFitCheck } from '@/features/fitcheck/outfits';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { findMaterial } from '@/features/knowledge/graph';
+import { ProfilePortrait } from '@/components/ProfilePortrait';
 import { resolvePhoto } from '@/features/photos/photoStore';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
 
@@ -221,6 +222,8 @@ export default function ProfileScreen() {
   const otherLooks = closetOutfits.filter((fit) => !featuredIds.has(fit.id));
   const focusTile = (key: string) => setFocusedTile(key);
   const blurTile = (key: string) => setFocusedTile((current) => current === key ? undefined : current);
+  const [portraitFailed, setPortraitFailed] = useState(false);
+  useEffect(() => setPortraitFailed(false), [account.profilePortrait?.uri]);
   const profilePhoto = account.profilePhotoUri ? resolvePhoto(account.profilePhotoUri) : undefined;
   const displayName = account.displayName?.trim() || 'Your name';
   const featuredRole = account.roles.find((membership) => membership.status === 'verified');
@@ -321,7 +324,7 @@ export default function ProfileScreen() {
 
       <Animated.View pointerEvents="box-none" style={[styles.hero, { height: headerHeight }]}> 
         <Animated.View pointerEvents="none" style={[styles.portrait, { height: portraitHeight, opacity: portraitOpacity }]}> 
-          {profilePhoto ? (
+          {account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
             <Image
               source={{ uri: profilePhoto }}
               resizeMode="cover"
@@ -335,14 +338,14 @@ export default function ProfileScreen() {
               <Text style={styles.fallbackText}>Add a portrait in Settings</Text>
             </View>
           )}
-          <LinearGradient
+          {!account.profilePortrait || portraitFailed ? <LinearGradient
             colors={['rgba(251,246,235,0)', 'rgba(251,246,235,0.14)', 'rgba(251,246,235,0.58)', PAPER]}
             locations={[0, 0.28, 0.68, 1]}
             start={{ x: 0.5, y: 0 }}
             end={{ x: 0.5, y: 1 }}
             dither
             style={styles.portraitGradient}
-          />
+          /> : null}
         </Animated.View>
 
         <Animated.View style={[styles.expandedIdentity, { opacity: expandedOpacity }]}>
@@ -367,7 +370,7 @@ export default function ProfileScreen() {
           pointerEvents="none"
           style={[styles.collapsedIdentity, { top: 14, opacity: collapsedOpacity }]}
         >
-          {profilePhoto ? (
+          {account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
             <Image
               source={{ uri: profilePhoto }}
               resizeMode="cover"

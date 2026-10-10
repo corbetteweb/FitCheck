@@ -17,6 +17,11 @@ export async function keepPhoto(uri: string, _mimeType?: string): Promise<string
   return uri;
 }
 
+/** Persist the small alpha PNG returned by the private portrait worker. */
+export async function keepPng(base64: string): Promise<string> {
+  return `data:image/png;base64,${base64}`;
+}
+
 /** Whether the photo can still be read. */
 export function photoAvailable(uri: string | undefined): boolean {
   return Boolean(uri);

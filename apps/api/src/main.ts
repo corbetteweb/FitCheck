@@ -1,6 +1,7 @@
 import { ACCOUNTS_COLLECTION, AccountService } from './accounts/service.ts';
 import { CareProviderService, DEFAULT_CARE_CONFIG } from './care/service.ts';
 import { metadataAccessToken, onCloudRun } from './content/googleAuth.ts';
+import { PortraitService } from './content/portraits.ts';
 import { LabelScanService } from './content/labels.ts';
 import { PhotoScreeningService } from './content/screening.ts';
 import { parseStaffTokens } from './http.ts';
@@ -126,7 +127,8 @@ else if (!visionKey) console.warn('No GOOGLE_VISION_API_KEY: photos are not scre
 const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Number(process.env.SCREENING_MAX_PER_HOUR) || 60, endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
 
 const labelScanning = new LabelScanService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Math.max(1, Number(process.env.LABEL_SCAN_MAX_PER_HOUR) || 60), endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
-const server = createApiServer({ corsOrigins, verification, moderation, care, screening, labelScanning, profiles, accounts }).listen(port, host, () => {
+const portraits = new PortraitService((url, init) => fetch(url, init), { endpoint: process.env.PORTRAIT_WORKER_URL || undefined, token: process.env.PORTRAIT_WORKER_TOKEN || undefined, maxPerHour: Math.max(1, Number(process.env.PORTRAIT_MAX_PER_HOUR) || 30) });
+const server = createApiServer({ corsOrigins, verification, moderation, care, screening, labelScanning, portraits, profiles, accounts }).listen(port, host, () => {
   console.log(`Wearence API listening on http://${host}:${port}`);
 });
 
