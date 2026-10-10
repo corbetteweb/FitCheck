@@ -136,12 +136,22 @@ export default function MaterialScreen() {
 
           <Section number="02" title="Materials">
             <View className="flex-row flex-wrap gap-4">
-              <View className="min-w-48 flex-1 basis-56 gap-2">
-                {facts.length ? facts.map((fact) => (
-                  <Text key={`${fact.fiber}-${fact.key}`} className="text-base leading-6" style={{ color: INK }}>
-                    <Text className="font-semibold">{fibers.length > 1 ? `${fact.fiber} · ` : ''}{FACT_LABELS[fact.key] ?? fact.key}:</Text> {fact.value}
-                  </Text>
-                )) : null}
+              <View className="min-w-48 flex-1 basis-56 gap-4">
+                {/* One group per fibre, headed by its name when there is more than one. */}
+                {fibers.map((fiber) => {
+                  const own = facts.filter((fact) => fact.fiber === fiber.name);
+                  if (!own.length) return null;
+                  return (
+                    <View key={fiber.name} className="gap-1">
+                      {fibers.length > 1 ? <Text accessibilityRole="header" className="text-xs font-bold uppercase tracking-widest" style={{ color: MAUVE }}>{fiber.name}</Text> : null}
+                      {own.map((fact) => (
+                        <Text key={fact.key} className="text-base leading-6" style={{ color: INK }}>
+                          <Text className="font-semibold">{FACT_LABELS[fact.key] ?? fact.key}:</Text> {fact.value}
+                        </Text>
+                      ))}
+                    </View>
+                  );
+                })}
                 {labelNames.length ? (
                   <Text className="text-base leading-6" style={{ color: INK }}>On labels it may appear as {labelNames.join(', ')}.</Text>
                 ) : null}
