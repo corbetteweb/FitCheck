@@ -11,7 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/Pressable';
 import { OutfitPhoto } from '@/components/OutfitPhoto';
@@ -143,14 +143,13 @@ export default function ProfileScreen() {
   const [section, setSection] = useState<ProfileSection>('looks');
   const scrollY = useRef(new Animated.Value(0)).current;
   const { height: viewportHeight, width: viewportWidth } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const navClearance = useMainNavClearance();
 
   // The portrait itself occupies about a third of a typical phone view. Profile details
   // extend the full expanded header to roughly half the view, then collapse to one row.
   const portraitHeight = Math.min(360, Math.max(260, viewportHeight * 0.4));
   const expandedHeader = Math.min(542, Math.max(442, portraitHeight + 182));
-  const compactHeader = insets.top + 92;
+  const compactHeader = 92;
   const collapseDistance = Math.max(1, expandedHeader - compactHeader);
   const headerHeight = scrollY.interpolate({
     inputRange: [0, collapseDistance],
@@ -320,7 +319,7 @@ export default function ProfileScreen() {
 
         <Animated.View
           pointerEvents="none"
-          style={[styles.collapsedIdentity, { top: insets.top + 14, opacity: collapsedOpacity }]}
+          style={[styles.collapsedIdentity, { top: 14, opacity: collapsedOpacity }]}
         >
           {profilePhoto ? (
             <Image
@@ -340,23 +339,7 @@ export default function ProfileScreen() {
           </Text>
         </Animated.View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open profile menu"
-          style={[styles.settingsAction, { top: insets.top + 12 }]}
-          onPress={() => router.push('/profile-settings')}
-        >
-          <Animated.View style={[styles.headerMenuLines, { opacity: expandedOpacity }]}> 
-            <View style={[styles.headerMenuLine, styles.headerMenuLineLight]} />
-            <View style={[styles.headerMenuLine, styles.headerMenuLineLight]} />
-            <View style={[styles.headerMenuLine, styles.headerMenuLineLight]} />
-          </Animated.View>
-          <Animated.View style={[styles.headerMenuLines, { opacity: collapsedOpacity }]}> 
-            <View style={styles.headerMenuLine} />
-            <View style={styles.headerMenuLine} />
-            <View style={styles.headerMenuLine} />
-          </Animated.View>
-        </Pressable>
+
       </Animated.View>
 
       <Animated.View style={[styles.tabsLayer, { top: Animated.add(headerHeight, 8) }]}>

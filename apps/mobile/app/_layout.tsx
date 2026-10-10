@@ -2,6 +2,7 @@ import '../global.css';
 
 import { router, Stack, useSegments } from 'expo-router';
 import { useEffect } from 'react';
+import { AppHeader } from '@/components/AppHeader';
 import { StatusBar } from 'expo-status-bar';
 
 import { AccountProvider } from '@/features/account/AccountContext';
@@ -25,6 +26,7 @@ function SessionGate() {
   return null;
 }
 
+
 export default function RootLayout() {
   return (
     <DeviceSessionProvider>
@@ -37,7 +39,10 @@ export default function RootLayout() {
             <PreferencesProvider>
               <StatusBar style="auto" />
               <SessionGate />
-              <Stack screenOptions={{ headerShown: false }}>
+              <Stack screenOptions={{
+                headerShown: true,
+                header: ({ route, back }) => <AppHeader isSettings={route.name === 'profile-settings'} canGoBack={Boolean(back)} />,
+              }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="sign-in" />
