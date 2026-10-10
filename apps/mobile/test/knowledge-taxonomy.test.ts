@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import type { GarmentMaterialsProfile } from '@fitcheck/catalog';
 
 import { fashionCultures } from '../src/features/knowledge/culture.ts';
-import { contextualImages, imagesForContext } from '../src/features/visual-content/library.ts';
+import { findMaterial } from '../src/features/knowledge/graph.ts';
+import { contextualImages, garmentImageForMaterial, garmentImages, imagesForContext } from '../src/features/visual-content/library.ts';
 
 test('material profiles support blends and evidence-backed sustainability claims', () => {
   const profile: GarmentMaterialsProfile = {
@@ -45,4 +46,15 @@ test('fabric photos link only to materials that exist, and the main materials ha
   for (const image of contextualImages) for (const id of image.materialIds) assert.ok(findMaterial(id), `${image.id} links to unknown material ${id}`);
   for (const id of ['leather', 'silk', 'linen', 'wool', 'denim', 'suede', 'cotton']) assert.ok(imagesForMaterial(id).length > 0, `${id} has a photo`);
   assert.equal(imagesForMaterial('nylon').length, 0, 'materials without a photo keep their colour swatch');
+});
+
+test('garment photos have alt text and provenance, and point at real material pages', () => {
+  for (const image of garmentImages) {
+    assert.ok(image.alt.trim());
+    assert.ok(image.license.sourceUrl.startsWith('https://www.adobe.com/'));
+    if (image.materialId) assert.ok(findMaterial(image.materialId), `${image.materialId} has a material page`);
+  }
+  assert.equal(new Set(garmentImages.map((image) => image.materialId).filter(Boolean)).size, garmentImages.filter((image) => image.materialId).length, 'one photo per material');
+  assert.equal(garmentImageForMaterial('leather')?.assetId, 'leather-jacket');
+  assert.equal(garmentImageForMaterial('nylon'), undefined);
 });

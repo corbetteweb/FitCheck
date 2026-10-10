@@ -56,3 +56,36 @@ export function imagesForContext(context: string) {
 export function imagesForMaterial(materialId: string) {
   return contextualImages.filter((image) => image.materialIds.includes(materialId));
 }
+
+/** A photo of a whole garment, shown beside a material's story. */
+export type GarmentImage = {
+  /** Key in GARMENT_ASSETS (assets.ts). */
+  assetId: string;
+  alt: string;
+  /** The material page it illustrates; undefined until the library has a page for it. */
+  materialId?: string;
+  license: VisualContentLicense;
+};
+
+const fireflyLicense: VisualContentLicense = {
+  name: 'Adobe Firefly generated image',
+  sourceUrl: 'https://www.adobe.com/legal/licenses-terms/adobe-gen-ai-user-guidelines.html',
+  licenseTier: 'other',
+  licensedBy: 'user_account',
+};
+
+/** Garment photos generated with Adobe Firefly (originals in assets/fabric/Firefly_*.png). */
+export const garmentImages: GarmentImage[] = [
+  { assetId: 'silk-shirt', alt: 'A brown silk shirt laid flat on a tan background', materialId: 'silk', license: fireflyLicense },
+  { assetId: 'wool-sweater', alt: 'A brown wool crew-neck sweater laid flat on a tan background', materialId: 'wool', license: fireflyLicense },
+  { assetId: 'suede-jacket', alt: 'A purple suede jacket on a hanger against a tan wall', materialId: 'suede', license: fireflyLicense },
+  { assetId: 'leather-jacket', alt: 'An oxblood leather motorcycle jacket on a wooden workbench', materialId: 'leather', license: fireflyLicense },
+  { assetId: 'denim-jeans', alt: 'Faded blue denim jeans laid flat on a tan background', materialId: 'denim', license: fireflyLicense },
+  { assetId: 'velvet-jacket', alt: 'A green velvet blazer on a hanger against a tan wall', license: fireflyLicense },
+  { assetId: 'shearling-coat', alt: 'A light brown shearling coat on a hanger against a tan wall', license: fireflyLicense },
+];
+
+/** The garment photo for a material's page, if there is one. */
+export function garmentImageForMaterial(materialId: string) {
+  return garmentImages.find((image) => image.materialId === materialId);
+}

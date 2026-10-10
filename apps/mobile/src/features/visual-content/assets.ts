@@ -56,3 +56,27 @@ export function useFabricAssets() {
   const pixels = width * PixelRatio.get();
   return pixels >= 1200 ? FABRIC_LARGE_ASSETS : pixels >= 640 ? FABRIC_TABLET_ASSETS : FABRIC_ASSETS;
 }
+
+/** The bundled files for the garment photos in library.ts (garmentImages), by asset ID. */
+export const GARMENT_ASSETS: Record<string, ImageSourcePropType> = {
+  'silk-shirt': require('../../../assets/fabric/optimized/garment-silk-shirt-mobile.webp'),
+  'wool-sweater': require('../../../assets/fabric/optimized/garment-wool-sweater-mobile.webp'),
+  'suede-jacket': require('../../../assets/fabric/optimized/garment-suede-jacket-mobile.webp'),
+  'leather-jacket': require('../../../assets/fabric/optimized/garment-leather-jacket-mobile.webp'),
+  'denim-jeans': require('../../../assets/fabric/optimized/garment-denim-jeans-mobile.webp'),
+  'velvet-jacket': require('../../../assets/fabric/optimized/garment-velvet-jacket-mobile.webp'),
+  'shearling-coat': require('../../../assets/fabric/optimized/garment-shearling-coat-mobile.webp'),
+};
+export const GARMENT_TABLET_ASSETS: Record<string, ImageSourcePropType> = {
+  'silk-shirt': require('../../../assets/fabric/optimized/garment-silk-shirt-tablet.webp'),
+  'wool-sweater': require('../../../assets/fabric/optimized/garment-wool-sweater-tablet.webp'),
+  'suede-jacket': require('../../../assets/fabric/optimized/garment-suede-jacket-tablet.webp'),
+  'leather-jacket': require('../../../assets/fabric/optimized/garment-leather-jacket-tablet.webp'),
+  'denim-jeans': require('../../../assets/fabric/optimized/garment-denim-jeans-tablet.webp'),
+  'velvet-jacket': require('../../../assets/fabric/optimized/garment-velvet-jacket-tablet.webp'),
+  'shearling-coat': require('../../../assets/fabric/optimized/garment-shearling-coat-tablet.webp'),
+};
+export function useGarmentAssets() {
+  const { width } = useWindowDimensions();
+  return width * PixelRatio.get() >= 640 ? GARMENT_TABLET_ASSETS : GARMENT_ASSETS;
+}

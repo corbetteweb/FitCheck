@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate responsive WebP derivatives from licensed Adobe Stock originals.
+"""Generate responsive WebP derivatives from licensed Adobe Stock originals,
+and from the Adobe Firefly garment photos listed in GARMENTS.
 
 Run: python -m pip install Pillow
      python apps/mobile/scripts/optimize-fabrics.py
@@ -14,6 +15,26 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "fabric"
 OUTPUT = SOURCE / "optimized"
 SIZES = {"mobile": 480, "tablet": 960, "large": 1600}
+# Garment photos are shown at most ~320pt wide, so they need no large variant.
+GARMENT_SIZES = {"mobile": 480, "tablet": 960}
+# Firefly source file -> short output name (garment-<name>-<size>.webp).
+GARMENTS = {
+    "Firefly_A picture of  just a brown silk shirt with a plain tan colored background 860912.png": "silk-shirt",
+    "Firefly_A picture of  just a brown wool sweater with a plain tan colored background 860912.png": "wool-sweater",
+    "Firefly_A picture of  just a green velvet jacket with a plain tan colored background 860912.png": "velvet-jacket",
+    "Firefly_A picture of  just a light brown Shearling Coat with a plain tan colored background 860912.png": "shearling-coat",
+    "Firefly_A picture of  just a purple seude jacket with a plain tan colored background 860912.png": "suede-jacket",
+    "Firefly_A picture of a Schott ox blood colored leather motorcycle jacket 860912.png": "leather-jacket",
+    "Firefly_A picture of blue denim jeans and plain tan colored background 860912.png": "denim-jeans",
+}
+
+def save_variants(source, stem, sizes):
+    for label, width in sizes.items():
+        resized = source.copy()
+        resized.thumbnail((width, width), Image.Resampling.LANCZOS)
+        destination = OUTPUT / f"{stem}-{label}.webp"
+        resized.save(destination, "WEBP", quality=78, method=6)
+        print(f"{destination.relative_to(ROOT)}: {destination.stat().st_size // 1024} KB")
 
 def main():
     OUTPUT.mkdir(exist_ok=True)
@@ -23,11 +44,9 @@ def main():
     for original in originals:
         with Image.open(original) as source:
             source = ImageOps.exif_transpose(source).convert("RGB")
-            for label, width in SIZES.items():
-                resized = source.copy()
-                resized.thumbnail((width, width), Image.Resampling.LANCZOS)
-                destination = OUTPUT / f"{original.stem}-{label}.webp"
-                resized.save(destination, "WEBP", quality=78, method=6)
-                print(f"{destination.relative_to(ROOT)}: {destination.stat().st_size // 1024} KB")
+            save_variants(source, original.stem, SIZES)
+    for filename, name in GARMENTS.items():
+        with Image.open(SOURCE / filename) as source:
+            save_variants(ImageOps.exif_transpose(source).convert("RGB"), f"garment-{name}", GARMENT_SIZES)
 if __name__ == "__main__":
     main()

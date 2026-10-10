@@ -1,15 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Image, Linking, Platform, Text, View } from 'react-native';
+import { Image, Linking, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
 import { FAMILY_LABELS, fibersForMaterial, findMaterial, guidesForMaterial, TOPIC_LABELS } from '@/features/knowledge/graph';
-import { FABRIC_ASSETS } from '@/features/visual-content/assets';
+import { FABRIC_ASSETS, useGarmentAssets } from '@/features/visual-content/assets';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
-import { imagesForMaterial } from '@/features/visual-content/library';
+import { garmentImageForMaterial, imagesForMaterial } from '@/features/visual-content/library';
 
 // The editorial palette of the Wearence design reference.
 const PAPER = '#F5F1E6';
@@ -65,6 +65,8 @@ export default function MaterialScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const material = findMaterial(id);
   const { isHydrated, savedMaterialIds, toggleSavedMaterial } = usePreferences();
+  const garmentAssets = useGarmentAssets();
+  const { width: windowWidth } = useWindowDimensions();
 
   if (!material) {
     return (
@@ -79,6 +81,9 @@ export default function MaterialScreen() {
   const photos = imagesForMaterial(material.id);
   const hero = photos[0];
   const detail = photos[1] ?? photos[0];
+  const garment = garmentImageForMaterial(material.id);
+  // The card's content width on a phone (page and card padding are 20 each side), at most 320.
+  const garmentWidth = Math.min(320, windowWidth - 80);
   const related = material.relatedMaterialIds.map(findMaterial).filter((item) => item !== undefined);
   const guides = guidesForMaterial(material.id);
   const fibers = fibersForMaterial(material);
@@ -115,7 +120,15 @@ export default function MaterialScreen() {
 
         <View className="gap-9 px-5 pb-6">
           <Section number="01" title="Origins">
-            <Text className="text-base leading-6" style={{ color: INK }}>{material.summary}</Text>
+            <View className="flex-row flex-wrap items-center gap-4">
+              {garment ? (
+                <View className="overflow-hidden rounded-2xl">
+                  {/* Sized in style: on web a bundled image otherwise takes its file's own size. */}
+                  <Image source={garmentAssets[garment.assetId]} resizeMode="cover" style={{ width: garmentWidth, height: Math.round((garmentWidth * 768) / 1408) }} accessibilityRole="image" accessibilityLabel={garment.alt} />
+                </View>
+              ) : null}
+              <Text className="min-w-48 flex-1 basis-56 text-base leading-6" style={{ color: INK }}>{material.summary}</Text>
+            </View>
             <View className="py-4" style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: RULE }}>
               <Text style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: 21, lineHeight: 30, color: INK }}>“{material.ageing}”</Text>
             </View>
