@@ -32,7 +32,7 @@ export const FABRIC_ASSETS: Record<string, ImageSourcePropType> = {
   '334768428': require('../../../assets/fabric/optimized/AdobeStock_334768428-mobile.webp'),
 };
 
-/** Select bundled assets by physical display width; thumbnails use the small variant. */
+/** Three optimized fabric sizes for phone, tablet and computer viewport widths. */
 export const FABRIC_TABLET_ASSETS: Record<string, ImageSourcePropType> = {
   '114650906': require('../../../assets/fabric/optimized/AdobeStock_114650906-tablet.webp'),
   '184276085': require('../../../assets/fabric/optimized/AdobeStock_184276085-tablet.webp'),
@@ -95,8 +95,8 @@ export const FABRIC_LARGE_ASSETS: Record<string, ImageSourcePropType> = {
 };
 export function useFabricAssets() {
   const { width } = useWindowDimensions();
-  const pixels = width * PixelRatio.get();
-  return pixels >= 1200 ? FABRIC_LARGE_ASSETS : pixels >= 640 ? FABRIC_TABLET_ASSETS : FABRIC_ASSETS;
+  // Logical screen width (CSS pixels on web), independent of device pixel density.
+  return width >= 1200 ? FABRIC_LARGE_ASSETS : width >= 640 ? FABRIC_TABLET_ASSETS : FABRIC_ASSETS;
 }
 
 /** The bundled files for the garment photos in library.ts (garmentImages), by asset ID. */
