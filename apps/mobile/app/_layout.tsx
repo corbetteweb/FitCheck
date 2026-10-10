@@ -1,6 +1,7 @@
 import '../global.css';
 
-import { Stack } from 'expo-router';
+import { router, Stack, useSegments } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import { AccountProvider } from '@/features/account/AccountContext';
@@ -9,20 +10,38 @@ import { FitCheckProvider } from '@/features/fitcheck/FitCheckContext';
 import { PreferencesProvider } from '@/features/preferences/PreferencesContext';
 import { EnforcementProvider } from '@/features/safety/EnforcementContext';
 import { ReportsProvider } from '@/features/safety/ReportsContext';
+import { needsLaunchScreen, SessionProvider, useSession } from '@/features/session/SessionContext';
 import { SocialProvider } from '@/features/social/SocialContext';
+
+/** Screens open before signing in; everything else waits for the launch screen (docs/accounts.md). */
+const LAUNCH_SCREENS = ['welcome', 'sign-in', 'create-account'];
+
+function SessionGate() {
+  const { status } = useSession();
+  const first = useSegments()[0] as string | undefined;
+  useEffect(() => {
+    if (needsLaunchScreen(status) && !LAUNCH_SCREENS.includes(first ?? '')) router.replace('/welcome');
+  }, [status, first]);
+  return null;
+}
 
 export default function RootLayout() {
   return (
     <DeviceSessionProvider>
     <AccountProvider>
+    <SessionProvider>
       <EnforcementProvider>
       <FitCheckProvider>
         <SocialProvider>
           <ReportsProvider>
             <PreferencesProvider>
               <StatusBar style="auto" />
+              <SessionGate />
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="sign-in" />
+                <Stack.Screen name="create-account" />
             <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
             <Stack.Screen name="roles" />
             <Stack.Screen name="profile-settings" />
@@ -44,6 +63,7 @@ export default function RootLayout() {
         </SocialProvider>
       </FitCheckProvider>
       </EnforcementProvider>
+    </SessionProvider>
     </AccountProvider>
     </DeviceSessionProvider>
   );

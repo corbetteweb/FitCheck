@@ -4,12 +4,17 @@ import { View } from 'react-native';
 
 import * as A from '@/features/account/account';
 import { deleteAllPhotos } from '@/features/photos/photoStore';
+import { clearDeviceSession } from '@/features/session/SessionContext';
 
 import { accountAfterReset, DEVICE_STORAGE_KEYS, testAccount, type TestAccountId } from './deviceReset';
 
 type DeviceSessionValue = {
-  /** Remove this device's account, outfits, photos and settings, then start again. */
-  startOver: (options?: { testAccount?: TestAccountId }) => Promise<void>;
+  /**
+   * Remove this device's account, outfits, photos and settings, then start again. Signs this
+   * device out too, unless `keepSession` (used when a member signs in on a device that holds
+   * someone else's content).
+   */
+  startOver: (options?: { testAccount?: TestAccountId; keepSession?: boolean }) => Promise<void>;
 };
 
 const DeviceSessionContext = createContext<DeviceSessionValue | null>(null);
@@ -25,7 +30,7 @@ export function DeviceSessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState(0);
   const [resetting, setResetting] = useState(false);
 
-  const startOver = useCallback(async (options: { testAccount?: TestAccountId } = {}) => {
+  const startOver = useCallback(async (options: { testAccount?: TestAccountId; keepSession?: boolean } = {}) => {
     setResetting(true);
     // Let the providers unmount before touching what they save.
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -33,6 +38,7 @@ export function DeviceSessionProvider({ children }: { children: ReactNode }) {
       const previous = A.parseAccount(await AsyncStorage.getItem('@fitcheck/account'));
       await AsyncStorage.multiRemove([...DEVICE_STORAGE_KEYS]);
       await deleteAllPhotos().catch(() => undefined);
+      if (!options.keepSession) await clearDeviceSession();
       const next = (options.testAccount && testToolsEnabled ? testAccount(options.testAccount) : undefined) ?? accountAfterReset(previous);
       if (next) await AsyncStorage.setItem('@fitcheck/account', A.serializeAccount(next));
     } finally {

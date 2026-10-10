@@ -2,9 +2,14 @@ import { Redirect, Tabs, router } from 'expo-router';
 import { FloatingMainNav } from '@/components/FloatingMainNav';
 
 import { useAccount } from '@/features/account/AccountContext';
+import { needsLaunchScreen, useSession } from '@/features/session/SessionContext';
 
 export default function TabLayout() {
   const { isHydrated, onboardingCompletedAt } = useAccount();
+  const { status } = useSession();
+  // Sign in (or unlock) first, then onboarding, then the app.
+  if (status === 'loading') return null;
+  if (needsLaunchScreen(status)) return <Redirect href="/welcome" />;
   // Members finish onboarding (or reach its neutral stop) before using the app.
   if (isHydrated && !onboardingCompletedAt) return <Redirect href="/onboarding" />;
 

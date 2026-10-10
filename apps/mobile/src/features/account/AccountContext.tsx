@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import * as A from './account';
 import type { RoleSetup } from './roleSetup';
+import { accountForMember, type MemberAccount } from '../session/session';
 
 const STORAGE_KEY = '@fitcheck/account';
 
@@ -21,6 +22,8 @@ type AccountContextValue = A.AccountState & {
   submitRoleSetup: (setup: RoleSetup) => Record<string, string | undefined> | undefined;
   /** Record the verification server's view of a role's application. */
   syncApplication: (role: A.Role, view: A.ServerApplicationView, applicantToken?: string) => void;
+  /** Make this device's account the signed-in member's (docs/accounts.md). */
+  applyMember: (member: MemberAccount) => void;
 };
 
 const AccountContext = createContext<AccountContextValue | null>(null);
@@ -50,10 +53,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       .catch(() => setStorageError('Your account details could not be saved on this device.'));
   }, [isHydrated, state]);
 
+  const applyMember = useCallback((member: MemberAccount) => setState((current) => accountForMember(current, member)), []);
+
   const value = useMemo<AccountContextValue>(() => ({
     ...state,
     isHydrated,
     storageError,
+    applyMember,
     ageBand: state.birthDate ? A.ageBand(state.birthDate, new Date(), state.countryCode) : undefined,
     isSignupPaused: A.isSignupPaused(state),
     setBirthDate: (birthDate, countryCode) => {
@@ -82,7 +88,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setState(result.state);
       return undefined;
     },
-  }), [isHydrated, state, storageError]);
+  }), [applyMember, isHydrated, state, storageError]);
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
 }

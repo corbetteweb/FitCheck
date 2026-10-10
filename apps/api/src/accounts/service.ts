@@ -73,7 +73,10 @@ function newId(prefix: string) {
   return `${prefix}_${generateToken().slice(0, 16)}`;
 }
 
-/** What the member sees about their own account. No hashes, codes, birth date or tokens. */
+/**
+ * What the member sees about their own account. No hashes, codes or tokens. The birth date is
+ * returned only to its owner, so a newly signed-in device applies the right age protections.
+ */
 export function accountView(account: Account, currentSessionId?: string, now = new Date()) {
   return {
     id: account.id,
@@ -81,6 +84,7 @@ export function accountView(account: Account, currentSessionId?: string, now = n
     emailVerified: account.emailVerified,
     displayName: account.displayName,
     ageBand: ageBand(account.birthDate, now, minimumAgeFor(account.countryCode)),
+    birthDate: account.birthDate,
     countryCode: account.countryCode,
     phone: account.phone ? `${account.phone.slice(0, 3)}${'•'.repeat(Math.max(0, account.phone.length - 5))}${account.phone.slice(-2)}` : undefined,
     createdAt: account.createdAt,
