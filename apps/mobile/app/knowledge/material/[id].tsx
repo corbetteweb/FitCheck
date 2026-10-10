@@ -100,7 +100,8 @@ export default function MaterialScreen() {
 
   return (
     <ScreenShell header={false} backdrop={hero ? fabricAssets[hero.assetId] : undefined} eyebrow={`Wearence Editorial · ${FAMILY_LABELS[material.family]}`} title={material.name} description={material.summary}>
-      <View className="overflow-hidden rounded-3xl" style={{ backgroundColor: PAPER, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, elevation: 6 }}>
+      <View style={{ backgroundColor: PAPER, borderRadius: 24, shadowColor: INK, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.12, shadowRadius: 12, elevation: 3 }}>
+      <View className="overflow-hidden rounded-3xl" style={{ backgroundColor: PAPER }}>
         {/* Hero: the title over the fabric, which fades into the paper. */}
         <View style={{ minHeight: 260 }}>
           {hero ? (
@@ -235,6 +236,7 @@ export default function MaterialScreen() {
           </View>
           {saved ? <Text accessibilityLiveRegion="polite" className="text-right text-xs" style={{ color: '#5A4F4C' }}>Find it in Profile, under Saved.</Text> : null}
         </View>
+      </View>
       </View>
     </ScreenShell>
   );
