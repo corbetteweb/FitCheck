@@ -51,12 +51,14 @@ function Fact({ symbol, label, value, first = false }: { symbol: string; label: 
   );
 }
 
-/** A bookmark drawn with views: a body and a notch cut by a paper-coloured triangle. */
+/** Full-size bookmark with two diagonal strokes outlining its bottom notch. */
 function Bookmark({ color, filled }: { color: string; filled: boolean }) {
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 12, height: 15 }}>
-      <View style={{ width: 12, height: 15, borderWidth: 1.5, borderColor: color, backgroundColor: filled ? color : 'transparent', borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
-      <View style={{ position: 'absolute', bottom: 0, left: 1.5, width: 0, height: 0, borderLeftWidth: 4.5, borderRightWidth: 4.5, borderBottomWidth: 5, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: PAPER }} />
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 20, height: 26 }}>
+      <View style={{ position: 'absolute', top: 1, left: 1, width: 18, height: 24, borderTopWidth: 1.8, borderLeftWidth: 1.8, borderRightWidth: 1.8, borderColor: color, backgroundColor: filled ? color : 'transparent', borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
+      <View style={{ position: 'absolute', bottom: 1, left: 1, width: 0, height: 0, borderLeftWidth: 9, borderRightWidth: 9, borderBottomWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: PAPER }} />
+      <View style={{ position: 'absolute', top: 21, left: 1, width: 10.8, height: 1.8, borderRadius: 1, backgroundColor: color, transform: [{ rotate: '-34deg' }] }} />
+      <View style={{ position: 'absolute', top: 21, right: 1, width: 10.8, height: 1.8, borderRadius: 1, backgroundColor: color, transform: [{ rotate: '34deg' }] }} />
     </View>
   );
 }
@@ -117,7 +119,7 @@ export default function MaterialScreen() {
             </View>
           ) : null}
           <View className="gap-6 p-5">
-            <View className="items-end">
+            <View className="items-start">
               <Pressable accessibilityRole="button" accessibilityLabel="Go back to materials" className="min-h-11 min-w-11 items-center justify-center px-2" onPress={goBack}>
                 <Text style={{ color: INK, fontSize: 16, fontWeight: '600' }}>‹ Back</Text>
               </Pressable>
@@ -248,7 +250,7 @@ export default function MaterialScreen() {
               style={{ opacity: isHydrated ? 1 : 0.4 }}
               onPress={() => toggleSavedMaterial(material.id)}
             >
-              <View style={{ transform: [{ scale: 1.5 }] }}><Bookmark color={INK} filled={saved} /></View>
+              <Bookmark color={INK} filled={saved} />
             </Pressable>
             <View className="flex-1 items-end">
               <Pressable accessibilityRole="button" accessibilityLabel={`Next material: ${nextMaterial.name}`} className="min-h-11 min-w-11 justify-center px-2" onPress={() => router.replace({ pathname: '/knowledge/material/[id]', params: { id: nextMaterial.id } })}>
