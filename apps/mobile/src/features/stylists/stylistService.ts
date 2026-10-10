@@ -16,6 +16,8 @@ export type PublicStylist = {
   bookingUrl?: string;
   publishedAt: string;
   updatedAt: string;
+  /** Sample data for testing (docs/testing.md); always shown labelled. */
+  sample?: boolean;
 };
 
 /** The stylist's own published profile, with whether moderation has hidden it. */

@@ -4,6 +4,7 @@ import { after, before, test } from 'node:test';
 
 import { cleanStylistProfile, moderationHides, StylistProfileService } from '../src/profiles/service.ts';
 import { createApiServer } from '../src/server.ts';
+import { parseReviewerTokens } from '../src/verification/routes.ts';
 import { MemoryEmailSender } from '../src/verification/email.ts';
 import { DEFAULT_POLICY, type Application, VerificationService } from '../src/verification/service.ts';
 
@@ -11,7 +12,8 @@ const clock = () => new Date('2026-10-09T12:00:00Z');
 const verification = new VerificationService(new MemoryEmailSender(), DEFAULT_POLICY, clock);
 let hidden = new Set<string>();
 const profiles = new StylistProfileService((id) => { try { return verification.get(id); } catch { return undefined; } }, clock, (id) => hidden.has(id));
-const server = createApiServer({ verification: { service: verification, reviewers: [], now: clock }, profiles });
+const REVIEWER = 'reviewer-token-0123456789';
+const server = createApiServer({ verification: { service: verification, reviewers: parseReviewerTokens(`alex:${REVIEWER}`), now: clock }, profiles });
 let base = '';
 
 before(async () => {
@@ -111,4 +113,17 @@ test('moderation hides a profile without deleting it', async () => {
   assert.equal(moderationHides({ content: [{ targetId: saved.id }], accounts: [] }, saved.id), true);
   assert.equal(moderationHides({ content: [], accounts: [{ userId: saved.id }] }, saved.id), true);
   assert.equal(moderationHides({ content: [], accounts: [] }, saved.id), false);
+});
+
+test('reviewers add and clear labelled sample stylists', async () => {
+  assert.equal((await call('/admin/sample-stylists', 'POST')).status, 401, 'reviewers only');
+  assert.deepEqual(await (await call('/admin/sample-stylists', 'POST', REVIEWER)).json(), { added: 6 });
+  assert.deepEqual(await (await call('/admin/sample-stylists', 'POST', REVIEWER)).json(), { added: 6 }, 'adding again replaces them');
+  const { stylists } = await (await call('/stylists?limit=50')).json() as { stylists: { displayName: string; sample?: boolean; links: unknown[] }[] };
+  const samples = stylists.filter((item) => item.sample);
+  assert.equal(samples.length, 6, 'no duplicates');
+  assert.ok(samples.every((item) => item.displayName.endsWith('(sample)') && item.links.length === 0));
+  assert.ok((await (await call('/stylists?remote=1&specialty=minimalist')).json() as { stylists: { sample?: boolean }[] }).stylists.some((item) => item.sample));
+  assert.deepEqual(await (await call('/admin/sample-stylists', 'DELETE', REVIEWER)).json(), { removed: 6 });
+  assert.equal((await (await call('/stylists?limit=50')).json() as { stylists: { sample?: boolean }[] }).stylists.filter((item) => item.sample).length, 0);
 });

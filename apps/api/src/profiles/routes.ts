@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 
-import { ApiError, bearer, readJson, type Reply } from '../http.ts';
+import { ApiError, bearer, readJson, type Reply, type StaffToken, staffOrService } from '../http.ts';
 import type { VerificationService } from '../verification/service.ts';
 import { PROFILE_LIMITS, type StylistProfileService } from './service.ts';
 
@@ -9,12 +9,21 @@ const MAX_FILTER = 60;
 /**
  * Stylist profiles. Public: GET /stylists (with ?specialty=, ?area=, ?remote=1, ?limit=)
  * and GET /stylists/:id. The stylist, with their applicant token:
- * GET, PUT and DELETE /verification/applications/:id/stylist-profile.
+ * GET, PUT and DELETE /verification/applications/:id/stylist-profile. Reviewers:
+ * POST and DELETE /admin/sample-stylists add or clear labelled sample stylists.
  * Returns undefined when the path is not a profile route.
  */
-export async function handleProfileRoute(request: IncomingMessage, url: URL, profiles: StylistProfileService, verification: VerificationService): Promise<Reply | undefined> {
+export async function handleProfileRoute(request: IncomingMessage, url: URL, profiles: StylistProfileService, verification: VerificationService, staff: { reviewers: StaffToken[]; services: StaffToken[] } = { reviewers: [], services: [] }): Promise<Reply | undefined> {
   const { pathname, searchParams } = url;
   const method = request.method;
+
+  // Sample stylists for testing (docs/testing.md): reviewers only, as staff add or clear them.
+  if (pathname === '/admin/sample-stylists') {
+    staffOrService(request, staff.reviewers, staff.services, 'X-Acting-Reviewer', 'Reviewer');
+    if (method === 'POST') return { status: 200, body: { added: profiles.addSamples() } };
+    if (method === 'DELETE') return { status: 200, body: { removed: profiles.removeSamples() } };
+    throw new ApiError(405, 'method_not_allowed', 'Method not allowed.');
+  }
 
   const own = pathname.match(/^\/verification\/applications\/([A-Za-z0-9_]+)\/stylist-profile$/);
   if (own) {

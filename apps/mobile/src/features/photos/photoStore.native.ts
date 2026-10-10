@@ -82,3 +82,9 @@ export async function deletePhoto(uri: string): Promise<void> {
   const file = new File(current);
   if (file.exists) file.delete();
 }
+
+/** Delete every photo Wearence kept on this device (starting over). */
+export async function deleteAllPhotos(): Promise<void> {
+  const dir = folder();
+  if (dir.exists) dir.delete();
+}

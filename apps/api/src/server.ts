@@ -96,7 +96,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
   try {
     if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()), verification.reviewerServices);
     if (!reply && screening) reply = await handleScreeningRoute(request, url, screening);
-    if (!reply && profiles && verification) reply = await handleProfileRoute(request, url, profiles, verification.service);
+    if (!reply && profiles && verification) reply = await handleProfileRoute(request, url, profiles, verification.service, { reviewers: verification.reviewers, services: verification.reviewerServices ?? [] });
     if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()), moderation.services);
   } catch (error) {
     failure = error;
