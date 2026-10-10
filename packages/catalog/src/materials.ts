@@ -111,7 +111,7 @@ export const materialFibers: MaterialFiber[] = [
   {
     id: 'material-modal',
     name: 'Modal',
-    aliases: [],
+    aliases: ['TENCEL modal'],
     family: 'regenerated',
     source: 'cellulose',
     properties: { absorbency: 'high', elasticity: 'moderate', wrinkleResistance: 'moderate' },
@@ -121,7 +121,7 @@ export const materialFibers: MaterialFiber[] = [
   {
     id: 'material-lyocell',
     name: 'Lyocell',
-    aliases: ['TENCEL lyocell', 'TENCEL™'],
+    aliases: ['TENCEL lyocell', 'lycell'],
     family: 'regenerated',
     source: 'cellulose',
     properties: { absorbency: 'high', elasticity: 'moderate', wrinkleResistance: 'moderate' },

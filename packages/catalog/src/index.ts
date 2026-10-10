@@ -1,4 +1,5 @@
 export * from './types.ts';
+export * from './labels.ts';
 export * from './profiles.ts';
 export * from './care-providers.ts';
 export { brands, makers, products, retailers, storeLocations } from './data.ts';

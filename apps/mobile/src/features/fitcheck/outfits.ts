@@ -31,6 +31,16 @@ export type GarmentDraft = {
   productName?: string;
   color?: string;
   material?: string;
+  construction?: string;
+  footwearType?: string;
+  size?: string;
+  sizeSystem?: string;
+  upperMaterial?: string;
+  liningMaterial?: string;
+  soleMaterial?: string;
+  styleCode?: string;
+  madeIn?: string;
+  careText?: string;
   styleTags?: string;
   price?: string;
   sourceType?: 'owned' | 'thrifted' | 'borrowed' | 'new';
@@ -60,9 +70,23 @@ export function coverOf(outfit: { images: OutfitImage[] }): OutfitImage | undefi
   return outfit.images[0];
 }
 
+/** Stored category IDs stay as saved ('Shoes'); members see Footwear. */
+export function categoryLabel(category: string) {
+  return category === 'Shoes' ? 'Footwear' : category;
+}
+
 /** A garment's name as members see it. */
 export function garmentName(garment: Pick<GarmentDraft, 'productName' | 'category'>) {
-  return garment.productName?.trim() || garment.category;
+  return garment.productName?.trim() || categoryLabel(garment.category);
+}
+
+export type OutfitFilter = { category?: string; footwearType?: string };
+
+/** An outfit matches when any of its garments does; a footwear type narrows Shoes garments only. */
+export function matchesOutfitFilter(outfit: { garments: GarmentDraft[] }, filter: OutfitFilter) {
+  if (!filter.category) return true;
+  return outfit.garments.some((garment) => garment.category === filter.category
+    && (!filter.footwearType || garment.footwearType === filter.footwearType));
 }
 
 /** The photo a tag is on. Tags saved before outfits had several photos are on the cover. */

@@ -1,3 +1,5 @@
+import { materialPercentageError } from '@fitcheck/catalog';
+import { GarmentDetailsFields, LabelScanner } from '@/components/outfit/GarmentDetailsFields';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
@@ -61,6 +63,7 @@ function CategorizeForm() {
   const [activeImageId, setActiveImageId] = useState(images[0]?.id);
   const [imageLayout, setImageLayout] = useState({ width: 0, height: 0 });
   const [announcement, setAnnouncement] = useState('');
+  const [validationError, setValidationError] = useState('');
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [picking, setPicking] = useState<PhotoSource>();
   const [pickError, setPickError] = useState<{ error: AppError; source: PhotoSource }>();
@@ -107,6 +110,9 @@ function CategorizeForm() {
   const selectedOnThisPhoto = Boolean(selectedGarment?.imageTag && tagImageId(selectedGarment.imageTag, images) === activeImage.id);
   const fieldSuffix = (index: number) => (garments.length > 1 ? `, garment ${index + 1}` : '');
   const continueToPreview = () => {
+    const invalid = garments.map((garment) => materialPercentageError(garment.material)).find(Boolean);
+    if (invalid) { setValidationError(invalid); return; }
+    setValidationError('');
     setDraft({ images, garments });
     router.push('/post-preview');
   };
@@ -292,9 +298,10 @@ function CategorizeForm() {
 
               <View className="gap-2">
                 <Text className="font-semibold text-foreground">Category</Text>
-                <View className="flex-row flex-wrap gap-2">{categories.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityLabel={`${option}${fieldSuffix(index)}`} accessibilityState={{ selected: garment.category === option }} className={`min-h-11 justify-center rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-control-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option, productId: undefined, productName: undefined })}><Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{selectedPrefix(garment.category === option)}{option}</Text></Pressable>)}</View>
+                <View className="flex-row flex-wrap gap-2">{categories.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityLabel={`${option}${fieldSuffix(index)}`} accessibilityState={{ selected: garment.category === option }} className={`min-h-11 justify-center rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-control-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option, productId: undefined, productName: undefined })}><Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{selectedPrefix(garment.category === option)}{option === 'Shoes' ? 'Footwear' : option}</Text></Pressable>)}</View>
               </View>
 
+              <LabelScanner garment={garment} onChange={(patch) => updateGarment(garment.id, patch)} />
               <CatalogField label="Brand" labelSuffix={fieldSuffix(index)} selectedId={garment.brandId} value={garment.customBrandName || ''} placeholder="Search brands or enter your own" search={{ kind: 'brand', query: garment.customBrandName || '', category: garment.category, retailerId: garment.retailerId }} onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined, productId: undefined })} onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name, productId: undefined, productName: undefined })} />
               <CatalogField label="Store or retailer" labelSuffix={fieldSuffix(index)} selectedId={garment.retailerId} value={garment.customRetailerName || ''} placeholder="Search stores or enter your own" search={{ kind: 'retailer', query: garment.customRetailerName || '', brandId: garment.brandId }} onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined, storeLocationId: undefined, customStoreLocationName: undefined })} onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name, storeLocationId: undefined, customStoreLocationName: undefined })} />
               <CatalogField
@@ -310,7 +317,7 @@ function CategorizeForm() {
               />
               <CatalogField label="Product or item name" labelSuffix={fieldSuffix(index)} selectedId={garment.productId} value={garment.productName || ''} placeholder="Search matching products or enter your own" search={{ kind: 'product', query: garment.productName || '', brandId: garment.brandId, category: garment.category }} onChangeText={(value) => updateGarment(garment.id, { productId: undefined, productName: value || undefined })} onSelect={(item) => updateGarment(garment.id, { productId: item.id, productName: item.name })} />
               <Field label="Color" labelSuffix={fieldSuffix(index)} value={garment.color || ''} placeholder="Optional" onChangeText={(value) => updateGarment(garment.id, { color: value || undefined })} />
-              <Field label="Material" labelSuffix={fieldSuffix(index)} value={garment.material || ''} placeholder="e.g. Cotton, leather, wool" onChangeText={(value) => updateGarment(garment.id, { material: value || undefined })} />
+              <GarmentDetailsFields garment={garment} onChange={(patch) => updateGarment(garment.id, patch)} />
               <Field label="Style tags" labelSuffix={fieldSuffix(index)} value={garment.styleTags || ''} placeholder="e.g. Goth, minimalist, vintage" onChangeText={(value) => updateGarment(garment.id, { styleTags: value || undefined })} />
               <Field label="Price" labelSuffix={fieldSuffix(index)} value={garment.price || ''} placeholder="Optional" keyboardType="decimal-pad" onChangeText={(value) => updateGarment(garment.id, { price: value || undefined })} />
 
@@ -327,6 +334,7 @@ function CategorizeForm() {
           setGarments((current) => [...current, garment]);
           setSelectedGarmentId(garment.id);
         }}><Text className="font-semibold text-foreground">Add another garment</Text></Pressable>
+        {validationError ? <Text accessibilityRole="alert" className="text-danger">{validationError}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Preview outfit" className="items-center rounded-full bg-primary px-5 py-4" onPress={continueToPreview}><Text className="font-semibold text-primary-foreground">Preview outfit</Text></Pressable>
       </View>
     </ScreenShell>

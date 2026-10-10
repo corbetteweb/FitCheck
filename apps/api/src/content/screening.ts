@@ -72,7 +72,7 @@ export class PhotoScreeningService {
   }
 }
 
-async function readImage(request: IncomingMessage) {
+export async function readImage(request: IncomingMessage) {
   const type = String(request.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
   if (!ACCEPTED.includes(type)) throw new ApiError(415, 'unsupported_photo', 'Send a JPEG, PNG, WebP or GIF photo.');
   const chunks: Buffer[] = [];
