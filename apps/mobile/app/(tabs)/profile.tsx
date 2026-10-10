@@ -1,10 +1,14 @@
 import Head from 'expo-router/head';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Image,
+  KeyboardAvoidingView,
+  Modal,
+  ScrollView,
+  TextInput,
   Platform,
   StyleSheet,
   Text,
@@ -20,6 +24,7 @@ import { brand } from '@/config/brand';
 import { ROLE_INFO } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { featuredLooks, lookTitle, MAX_LOOK_TITLE } from '@/features/fitcheck/looks';
 import { coverOf, garmentName, imageLabel, type PublishedFitCheck } from '@/features/fitcheck/outfits';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { findMaterial } from '@/features/knowledge/graph';
@@ -40,11 +45,6 @@ const PROFILE_TABS: { key: ProfileSection; label: string }[] = [
   { key: 'wardrobe', label: 'Wardrobe' },
   { key: 'saved', label: 'Saved' },
 ];
-
-function lookTitle(fit: PublishedFitCheck) {
-  const garment = fit.garments[0];
-  return garment ? garmentName(garment) : 'Outfit';
-}
 
 function ProfileTabs({ active, onChange }: { active: ProfileSection; onChange: (section: ProfileSection) => void }) {
   return (
@@ -68,52 +68,86 @@ function ProfileTabs({ active, onChange }: { active: ProfileSection; onChange: (
   );
 }
 
-function GalleryTile({
-  fit,
-  index,
-  width,
-  title,
-  onEdit,
-}: {
-  fit: PublishedFitCheck;
-  index: number;
-  width: number;
-  title: string;
-  onEdit: () => void;
+function GalleryTile({ fit, width, height, title, active, labels = [], onFocusCard, onBlurCard, onEdit, onTitleEdit }: {
+  fit: PublishedFitCheck; width: number; height: number; title: string; active: boolean; labels?: string[];
+  onFocusCard: () => void; onBlurCard: () => void; onEdit: () => void; onTitleEdit?: () => void;
 }) {
   const cover = coverOf(fit);
-  const compact = index < 3;
+  const keyboardFocus = useRef(false);
+  const touchPointer = useRef(Platform.OS !== 'web');
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(blurTimer.current), []);
+  const focus = () => { clearTimeout(blurTimer.current); keyboardFocus.current = true; onFocusCard(); };
+  const blur = () => {
+    keyboardFocus.current = false;
+    blurTimer.current = setTimeout(() => { if (!keyboardFocus.current) onBlurCard(); }, 0);
+  };
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={'View ' + title + ' outfit details'}
-      style={[styles.tile, { width, height: compact ? 210 : 310 }]}
-      onPress={() => router.push({ pathname: '/fit/[id]', params: { id: fit.id } })}
+    <View role="listitem" style={[styles.tile, { width, height }]}
+      onPointerDown={(event) => { touchPointer.current = event.nativeEvent.pointerType === 'touch'; }}
+      onPointerEnter={(event) => { if (Platform.OS === 'web' && event.nativeEvent.pointerType !== 'touch') onFocusCard(); }}
+      onPointerLeave={() => { if (Platform.OS === 'web' && !keyboardFocus.current) onBlurCard(); }}
     >
-      <OutfitPhoto
-        uri={cover?.uri}
-        resizeMode="cover"
-        className="h-full w-full"
-        style={StyleSheet.absoluteFill}
-        accessibilityRole="image"
-        accessibilityLabel={cover ? imageLabel(cover, 0, fit.images.length) : title}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={'Edit ' + title}
-        accessibilityHint="Opens the photos and garment details for this outfit"
-        hitSlop={8}
-        style={styles.tileMenu}
-        onPress={onEdit}
+      <Pressable accessibilityRole="button" accessibilityLabel={'View ' + title + ' outfit details'}
+        accessibilityHint={Platform.OS === 'web' ? 'Open look details' : 'Tap once to focus this look, then tap again to open it'}
+        style={StyleSheet.absoluteFill} onFocus={focus} onBlur={blur}
+        onPress={() => {
+          if (touchPointer.current && !active) { onFocusCard(); return; }
+          router.push({ pathname: '/fit/[id]', params: { id: fit.id } });
+        }}
       >
-        <View style={styles.menuLine} />
-        <View style={styles.menuLine} />
-        <View style={styles.menuLine} />
+        <OutfitPhoto uri={cover?.uri} resizeMode="cover" className="h-full w-full" style={{ position: 'absolute', width: '100%', height: '100%' }}
+          accessibilityRole="image" accessibilityLabel={cover ? imageLabel(cover, 0, fit.images.length) : title} />
       </Pressable>
-      <View style={styles.tileCaption}>
-        <Text numberOfLines={3} style={styles.tileTitle}>{title}</Text>
-      </View>
-    </Pressable>
+      {active ? <>
+        <LinearGradient pointerEvents="box-none" colors={['rgba(20,17,18,0.65)', 'rgba(20,17,18,0)']} style={styles.tileEditGradient}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Edit ' + title} accessibilityHint="Change the look title, favorite selection, or outfit details"
+            onFocus={focus} onBlur={blur} style={styles.tileMenu} onPress={onEdit}>
+            <Text accessibilityElementsHidden importantForAccessibility="no" style={{ color: '#fffaf5', fontSize: 28 }}>✎</Text>
+          </Pressable>
+        </LinearGradient>
+        <LinearGradient colors={['rgba(20,17,18,0)', 'rgba(20,17,18,0.45)', 'rgba(20,17,18,0.9)']} locations={[0, 0.42, 1]} style={styles.tileCaption}>
+          {labels.length ? <Text style={styles.featureLabel}>{labels.join(' · ')}</Text> : null}
+          {onTitleEdit ? <Pressable accessibilityRole="button" accessibilityLabel={'Edit look title: ' + title} accessibilityHint="Enter a custom title for this look"
+            style={{ minHeight: 44, justifyContent: 'center' }} onFocus={focus} onBlur={blur} onPress={onTitleEdit}>
+            <Text numberOfLines={3} style={[styles.tileTitle, { textDecorationLine: 'underline' }]}>{title}</Text>
+          </Pressable> : <Text numberOfLines={3} style={styles.tileTitle}>{title}</Text>}
+        </LinearGradient>
+      </> : null}
+    </View>
+  );
+}
+
+function LookEditor({ fit, onClose, onSave, onEditPhotos }: {
+  fit: PublishedFitCheck; onClose: () => void; onSave: (title: string, favorite: boolean) => void; onEditPhotos: () => void;
+}) {
+  const [title, setTitle] = useState(fit.title || '');
+  const [favorite, setFavorite] = useState(Boolean(fit.isFavorite));
+  return (
+    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.editorBackdrop}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ width: '100%', maxWidth: 420 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+        <View accessibilityViewIsModal role="dialog" aria-label="Edit look" style={styles.editor}>
+          <Text accessibilityRole="header" style={[styles.emptyTitle, { fontFamily: SERIF }]}>Edit look</Text>
+          <Text style={{ color: INK, fontSize: 15, fontWeight: '600' }}>Look title</Text>
+          <TextInput accessibilityLabel="Look title" value={title} onChangeText={setTitle} maxLength={MAX_LOOK_TITLE} placeholder={lookTitle({ ...fit, title: undefined })}
+            placeholderTextColor="#756862" autoFocus returnKeyType="done" style={styles.titleInput}
+            onSubmitEditing={() => onSave(title, favorite)} />
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: favorite }} accessibilityLabel="Make this my favorite look"
+            style={styles.editorChoice} onPress={() => setFavorite(!favorite)}>
+            <Text style={{ color: PLUM, fontSize: 24 }}>{favorite ? '★' : '☆'}</Text>
+            <Text style={{ color: INK, flex: 1 }}>My favorite look</Text>
+          </Pressable>
+          <Text style={{ color: '#5f5350', fontSize: 12, lineHeight: 18 }}>One favorite per closet. Leave the title empty to use the garment name.</Text>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Save look title and favorite" style={[styles.emptyAction, { marginTop: 0 }]} onPress={() => onSave(title, favorite)}><Text style={styles.emptyActionText}>Save</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancel look changes" style={{ minHeight: 46, paddingHorizontal: 16, justifyContent: 'center' }} onPress={onClose}><Text style={{ color: INK }}>Cancel</Text></Pressable>
+          </View>
+          <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} onPress={onEditPhotos}><Text style={{ color: PLUM, fontWeight: '600' }}>Edit photos and garment details →</Text></Pressable>
+        </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }
 
@@ -137,9 +171,12 @@ function EmptyGallery({ title, description, action }: { title: string; descripti
 
 export default function ProfileScreen() {
   const account = useAccount();
-  const { isHydrated, closetOutfits, storageError, editPublished } = useFitCheck();
-  const { savedMaterialIds } = usePreferences();
+  const { isHydrated, closetOutfits, storageError, editPublished, renameLook, setFavoriteLook } = useFitCheck();
+  const { savedMaterialIds, styleInterests } = usePreferences();
   const savedMaterials = savedMaterialIds.map(findMaterial).filter((material) => material !== undefined);
+  const [focusedTile, setFocusedTile] = useState<string>();
+  const [editingLook, setEditingLook] = useState<string>();
+  const editorFit = closetOutfits.find((fit) => fit.id === editingLook);
   const [section, setSection] = useState<ProfileSection>('looks');
   const scrollY = useRef(new Animated.Value(0)).current;
   const { height: viewportHeight, width: viewportWidth } = useWindowDimensions();
@@ -176,8 +213,14 @@ export default function ProfileScreen() {
     () => closetOutfits.flatMap((fit) => fit.garments.map((garment) => ({ fit, garment }))),
     [closetOutfits],
   );
-  const firstRowWidth = Math.max(96, (viewportWidth - 56) / 3);
-  const gridWidth = Math.max(150, (viewportWidth - 44) / 2);
+  const contentWidth = Math.min(900, viewportWidth - 32);
+  const firstRowWidth = (contentWidth - 24) / 3;
+  const gridWidth = (contentWidth - 12) / 2;
+  const featured = useMemo(() => featuredLooks(closetOutfits, styleInterests), [closetOutfits, styleInterests]);
+  const featuredIds = new Set(featured.map(({ fit }) => fit.id));
+  const otherLooks = closetOutfits.filter((fit) => !featuredIds.has(fit.id));
+  const focusTile = (key: string) => setFocusedTile(key);
+  const blurTile = (key: string) => setFocusedTile((current) => current === key ? undefined : current);
   const profilePhoto = account.profilePhotoUri ? resolvePhoto(account.profilePhotoUri) : undefined;
   const displayName = account.displayName?.trim() || 'Your name';
   const featuredRole = account.roles.find((membership) => membership.status === 'verified');
@@ -202,7 +245,7 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false },
+          { useNativeDriver: false, listener: () => { if (Platform.OS !== 'web') setFocusedTile(undefined); } },
         )}
       >
         {storageError ? (
@@ -215,20 +258,20 @@ export default function ProfileScreen() {
           <EmptyGallery title="Loading your style" description="Restoring the outfits saved on this device." />
         ) : section === 'looks' ? (
           closetOutfits.length ? (
-            <View style={styles.gallery} role="list" aria-label="Your looks">
-              {closetOutfits.map((fit, index) => (
-                <GalleryTile
-                  key={fit.id}
-                  fit={fit}
-                  index={index}
-                  width={index < 3 ? firstRowWidth : gridWidth}
-                  title={lookTitle(fit)}
-                  onEdit={() => {
-                    editPublished(fit.id);
-                    router.push('/categorize');
-                  }}
-                />
-              ))}
+            <View style={{ width: contentWidth, alignSelf: 'center', gap: 12 }}>
+              <View style={styles.gallery} role="list" aria-label="Featured looks">
+                {featured.map(({ fit, labels }, index) => <GalleryTile key={fit.id} fit={fit}
+                  width={index === 0 ? contentWidth : gridWidth} height={index === 0 ? Math.min(420, contentWidth) : Math.min(360, gridWidth * 1.65)}
+                  title={lookTitle(fit)} labels={labels} active={focusedTile === fit.id}
+                  onFocusCard={() => focusTile(fit.id)} onBlurCard={() => blurTile(fit.id)}
+                  onEdit={() => setEditingLook(fit.id)} onTitleEdit={() => setEditingLook(fit.id)} />)}
+              </View>
+              {otherLooks.length ? <View style={styles.gallery} role="list" aria-label="More looks">
+                {otherLooks.map((fit) => <GalleryTile key={fit.id} fit={fit} width={firstRowWidth} height={Math.min(240, firstRowWidth * 1.65)}
+                  title={lookTitle(fit)} active={focusedTile === fit.id}
+                  onFocusCard={() => focusTile(fit.id)} onBlurCard={() => blurTile(fit.id)}
+                  onEdit={() => setEditingLook(fit.id)} onTitleEdit={() => setEditingLook(fit.id)} />)}
+              </View> : null}
             </View>
           ) : (
             <EmptyGallery
@@ -239,13 +282,16 @@ export default function ProfileScreen() {
           )
         ) : section === 'wardrobe' ? (
           wardrobeItems.length ? (
-            <View style={styles.gallery} role="list" aria-label="Your wardrobe">
-              {wardrobeItems.map(({ fit, garment }, index) => (
+            <View style={[styles.gallery, { width: contentWidth, alignSelf: 'center' }]} role="list" aria-label="Your wardrobe">
+              {wardrobeItems.map(({ fit, garment }) => (
                 <GalleryTile
                   key={fit.id + '-' + garment.id}
                   fit={fit}
-                  index={index}
-                  width={index < 3 ? firstRowWidth : gridWidth}
+                  width={gridWidth}
+                  height={Math.min(310, gridWidth * 1.5)}
+                  active={focusedTile === fit.id + '-' + garment.id}
+                  onFocusCard={() => focusTile(fit.id + '-' + garment.id)}
+                  onBlurCard={() => blurTile(fit.id + '-' + garment.id)}
                   title={garmentName(garment)}
                   onEdit={() => {
                     editPublished(fit.id);
@@ -343,8 +389,11 @@ export default function ProfileScreen() {
       </Animated.View>
 
       <Animated.View style={[styles.tabsLayer, { top: Animated.add(headerHeight, 8) }]}>
-        <ProfileTabs active={section} onChange={setSection} />
+        <ProfileTabs active={section} onChange={(next) => { setFocusedTile(undefined); setSection(next); }} />
       </Animated.View>
+      {editorFit ? <LookEditor key={editorFit.id} fit={editorFit} onClose={() => setEditingLook(undefined)}
+        onSave={(title, favorite) => { renameLook(editorFit.id, title); setFavoriteLook(editorFit.id, favorite); setEditingLook(undefined); }}
+        onEditPhotos={() => { editPublished(editorFit.id); setEditingLook(undefined); router.push('/categorize'); }} /> : null}
     </SafeAreaView>
   );
 }
@@ -453,29 +502,14 @@ const styles = StyleSheet.create({
   activeTabLabel: { color: '#fffaf5' },
   gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { overflow: 'hidden', borderRadius: 18, backgroundColor: '#d6c8b6' },
-  tileMenu: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    borderRadius: 22,
-    backgroundColor: 'rgba(29,25,25,0.72)',
-  },
-  menuLine: { width: 18, height: 2, borderRadius: 1, backgroundColor: '#fffaf5' },
-  tileCaption: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    left: 0,
-    minHeight: 66,
-    justifyContent: 'flex-end',
-    padding: 10,
-    backgroundColor: 'rgba(20,17,18,0.48)',
-  },
+  tileEditGradient: { position: 'absolute', top: 0, right: 0, width: 92, height: 90, alignItems: 'flex-end' },
+  tileMenu: { width: 44, height: 44, marginTop: 4, marginRight: 4, alignItems: 'center', justifyContent: 'center' },
+  tileCaption: { position: 'absolute', right: 0, bottom: 0, left: 0, minHeight: 100, justifyContent: 'flex-end', padding: 10, paddingTop: 26 },
+  featureLabel: { color: '#fff5d4', fontSize: 11, lineHeight: 16, fontWeight: '700' },
+  editorBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(29,25,25,0.5)' },
+  editor: { width: '100%', maxWidth: 420, borderRadius: 20, padding: 20, gap: 14, backgroundColor: PAPER },
+  titleInput: { minHeight: 48, borderWidth: 1, borderColor: '#9b827b', borderRadius: 8, paddingHorizontal: 12, color: INK, fontSize: 16 },
+  editorChoice: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
   tileTitle: { color: '#fffdf8', fontSize: 15, lineHeight: 18, fontWeight: '500' },
   notice: { marginBottom: 12, borderRadius: 16, padding: 14, backgroundColor: '#f4ddd6' },
   noticeText: { color: '#642d26', fontSize: 14, fontWeight: '600' },
