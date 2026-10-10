@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import type { GarmentMaterialsProfile } from '@fitcheck/catalog';
 
 import { fashionCultures } from '../src/features/knowledge/culture.ts';
-import { findMaterial } from '../src/features/knowledge/graph.ts';
-import { contextualImages, garmentImageForMaterial, garmentImages, imagesForContext } from '../src/features/visual-content/library.ts';
+import { findMaterial, materials } from '../src/features/knowledge/graph.ts';
+import { contextualImages, garmentImageForMaterial, garmentImages, imagesForContext, imagesForMaterial } from '../src/features/visual-content/library.ts';
 
 test('material profiles support blends and evidence-backed sustainability claims', () => {
   const profile: GarmentMaterialsProfile = {
@@ -28,7 +28,7 @@ test('cultural taxonomy allows multiple regions, influences and interpretations'
 });
 
 test('visual library requires provenance and accessible alt text for every curated image', () => {
-  assert.equal(contextualImages.length, 17);
+  assert.equal(contextualImages.length, 24);
   for (const image of contextualImages) {
     assert.ok(image.alt.trim());
     assert.equal(image.license.licensedBy, 'user_account');
@@ -41,15 +41,12 @@ test('visual library requires provenance and accessible alt text for every curat
       assert.ok(image.license.sourceUrl.startsWith('https://stock.adobe.com/'));
     }
   }
-  assert.equal(imagesForContext('materials').length, 17);
+  assert.equal(imagesForContext('materials').length, 24);
 });
 
-test('fabric photos link only to materials that exist, and the main materials have one', async () => {
+test('fabric photos link only to materials that exist', async () => {
   const { findMaterial } = await import('../src/features/knowledge/graph.ts');
-  const { imagesForMaterial } = await import('../src/features/visual-content/library.ts');
   for (const image of contextualImages) for (const id of image.materialIds) assert.ok(findMaterial(id), `${image.id} links to unknown material ${id}`);
-  for (const id of ['leather', 'silk', 'linen', 'wool', 'denim', 'suede', 'cotton']) assert.ok(imagesForMaterial(id).length > 0, `${id} has a photo`);
-  assert.equal(imagesForMaterial('nylon').length, 0, 'materials without a photo keep their colour swatch');
 });
 
 test('garment photos have alt text and provenance, and point at real material pages', () => {
@@ -60,4 +57,11 @@ test('garment photos have alt text and provenance, and point at real material pa
   }
   assert.equal(new Set(garmentImages.map((image) => image.materialId).filter(Boolean)).size, garmentImages.filter((image) => image.materialId).length, 'one photo per material');
   assert.equal(garmentImageForMaterial('leather')?.assetId, 'leather-moto-jacket');
+  // Every material page has a garment photo and a fabric photo, the page's own fabric first.
+  for (const material of materials) {
+    assert.ok(garmentImageForMaterial(material.id), `garment photo for ${material.id}`);
+    assert.ok(imagesForMaterial(material.id).length, `fabric photo for ${material.id}`);
+  }
+  assert.equal(imagesForMaterial('polyester')[0].assetId, 'polyester-fleece');
+  assert.deepEqual(imagesForMaterial('acetate').map((image) => image.assetId), ['334768428', 'acetate-block']);
 });

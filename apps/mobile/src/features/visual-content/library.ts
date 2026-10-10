@@ -55,8 +55,16 @@ export const contextualImages: ContextualImage[] = [
   asset('649133318', 'Curly locks of raw sheep fleece', ['materials', 'sourcing'], ['wool']),
   asset('1008720034', 'Close-up of deep crimson velvet pile', ['materials', 'textile'], ['velvet']),
   asset('483738787', 'Folded woven fabrics in a row of colours', ['materials', 'textile']),
-  // Generated with Adobe Firefly (assets/fabric/Firefly_*these 2*.png), not Adobe Stock.
+  // Before the acetate block, so the pellets are the Acetate page's backdrop.
+  asset('334768428', 'White cellulose acetate pellets', ['materials', 'sourcing'], ['acetate']),
+  // Generated with Adobe Firefly (assets/fabric/Firefly_*.png), not Adobe Stock.
   { id: 'firefly-acetate-block', providerAssetId: 'acetate-block', assetId: 'acetate-block', alt: 'A raw block of tortoiseshell acetate beside a sprig of green leaves', contexts: ['materials', 'sourcing'], materialIds: ['acetate'], license: fireflyLicense },
+  { id: 'firefly-hemp-canvas', providerAssetId: 'hemp-canvas', assetId: 'hemp-canvas', alt: 'Close-up of undyed hemp canvas with a coarse, uneven weave', contexts: ['materials', 'textile'], materialIds: ['hemp'], license: fireflyLicense },
+  { id: 'firefly-cashmere-knit', providerAssetId: 'cashmere-knit', assetId: 'cashmere-knit', alt: 'Close-up of heather grey cashmere knit with a soft, fuzzy halo', contexts: ['materials', 'textile'], materialIds: ['cashmere'], license: fireflyLicense },
+  { id: 'firefly-polyester-fleece', providerAssetId: 'polyester-fleece', assetId: 'polyester-fleece', alt: 'Close-up of navy polyester fleece pile', contexts: ['materials', 'textile'], materialIds: ['polyester'], license: fireflyLicense },
+  { id: 'firefly-nylon-ripstop', providerAssetId: 'nylon-ripstop', assetId: 'nylon-ripstop', alt: 'Close-up of burnt orange nylon ripstop with its raised square grid', contexts: ['materials', 'textile'], materialIds: ['nylon'], license: fireflyLicense },
+  { id: 'firefly-viscose-drape', providerAssetId: 'viscose-drape', assetId: 'viscose-drape', alt: 'Folds of emerald green viscose with a soft lustre', contexts: ['materials', 'textile'], materialIds: ['viscose'], license: fireflyLicense },
+  { id: 'firefly-titanium-bar', providerAssetId: 'titanium-bar', assetId: 'titanium-bar', alt: 'A polished bar of titanium beside a spool of fine titanium wire', contexts: ['materials', 'textile'], materialIds: ['frame-metal'], license: fireflyLicense },
 ];
 
 export function imagesForContext(context: string) {

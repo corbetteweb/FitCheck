@@ -19,6 +19,13 @@ export const FABRIC_ASSETS: Record<string, ImageSourcePropType> = {
   '1008720034': require('../../../assets/fabric/optimized/AdobeStock_1008720034-mobile.webp'),
   '483738787': require('../../../assets/fabric/optimized/AdobeStock_483738787-mobile.webp'),
   'acetate-block': require('../../../assets/fabric/optimized/material-acetate-block-mobile.webp'),
+  'hemp-canvas': require('../../../assets/fabric/optimized/material-hemp-canvas-mobile.webp'),
+  'cashmere-knit': require('../../../assets/fabric/optimized/material-cashmere-knit-mobile.webp'),
+  'polyester-fleece': require('../../../assets/fabric/optimized/material-polyester-fleece-mobile.webp'),
+  'nylon-ripstop': require('../../../assets/fabric/optimized/material-nylon-ripstop-mobile.webp'),
+  'viscose-drape': require('../../../assets/fabric/optimized/material-viscose-drape-mobile.webp'),
+  'titanium-bar': require('../../../assets/fabric/optimized/material-titanium-bar-mobile.webp'),
+  '334768428': require('../../../assets/fabric/optimized/AdobeStock_334768428-mobile.webp'),
 };
 
 /** Select bundled assets by physical display width; thumbnails use the small variant. */
@@ -40,6 +47,13 @@ export const FABRIC_TABLET_ASSETS: Record<string, ImageSourcePropType> = {
   '1008720034': require('../../../assets/fabric/optimized/AdobeStock_1008720034-tablet.webp'),
   '483738787': require('../../../assets/fabric/optimized/AdobeStock_483738787-tablet.webp'),
   'acetate-block': require('../../../assets/fabric/optimized/material-acetate-block-tablet.webp'),
+  'hemp-canvas': require('../../../assets/fabric/optimized/material-hemp-canvas-tablet.webp'),
+  'cashmere-knit': require('../../../assets/fabric/optimized/material-cashmere-knit-tablet.webp'),
+  'polyester-fleece': require('../../../assets/fabric/optimized/material-polyester-fleece-tablet.webp'),
+  'nylon-ripstop': require('../../../assets/fabric/optimized/material-nylon-ripstop-tablet.webp'),
+  'viscose-drape': require('../../../assets/fabric/optimized/material-viscose-drape-tablet.webp'),
+  'titanium-bar': require('../../../assets/fabric/optimized/material-titanium-bar-tablet.webp'),
+  '334768428': require('../../../assets/fabric/optimized/AdobeStock_334768428-tablet.webp'),
 };
 export const FABRIC_LARGE_ASSETS: Record<string, ImageSourcePropType> = {
   '114650906': require('../../../assets/fabric/optimized/AdobeStock_114650906-large.webp'),
@@ -59,6 +73,13 @@ export const FABRIC_LARGE_ASSETS: Record<string, ImageSourcePropType> = {
   '1008720034': require('../../../assets/fabric/optimized/AdobeStock_1008720034-large.webp'),
   '483738787': require('../../../assets/fabric/optimized/AdobeStock_483738787-large.webp'),
   'acetate-block': require('../../../assets/fabric/optimized/material-acetate-block-large.webp'),
+  'hemp-canvas': require('../../../assets/fabric/optimized/material-hemp-canvas-large.webp'),
+  'cashmere-knit': require('../../../assets/fabric/optimized/material-cashmere-knit-large.webp'),
+  'polyester-fleece': require('../../../assets/fabric/optimized/material-polyester-fleece-large.webp'),
+  'nylon-ripstop': require('../../../assets/fabric/optimized/material-nylon-ripstop-large.webp'),
+  'viscose-drape': require('../../../assets/fabric/optimized/material-viscose-drape-large.webp'),
+  'titanium-bar': require('../../../assets/fabric/optimized/material-titanium-bar-large.webp'),
+  '334768428': require('../../../assets/fabric/optimized/AdobeStock_334768428-large.webp'),
 };
 export function useFabricAssets() {
   const { width } = useWindowDimensions();

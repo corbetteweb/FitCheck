@@ -41,6 +41,12 @@ GARMENTS = {
 # Firefly material photos, sized like the Adobe Stock ones: source -> output name.
 MATERIAL_PHOTOS = {
     "Firefly_A product photo of just these 2, laid flat side-by-side and centered on a plain tan c 860912.png": "acetate-block",
+    "Firefly_An extreme close-up of natural undyed hemp canvas fabric, showing its coarse, slightl 860912.png": "hemp-canvas",
+    "Firefly_An extreme close-up of soft heather grey cashmere knit, showing the fine, fuzzy halo  836183.png": "cashmere-knit",
+    "Firefly_An extreme close-up of soft heather grey cashmere knit, showing the fine, fuzzy halo  860912.png": "polyester-fleece",
+    "Firefly_An extreme close-up of burnt orange nylon ripstop fabric, showing the raised square g 836183.png": "nylon-ripstop",
+    "Firefly_An extreme close-up of emerald green viscose fabric, gently folded so the light shows 836183.png": "viscose-drape",
+    "Firefly_Titanium & metal frames (in the style of your acetate photo)- A product photo of just 836183.png": "titanium-bar",
 }
 
 def save_variants(source, stem, sizes):
@@ -54,8 +60,8 @@ def save_variants(source, stem, sizes):
 def main():
     OUTPUT.mkdir(exist_ok=True)
     originals = sorted(SOURCE.glob("AdobeStock_*.jpeg"))
-    if len(originals) != 16:
-        raise SystemExit(f"Expected 16 source images, found {len(originals)}. No sources were changed.")
+    if len(originals) != 17:
+        raise SystemExit(f"Expected 17 source images, found {len(originals)}. No sources were changed.")
     for original in originals:
         with Image.open(original) as source:
             source = ImageOps.exif_transpose(source).convert("RGB")
