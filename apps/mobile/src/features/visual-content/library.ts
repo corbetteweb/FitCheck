@@ -23,12 +23,19 @@ const adobeStandardLicense: VisualContentLicense = {
   licensedBy: 'user_account',
 };
 
+const fireflyLicense: VisualContentLicense = {
+  name: 'Adobe Firefly generated image',
+  sourceUrl: 'https://www.adobe.com/legal/licenses-terms/adobe-gen-ai-user-guidelines.html',
+  licenseTier: 'other',
+  licensedBy: 'user_account',
+};
+
 const asset = (id: string, alt: string, contexts: string[], materialIds: string[] = []): ContextualImage => ({
   id: `adobe-${id}`, providerAssetId: id, assetId: id, alt, contexts, materialIds, license: adobeStandardLicense,
 });
 
 /**
- * User-licensed Adobe Stock assets bundled with Wearence.
+ * User-licensed Adobe Stock assets bundled with Wearence, plus Adobe Firefly material photos.
  * IDs are preserved from Adobe's downloaded filenames for provenance.
  */
 export const contextualImages: ContextualImage[] = [
@@ -48,6 +55,8 @@ export const contextualImages: ContextualImage[] = [
   asset('649133318', 'Curly locks of raw sheep fleece', ['materials', 'sourcing'], ['wool']),
   asset('1008720034', 'Close-up of deep crimson velvet pile', ['materials', 'textile'], ['velvet']),
   asset('483738787', 'Folded woven fabrics in a row of colours', ['materials', 'textile']),
+  // Generated with Adobe Firefly (assets/fabric/Firefly_*these 2*.png), not Adobe Stock.
+  { id: 'firefly-acetate-block', providerAssetId: 'acetate-block', assetId: 'acetate-block', alt: 'A raw block of tortoiseshell acetate beside a sprig of green leaves', contexts: ['materials', 'sourcing'], materialIds: ['acetate'], license: fireflyLicense },
 ];
 
 export function imagesForContext(context: string) {
@@ -67,13 +76,6 @@ export type GarmentImage = {
   /** The material page it illustrates; undefined until the library has a page for it. */
   materialId?: string;
   license: VisualContentLicense;
-};
-
-const fireflyLicense: VisualContentLicense = {
-  name: 'Adobe Firefly generated image',
-  sourceUrl: 'https://www.adobe.com/legal/licenses-terms/adobe-gen-ai-user-guidelines.html',
-  licenseTier: 'other',
-  licensedBy: 'user_account',
 };
 
 /** Garment photos generated with Adobe Firefly (originals in assets/fabric/Firefly_*.png). */

@@ -28,16 +28,20 @@ test('cultural taxonomy allows multiple regions, influences and interpretations'
 });
 
 test('visual library requires provenance and accessible alt text for every curated image', () => {
-  assert.equal(contextualImages.length, 16);
+  assert.equal(contextualImages.length, 17);
   for (const image of contextualImages) {
     assert.ok(image.alt.trim());
-    assert.equal(image.license.name, 'Adobe Stock Standard License');
-    assert.equal(image.license.licenseTier, 'standard');
     assert.equal(image.license.licensedBy, 'user_account');
-    assert.ok(image.license.sourceUrl.startsWith('https://stock.adobe.com/'));
     assert.ok(image.providerAssetId);
+    if (image.id.startsWith('firefly-')) {
+      assert.ok(image.license.sourceUrl.startsWith('https://www.adobe.com/'));
+    } else {
+      assert.equal(image.license.name, 'Adobe Stock Standard License');
+      assert.equal(image.license.licenseTier, 'standard');
+      assert.ok(image.license.sourceUrl.startsWith('https://stock.adobe.com/'));
+    }
   }
-  assert.equal(imagesForContext('materials').length, 16);
+  assert.equal(imagesForContext('materials').length, 17);
 });
 
 test('fabric photos link only to materials that exist, and the main materials have one', async () => {

@@ -1,6 +1,6 @@
 import { PixelRatio, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 
-/** The bundled files for the licensed images in library.ts, by Adobe asset ID. */
+/** The bundled files for the images in library.ts (contextualImages), by asset ID. */
 export const FABRIC_ASSETS: Record<string, ImageSourcePropType> = {
   '114650906': require('../../../assets/fabric/optimized/AdobeStock_114650906-mobile.webp'),
   '184276085': require('../../../assets/fabric/optimized/AdobeStock_184276085-mobile.webp'),
@@ -18,6 +18,7 @@ export const FABRIC_ASSETS: Record<string, ImageSourcePropType> = {
   '649133318': require('../../../assets/fabric/optimized/AdobeStock_649133318-mobile.webp'),
   '1008720034': require('../../../assets/fabric/optimized/AdobeStock_1008720034-mobile.webp'),
   '483738787': require('../../../assets/fabric/optimized/AdobeStock_483738787-mobile.webp'),
+  'acetate-block': require('../../../assets/fabric/optimized/material-acetate-block-mobile.webp'),
 };
 
 /** Select bundled assets by physical display width; thumbnails use the small variant. */
@@ -38,6 +39,7 @@ export const FABRIC_TABLET_ASSETS: Record<string, ImageSourcePropType> = {
   '649133318': require('../../../assets/fabric/optimized/AdobeStock_649133318-tablet.webp'),
   '1008720034': require('../../../assets/fabric/optimized/AdobeStock_1008720034-tablet.webp'),
   '483738787': require('../../../assets/fabric/optimized/AdobeStock_483738787-tablet.webp'),
+  'acetate-block': require('../../../assets/fabric/optimized/material-acetate-block-tablet.webp'),
 };
 export const FABRIC_LARGE_ASSETS: Record<string, ImageSourcePropType> = {
   '114650906': require('../../../assets/fabric/optimized/AdobeStock_114650906-large.webp'),
@@ -56,6 +58,7 @@ export const FABRIC_LARGE_ASSETS: Record<string, ImageSourcePropType> = {
   '649133318': require('../../../assets/fabric/optimized/AdobeStock_649133318-large.webp'),
   '1008720034': require('../../../assets/fabric/optimized/AdobeStock_1008720034-large.webp'),
   '483738787': require('../../../assets/fabric/optimized/AdobeStock_483738787-large.webp'),
+  'acetate-block': require('../../../assets/fabric/optimized/material-acetate-block-large.webp'),
 };
 export function useFabricAssets() {
   const { width } = useWindowDimensions();

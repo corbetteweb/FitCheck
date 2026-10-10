@@ -38,6 +38,10 @@ GARMENTS = {
     "Firefly_A product photo of just an emerald green viscose midi dress with a fluid drape, laid  860912.png": "viscose-dress",
     "Firefly_Gemini Flash_ A product photo of just a crisp white cotton oxford button-down shirt, laid flat and 860912.png": "cotton-oxford-shirt",
 }
+# Firefly material photos, sized like the Adobe Stock ones: source -> output name.
+MATERIAL_PHOTOS = {
+    "Firefly_A product photo of just these 2, laid flat side-by-side and centered on a plain tan c 860912.png": "acetate-block",
+}
 
 def save_variants(source, stem, sizes):
     for label, width in sizes.items():
@@ -56,6 +60,9 @@ def main():
         with Image.open(original) as source:
             source = ImageOps.exif_transpose(source).convert("RGB")
             save_variants(source, original.stem, SIZES)
+    for filename, name in MATERIAL_PHOTOS.items():
+        with Image.open(SOURCE / filename) as source:
+            save_variants(ImageOps.exif_transpose(source).convert("RGB"), f"material-{name}", SIZES)
     for filename, name in GARMENTS.items():
         with Image.open(SOURCE / filename) as source:
             save_variants(ImageOps.exif_transpose(source).convert("RGB"), f"garment-{name}", GARMENT_SIZES)
