@@ -54,7 +54,7 @@ export function ScreenShell({ eyebrow, title, description, children, scrollRef, 
       */}
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'android' ? 'padding' : undefined} enabled={Platform.OS === 'android'}>
         {backdrop ? (
-          <Image source={backdrop} resizeMode="cover" blurRadius={6} style={{ position: 'absolute', width: '100%', height: '100%' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <Image source={backdrop} resizeMode="cover" style={{ position: 'absolute', width: '100%', height: '100%' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
         ) : null}
         <ScrollView
           ref={scrollRef}
