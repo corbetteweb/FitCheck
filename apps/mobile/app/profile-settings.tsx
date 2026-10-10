@@ -14,9 +14,10 @@ import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
 import { router } from 'expo-router';
-import { Image, Text, TextInput, View } from 'react-native';
+import { Image, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 import { deletePhoto, resolvePhoto } from '@/features/photos/photoStore';
+import { ProfilePortraitEditor } from '@/components/ProfilePortraitEditor';
 import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 export default function ProfileScreen() {
@@ -28,6 +29,9 @@ export default function ProfileScreen() {
   const [checking, setChecking] = useState<string>();
   const [checkMessage, setCheckMessage] = useState<string>();
   const [photoMessage, setPhotoMessage] = useState<string>();
+  const [editingPortrait, setEditingPortrait] = useState(false);
+  const [choosingPhoto, setChoosingPhoto] = useState(false);
+  const { height: viewportHeight } = useWindowDimensions();
   const [displayName, setDisplayName] = useState(account.displayName ?? '');
   const [nameMessage, setNameMessage] = useState<string>();
   useEffect(() => setDisplayName(account.displayName ?? ''), [account.displayName]);
@@ -42,20 +46,28 @@ export default function ProfileScreen() {
     setNameMessage('Name saved.');
   };
   const chooseProfilePhoto = async () => {
+    if (choosingPhoto) return;
+    setChoosingPhoto(true);
     setPhotoMessage(undefined);
     try {
       const uri = await pickOutfitPhoto('library');
       if (!uri) return;
       const previous = account.profilePhotoUri;
+      const previousPortrait = account.profilePortrait?.uri;
       account.setProfilePhoto(uri);
+      setEditingPortrait(true);
+      if (previousPortrait && previousPortrait !== previous) void deletePhoto(previousPortrait).catch(() => undefined);
       if (previous && previous !== uri) void deletePhoto(previous).catch(() => undefined);
     } catch (error) {
       setPhotoMessage(error instanceof Error ? error.message : 'Could not choose that photo.');
-    }
+    } finally { setChoosingPhoto(false); }
   };
   const removeProfilePhoto = () => {
     const previous = account.profilePhotoUri;
+    const portrait = account.profilePortrait?.uri;
     account.setProfilePhoto(undefined);
+    setEditingPortrait(false);
+    if (portrait && portrait !== previous) void deletePhoto(portrait).catch(() => undefined);
     if (previous) void deletePhoto(previous).catch(() => undefined);
   };
   const checkStatus = async (role: (typeof account.roles)[number]) => {
@@ -130,8 +142,8 @@ export default function ProfileScreen() {
           {nameMessage ? <Text accessibilityLiveRegion="polite" role="status" className="text-sm font-semibold text-foreground">{nameMessage}</Text> : null}
         </View>
         <View className="flex-row flex-wrap gap-3">
-          <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => void chooseProfilePhoto()}>
-            <Text className="font-semibold text-foreground">{account.profilePhotoUri ? 'Change profile photo' : 'Choose profile photo'}</Text>
+          <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" disabled={choosingPhoto || !account.isHydrated} accessibilityState={{ busy: choosingPhoto }} onPress={() => void chooseProfilePhoto()}>
+            <Text className="font-semibold text-foreground">{choosingPhoto ? 'Choosing photo…' : account.profilePhotoUri ? 'Change profile photo' : 'Choose profile photo'}</Text>
           </Pressable>
           {account.profilePhotoUri ? (
             <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={removeProfilePhoto}>
@@ -139,6 +151,17 @@ export default function ProfileScreen() {
             </Pressable>
           ) : null}
         </View>
+        {account.profilePhotoUri ? <View className="flex-row flex-wrap gap-3">
+          <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => setEditingPortrait(true)}><Text className="font-semibold text-foreground">Edit profile portrait</Text></Pressable>
+          {account.profilePortrait ? <Pressable accessibilityRole="button" className="min-h-11 justify-center px-5 py-3" onPress={() => { const uri = account.profilePortrait?.uri; account.setProfilePortrait(undefined); if (uri && uri !== account.profilePhotoUri) void deletePhoto(uri).catch(() => undefined); }}><Text className="font-semibold text-foreground underline">Restore original photo</Text></Pressable> : null}
+        </View> : null}
+        {editingPortrait && account.profilePhotoUri ? <ProfilePortraitEditor originalUri={account.profilePhotoUri} initial={account.profilePortrait} height={Math.min(360, Math.max(260, viewportHeight * 0.4))} onClose={() => setEditingPortrait(false)} onSave={(portrait) => {
+          const previous = account.profilePortrait?.uri;
+          account.setProfilePortrait(portrait);
+          setEditingPortrait(false);
+          if (previous && previous !== portrait.uri && previous !== account.profilePhotoUri) void deletePhoto(previous).catch(() => undefined);
+        }} /> : null}
+        {account.storageError ? <Text accessibilityRole="alert" className="text-sm font-semibold text-danger">{account.storageError}</Text> : null}
         {photoMessage ? <Text accessibilityRole="alert" className="text-sm font-semibold text-danger">{photoMessage}</Text> : null}
         <View className="gap-3">
           <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Roles</Text>

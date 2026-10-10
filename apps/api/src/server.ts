@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { type CatalogSearchKind, findCatalogEntity, MAX_SEARCH_LIMIT, searchCatalogEntities } from '@fitcheck/catalog';
 
+import { handlePortraitRoute, type PortraitService } from './content/portraits.ts';
 import { handleLabelRoute, type LabelScanService } from './content/labels.ts';
 import { handleAccountRoute } from './accounts/routes.ts';
 import type { AccountService } from './accounts/service.ts';
@@ -28,6 +29,7 @@ export type ApiOptions = {
   /** Photo screening before sharing (Google Cloud Vision); omitted, /content/screen is not served. */
   screening?: PhotoScreeningService;
   labelScanning?: LabelScanService;
+  portraits?: PortraitService;
   /** Local care providers from OpenStreetMap; omitted, /care is not served. */
   care?: CareProviderService;
   /** Reports and moderation; omitted, /reports and /moderation are not served. */
@@ -87,7 +89,7 @@ function handleSearch(params: URLSearchParams, response: ServerResponse) {
   return sendJson(response, 200, { kind, results });
 }
 
-export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care, screening, labelScanning, profiles, accounts }: ApiOptions = {}) {
+export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care, screening, labelScanning, portraits, profiles, accounts }: ApiOptions = {}) {
   applyCors(request, response, corsOrigins);
 
   if (request.method === 'OPTIONS') {
@@ -101,6 +103,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
   let failure: unknown;
   try {
     if (verification) reply = await handleVerificationRoute(request, url, verification.service, verification.reviewers, verification.now ?? (() => new Date()), verification.reviewerServices);
+    if (!reply && portraits) reply = await handlePortraitRoute(request, url, portraits, accounts?.service);
     if (!reply && labelScanning) reply = await handleLabelRoute(request, url, labelScanning);
     if (!reply && screening) reply = await handleScreeningRoute(request, url, screening);
     if (!reply && profiles && verification) reply = await handleProfileRoute(request, url, profiles, verification.service, { reviewers: verification.reviewers, services: verification.reviewerServices ?? [] });

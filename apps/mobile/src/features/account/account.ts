@@ -1,3 +1,4 @@
+import { parsePortrait, type ProfilePortrait } from '../photos/portrait.ts';
 import { ADULT_DEFAULTS, ADULT_AGE, type AgeBand, ageBand as bandForMinimum, ageOn, MINIMUM_AGE, minimumAgeFor, safetyDefaultsFor, type SafetyDefaults, TEEN_DEFAULTS } from '@fitcheck/safety';
 
 import { type RoleSetup, validateRoleSetup, verificationInputFor } from './roleSetup.ts';
@@ -54,6 +55,8 @@ export type AccountState = {
   onboardingCompletedAt?: string;
   /** Durable app-owned profile photo URI when the member has chosen one. */
   profilePhotoUri?: string;
+  /** A reversible background-removed portrait; profilePhotoUri remains the original. */
+  profilePortrait?: ProfilePortrait;
   /** Set after an under-minimum answer; nothing else about that attempt is kept. */
   signupPausedUntil?: string;
   /** The Wearence account this device's content belongs to (docs/accounts.md). */
@@ -226,6 +229,7 @@ export function parseAccount(serialized: string | null, now = new Date()): Accou
     if (typeof parsed.countryCode === 'string') state.countryCode = parsed.countryCode;
     if (typeof parsed.onboardingCompletedAt === 'string') state.onboardingCompletedAt = parsed.onboardingCompletedAt;
     if (typeof parsed.profilePhotoUri === 'string') state.profilePhotoUri = parsed.profilePhotoUri;
+    if (state.profilePhotoUri) state.profilePortrait = parsePortrait(parsed.profilePortrait);
     if (typeof parsed.signupPausedUntil === 'string') state.signupPausedUntil = parsed.signupPausedUntil;
     if (typeof parsed.memberId === 'string') state.memberId = parsed.memberId;
     return state;
