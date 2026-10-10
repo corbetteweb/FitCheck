@@ -65,6 +65,10 @@ export const contextualImages: ContextualImage[] = [
   { id: 'firefly-nylon-ripstop', providerAssetId: 'nylon-ripstop', assetId: 'nylon-ripstop', alt: 'Close-up of burnt orange nylon ripstop with its raised square grid', contexts: ['materials', 'textile'], materialIds: ['nylon'], license: fireflyLicense },
   { id: 'firefly-viscose-drape', providerAssetId: 'viscose-drape', assetId: 'viscose-drape', alt: 'Folds of emerald green viscose with a soft lustre', contexts: ['materials', 'textile'], materialIds: ['viscose'], license: fireflyLicense },
   { id: 'firefly-titanium-bar', providerAssetId: 'titanium-bar', assetId: 'titanium-bar', alt: 'A polished bar of titanium beside a spool of fine titanium wire', contexts: ['materials', 'textile'], materialIds: ['frame-metal'], license: fireflyLicense },
+  { id: 'firefly-modal-jersey', providerAssetId: 'modal-jersey', assetId: 'modal-jersey', alt: 'Rippled dusty rose modal jersey with a soft, silky surface', contexts: ['materials', 'textile'], materialIds: ['modal'], license: fireflyLicense },
+  { id: 'firefly-lyocell-twill', providerAssetId: 'lyocell-twill', assetId: 'lyocell-twill', alt: 'Close-up of sky blue lyocell twill with a fine diagonal weave', contexts: ['materials', 'textile'], materialIds: ['lyocell'], license: fireflyLicense },
+  { id: 'firefly-acrylic-cable-knit', providerAssetId: 'acrylic-cable-knit', assetId: 'acrylic-cable-knit', alt: 'Close-up of mustard yellow acrylic cable knit', contexts: ['materials', 'textile'], materialIds: ['acrylic'], license: fireflyLicense },
+  { id: 'firefly-elastane-jersey', providerAssetId: 'elastane-jersey', assetId: 'elastane-jersey', alt: 'Black stretch jersey pulled taut, with a soft sheen', contexts: ['materials', 'textile'], materialIds: ['elastane'], license: fireflyLicense },
 ];
 
 export function imagesForContext(context: string) {
@@ -103,6 +107,10 @@ export const garmentImages: GarmentImage[] = [
   { assetId: 'leather-moto-jacket', alt: 'An oxblood leather motorcycle jacket with silver zips, laid flat on a tan background', materialId: 'leather', license: fireflyLicense },
   { assetId: 'viscose-dress', alt: 'An emerald green viscose midi dress, laid flat on a tan background', materialId: 'viscose', license: fireflyLicense },
   { assetId: 'cotton-oxford-shirt', alt: 'A white cotton oxford button-down shirt, laid flat on a tan background', materialId: 'cotton', license: fireflyLicense },
+  { assetId: 'modal-tshirt', alt: 'A dusty rose modal jersey T-shirt, laid flat on a tan background', materialId: 'modal', license: fireflyLicense },
+  { assetId: 'lyocell-shirt-dress', alt: 'A sky blue lyocell button-front shirt dress, laid flat on a tan background', materialId: 'lyocell', license: fireflyLicense },
+  { assetId: 'acrylic-cardigan', alt: 'A mustard yellow acrylic cable-knit cardigan, laid flat on a tan background', materialId: 'acrylic', license: fireflyLicense },
+  { assetId: 'elastane-leggings', alt: 'Black elastane stretch leggings, laid flat on a tan background', materialId: 'elastane', license: fireflyLicense },
   { assetId: 'velvet-jacket', alt: 'A green velvet blazer on a hanger against a tan wall', materialId: 'velvet', license: fireflyLicense },
   { assetId: 'shearling-coat', alt: 'A light brown shearling coat on a hanger against a tan wall', materialId: 'shearling', license: fireflyLicense },
   // Replaced on the Leather page by the tan-background jacket; kept for other uses.

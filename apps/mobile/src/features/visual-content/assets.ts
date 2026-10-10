@@ -25,6 +25,10 @@ export const FABRIC_ASSETS: Record<string, ImageSourcePropType> = {
   'nylon-ripstop': require('../../../assets/fabric/optimized/material-nylon-ripstop-mobile.webp'),
   'viscose-drape': require('../../../assets/fabric/optimized/material-viscose-drape-mobile.webp'),
   'titanium-bar': require('../../../assets/fabric/optimized/material-titanium-bar-mobile.webp'),
+  'modal-jersey': require('../../../assets/fabric/optimized/material-modal-jersey-mobile.webp'),
+  'lyocell-twill': require('../../../assets/fabric/optimized/material-lyocell-twill-mobile.webp'),
+  'acrylic-cable-knit': require('../../../assets/fabric/optimized/material-acrylic-cable-knit-mobile.webp'),
+  'elastane-jersey': require('../../../assets/fabric/optimized/material-elastane-jersey-mobile.webp'),
   '334768428': require('../../../assets/fabric/optimized/AdobeStock_334768428-mobile.webp'),
 };
 
@@ -53,6 +57,10 @@ export const FABRIC_TABLET_ASSETS: Record<string, ImageSourcePropType> = {
   'nylon-ripstop': require('../../../assets/fabric/optimized/material-nylon-ripstop-tablet.webp'),
   'viscose-drape': require('../../../assets/fabric/optimized/material-viscose-drape-tablet.webp'),
   'titanium-bar': require('../../../assets/fabric/optimized/material-titanium-bar-tablet.webp'),
+  'modal-jersey': require('../../../assets/fabric/optimized/material-modal-jersey-tablet.webp'),
+  'lyocell-twill': require('../../../assets/fabric/optimized/material-lyocell-twill-tablet.webp'),
+  'acrylic-cable-knit': require('../../../assets/fabric/optimized/material-acrylic-cable-knit-tablet.webp'),
+  'elastane-jersey': require('../../../assets/fabric/optimized/material-elastane-jersey-tablet.webp'),
   '334768428': require('../../../assets/fabric/optimized/AdobeStock_334768428-tablet.webp'),
 };
 export const FABRIC_LARGE_ASSETS: Record<string, ImageSourcePropType> = {
@@ -79,6 +87,10 @@ export const FABRIC_LARGE_ASSETS: Record<string, ImageSourcePropType> = {
   'nylon-ripstop': require('../../../assets/fabric/optimized/material-nylon-ripstop-large.webp'),
   'viscose-drape': require('../../../assets/fabric/optimized/material-viscose-drape-large.webp'),
   'titanium-bar': require('../../../assets/fabric/optimized/material-titanium-bar-large.webp'),
+  'modal-jersey': require('../../../assets/fabric/optimized/material-modal-jersey-large.webp'),
+  'lyocell-twill': require('../../../assets/fabric/optimized/material-lyocell-twill-large.webp'),
+  'acrylic-cable-knit': require('../../../assets/fabric/optimized/material-acrylic-cable-knit-large.webp'),
+  'elastane-jersey': require('../../../assets/fabric/optimized/material-elastane-jersey-large.webp'),
   '334768428': require('../../../assets/fabric/optimized/AdobeStock_334768428-large.webp'),
 };
 export function useFabricAssets() {
@@ -96,6 +108,10 @@ export const GARMENT_ASSETS: Record<string, ImageSourcePropType> = {
   'denim-jeans': require('../../../assets/fabric/optimized/garment-denim-jeans-mobile.webp'),
   'velvet-jacket': require('../../../assets/fabric/optimized/garment-velvet-jacket-mobile.webp'),
   'shearling-coat': require('../../../assets/fabric/optimized/garment-shearling-coat-mobile.webp'),
+  'modal-tshirt': require('../../../assets/fabric/optimized/garment-modal-tshirt-mobile.webp'),
+  'lyocell-shirt-dress': require('../../../assets/fabric/optimized/garment-lyocell-shirt-dress-mobile.webp'),
+  'acrylic-cardigan': require('../../../assets/fabric/optimized/garment-acrylic-cardigan-mobile.webp'),
+  'elastane-leggings': require('../../../assets/fabric/optimized/garment-elastane-leggings-mobile.webp'),
   'nylon-windbreaker': require('../../../assets/fabric/optimized/garment-nylon-windbreaker-mobile.webp'),
   'linen-shirt': require('../../../assets/fabric/optimized/garment-linen-shirt-mobile.webp'),
   'hemp-chore-jacket': require('../../../assets/fabric/optimized/garment-hemp-chore-jacket-mobile.webp'),
@@ -116,6 +132,10 @@ export const GARMENT_TABLET_ASSETS: Record<string, ImageSourcePropType> = {
   'denim-jeans': require('../../../assets/fabric/optimized/garment-denim-jeans-tablet.webp'),
   'velvet-jacket': require('../../../assets/fabric/optimized/garment-velvet-jacket-tablet.webp'),
   'shearling-coat': require('../../../assets/fabric/optimized/garment-shearling-coat-tablet.webp'),
+  'modal-tshirt': require('../../../assets/fabric/optimized/garment-modal-tshirt-tablet.webp'),
+  'lyocell-shirt-dress': require('../../../assets/fabric/optimized/garment-lyocell-shirt-dress-tablet.webp'),
+  'acrylic-cardigan': require('../../../assets/fabric/optimized/garment-acrylic-cardigan-tablet.webp'),
+  'elastane-leggings': require('../../../assets/fabric/optimized/garment-elastane-leggings-tablet.webp'),
   'nylon-windbreaker': require('../../../assets/fabric/optimized/garment-nylon-windbreaker-tablet.webp'),
   'linen-shirt': require('../../../assets/fabric/optimized/garment-linen-shirt-tablet.webp'),
   'hemp-chore-jacket': require('../../../assets/fabric/optimized/garment-hemp-chore-jacket-tablet.webp'),

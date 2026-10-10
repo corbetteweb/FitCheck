@@ -28,7 +28,7 @@ test('cultural taxonomy allows multiple regions, influences and interpretations'
 });
 
 test('visual library requires provenance and accessible alt text for every curated image', () => {
-  assert.equal(contextualImages.length, 24);
+  assert.equal(contextualImages.length, 28);
   for (const image of contextualImages) {
     assert.ok(image.alt.trim());
     assert.equal(image.license.licensedBy, 'user_account');
@@ -41,7 +41,7 @@ test('visual library requires provenance and accessible alt text for every curat
       assert.ok(image.license.sourceUrl.startsWith('https://stock.adobe.com/'));
     }
   }
-  assert.equal(imagesForContext('materials').length, 24);
+  assert.equal(imagesForContext('materials').length, 28);
 });
 
 test('fabric photos link only to materials that exist', async () => {
@@ -57,8 +57,8 @@ test('garment photos have alt text and provenance, and point at real material pa
   }
   assert.equal(new Set(garmentImages.map((image) => image.materialId).filter(Boolean)).size, garmentImages.filter((image) => image.materialId).length, 'one photo per material');
   assert.equal(garmentImageForMaterial('leather')?.assetId, 'leather-moto-jacket');
-  // These pages have a garment photo and a fabric photo; others fall back to their colour swatch.
-  const illustrated = ['cotton', 'denim', 'linen', 'hemp', 'wool', 'cashmere', 'silk', 'leather', 'suede', 'calf-hair', 'shearling', 'velvet', 'polyester', 'nylon', 'viscose', 'acetate', 'frame-metal'];
+  // These pages have a garment photo and a fabric photo; any others fall back to their colour swatch.
+  const illustrated = ['cotton', 'denim', 'linen', 'hemp', 'wool', 'cashmere', 'silk', 'leather', 'suede', 'calf-hair', 'shearling', 'velvet', 'polyester', 'nylon', 'viscose', 'acetate', 'frame-metal', 'modal', 'lyocell', 'acrylic', 'elastane'];
   for (const id of illustrated) {
     assert.ok(findMaterial(id), `${id} is a material`);
     assert.ok(garmentImageForMaterial(id), `garment photo for ${id}`);

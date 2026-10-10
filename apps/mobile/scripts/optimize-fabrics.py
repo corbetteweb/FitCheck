@@ -36,6 +36,10 @@ GARMENTS = {
     "Firefly_A product photo of just an John Varvatos light brown cow pattern calf hair leather mo 860912.png": "calf-hair-jacket",
     "Firefly_A product photo of just an Schott oxblood steerhide leather motorcycle jacket with si 860912.png": "leather-moto-jacket",
     "Firefly_A product photo of just an emerald green viscose midi dress with a fluid drape, laid  860912.png": "viscose-dress",
+    "Firefly_Modal- A product photo of just a dusty rose modal jersey T-shirt with a soft drape, l 883225.png": "modal-tshirt",
+    "Firefly_Lyocell- A product photo of just a sky blue lyocell button-front shirt dress with a s 883225.png": "lyocell-shirt-dress",
+    "Firefly_Acrylic- A product photo of just a mustard yellow acrylic cable-knit cardigan, laid f 883225.png": "acrylic-cardigan",
+    "Firefly_Gemini Flash_Elastane- A product photo of just a pair of black elastane stretch leggings, laid fla 883225.png": "elastane-leggings",
     "Firefly_Gemini Flash_ A product photo of just a crisp white cotton oxford button-down shirt, laid flat and 860912.png": "cotton-oxford-shirt",
 }
 # Firefly material photos, sized like the Adobe Stock ones: source -> output name.
@@ -47,6 +51,10 @@ MATERIAL_PHOTOS = {
     "Firefly_An extreme close-up of burnt orange nylon ripstop fabric, showing the raised square g 836183.png": "nylon-ripstop",
     "Firefly_An extreme close-up of emerald green viscose fabric, gently folded so the light shows 836183.png": "viscose-drape",
     "Firefly_Titanium & metal frames (in the style of your acetate photo)- A product photo of just 836183.png": "titanium-bar",
+    "Firefly_Modal- An extreme close-up of dusty rose modal jersey fabric, gently rippled so the l 883225.png": "modal-jersey",
+    "Firefly_Lyocell- An extreme close-up of sky blue lyocell twill fabric, showing its fine diago 883225.png": "lyocell-twill",
+    "Firefly_Acrylic- An extreme close-up of mustard yellow acrylic cable knit, showing plump, sli 883225.png": "acrylic-cable-knit",
+    "Firefly_Elastane- An extreme close-up of black stretch jersey fabric pulled taut, showing its 883225.png": "elastane-jersey",
 }
 
 def save_variants(source, stem, sizes):
