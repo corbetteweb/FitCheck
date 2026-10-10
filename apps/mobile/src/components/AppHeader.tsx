@@ -55,7 +55,7 @@ export function AppHeader({ isSettings, canGoBack = false, contentNavigation = f
             {brand.name}
           </Text>
           <Text style={[styles.tagline, { fontSize: wide ? 10 : 8, letterSpacing: wide ? 2 : 1.2 }]}>
-            {brand.tagline.toUpperCase()}
+            Your style lives longer
           </Text>
         </View>
         <Pressable
