@@ -27,24 +27,10 @@ export function ScreenShell({ eyebrow, title, description, children, scrollRef, 
   return (
     // No bottom edge: content scrolls under the floating nav and the home indicator, and the
     // scroll padding below keeps the last item reachable.
-    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
+    <SafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
       <Head>
         <title>{`${title} · ${brand.name}`}</title>
       </Head>
-      <View className="border-b border-border bg-background px-5 py-2">
-        <View className="mx-auto w-full max-w-3xl items-start">
-          <Image
-            source={require('../../assets/branding/wearence-app-icon.png')}
-            // A size in `style`, not only classes: on web a bundled image otherwise takes its
-            // file's own size (1024px) as an inline style, which overrides the classes.
-            style={{ width: 36, height: 36 }}
-            className="rounded-lg"
-            resizeMode="contain"
-            accessibilityRole="image"
-            accessibilityLabel={`${brand.name} company icon`}
-          />
-        </View>
-      </View>
       {/*
         Keep the field being typed in above the keyboard (docs/quality-safety-accessibility.md).
         iOS: the scroll view adds the keyboard's height as an inset and scrolls the focused
