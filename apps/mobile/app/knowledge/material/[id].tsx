@@ -6,7 +6,7 @@ import { Pressable } from '@/components/Pressable';
 
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
-import { FAMILY_LABELS, fibersForMaterial, findMaterial, guidesForMaterial, TOPIC_LABELS } from '@/features/knowledge/graph';
+import { FAMILY_LABELS, fibersForMaterial, findMaterial, guidesForMaterial, materials, TOPIC_LABELS } from '@/features/knowledge/graph';
 import { FABRIC_ASSETS, useFabricAssets, useGarmentAssets } from '@/features/visual-content/assets';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { garmentImageForMaterial, imagesForMaterial } from '@/features/visual-content/library';
@@ -56,7 +56,7 @@ function Bookmark({ color, filled }: { color: string; filled: boolean }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 12, height: 15 }}>
       <View style={{ width: 12, height: 15, borderWidth: 1.5, borderColor: color, backgroundColor: filled ? color : 'transparent', borderTopLeftRadius: 2, borderTopRightRadius: 2 }} />
-      <View style={{ position: 'absolute', bottom: 0, left: 1.5, width: 0, height: 0, borderLeftWidth: 4.5, borderRightWidth: 4.5, borderBottomWidth: 5, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: filled ? PAPER : INK }} />
+      <View style={{ position: 'absolute', bottom: 0, left: 1.5, width: 0, height: 0, borderLeftWidth: 4.5, borderRightWidth: 4.5, borderBottomWidth: 5, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: PAPER }} />
     </View>
   );
 }
@@ -92,6 +92,11 @@ export default function MaterialScreen() {
   const facts = fibers.flatMap((fiber) => Object.entries(fiber.properties).filter(([, value]) => value).map(([key, value]) => ({ fiber: fiber.name, key, value: value as string })));
   const labelNames = material.aliases.filter((alias) => alias.toLowerCase() !== material.name.toLowerCase());
   const saved = savedMaterialIds.includes(material.id);
+  const nextMaterial = materials[(materials.findIndex((item) => item.id === material.id) + 1) % materials.length];
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/knowledge');
+  };
   const family = FAMILY_LABELS[material.family];
   const careGuide = guides.find((guide) => guide.topic === 'care' || guide.topic === 'footwear');
   const constructionGuide = guides.find((guide) => guide.topic === 'construction');
@@ -111,6 +116,11 @@ export default function MaterialScreen() {
             </View>
           ) : null}
           <View className="gap-6 p-5">
+            <View className="items-end">
+              <Pressable accessibilityRole="button" accessibilityLabel="Go back to materials" className="min-h-11 min-w-11 items-center justify-center px-2" onPress={goBack}>
+                <Text style={{ color: INK, fontSize: 16, fontWeight: '600' }}>‹ Back</Text>
+              </Pressable>
+            </View>
             <View className="flex-row flex-wrap justify-between gap-2">
               <Pill>{`Topic: ${FAMILY_LABELS[material.family]} | Reading time: ${readingMinutes} min`}</Pill>
               <Pill>Wearence Editorial</Pill>
@@ -219,21 +229,33 @@ export default function MaterialScreen() {
                 </Pressable>
               ))}
             </View>
+          </View>
+
+          <View className="flex-row items-center" style={{ borderTopWidth: 1, borderTopColor: RULE, paddingTop: 12 }}>
+            <View className="flex-1 items-start">
+              <Pressable accessibilityRole="button" accessibilityLabel="Go back to materials" className="min-h-11 min-w-11 justify-center px-2" onPress={goBack}>
+                <Text style={{ color: INK, fontSize: 16, fontWeight: '600' }}>‹ Back</Text>
+              </Pressable>
+            </View>
             {/* Disabled until saved items load, so a tap never overwrites them. */}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={saved ? `Saved. Remove ${material.name} from your saved items` : `Save ${material.name} to your profile`}
               accessibilityState={{ selected: saved, disabled: !isHydrated }}
               disabled={!isHydrated}
-              className="min-h-11 flex-row items-center gap-2 rounded-full px-5 py-2"
-              style={{ backgroundColor: saved ? PAPER : INK, borderWidth: 1, borderColor: INK }}
+              className="min-h-11 min-w-11 items-center justify-center"
+              style={{ opacity: isHydrated ? 1 : 0.4 }}
               onPress={() => toggleSavedMaterial(material.id)}
             >
-              <Bookmark color={saved ? INK : PAPER} filled={saved} />
-              <Text className="font-semibold" style={{ color: saved ? INK : PAPER }}>{saved ? 'Saved' : 'Save'}</Text>
+              <View style={{ transform: [{ scale: 1.5 }] }}><Bookmark color={INK} filled={saved} /></View>
             </Pressable>
+            <View className="flex-1 items-end">
+              <Pressable accessibilityRole="button" accessibilityLabel={`Next material: ${nextMaterial.name}`} className="min-h-11 min-w-11 justify-center px-2" onPress={() => router.replace({ pathname: '/knowledge/material/[id]', params: { id: nextMaterial.id } })}>
+                <Text style={{ color: INK, fontSize: 16, fontWeight: '600' }}>Next ›</Text>
+              </Pressable>
+            </View>
           </View>
-          {saved ? <Text accessibilityLiveRegion="polite" className="text-right text-xs" style={{ color: '#5A4F4C' }}>Find it in Profile, under Saved.</Text> : null}
+          {saved ? <Text accessibilityLiveRegion="polite" className="text-center text-xs" style={{ color: '#5A4F4C' }}>Find it in Profile, under Saved.</Text> : null}
         </View>
       </View>
     </ScreenShell>
