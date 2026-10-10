@@ -15,6 +15,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Pressable } from '@/components/Pressable';
 import { OutfitPhoto } from '@/components/OutfitPhoto';
+import { useMainNavClearance } from '@/components/FloatingMainNav';
 import { brand } from '@/config/brand';
 import { ROLE_INFO } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';
@@ -138,6 +139,7 @@ export default function ProfileScreen() {
   const scrollY = useRef(new Animated.Value(0)).current;
   const { height: viewportHeight, width: viewportWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const navClearance = useMainNavClearance();
 
   // The portrait itself occupies about a third of a typical phone view. Profile details
   // extend the full expanded header to roughly half the view, then collapse to one row.
@@ -189,7 +191,7 @@ export default function ProfileScreen() {
         contentContainerStyle={{
           paddingTop: expandedHeader + TABS_HEIGHT + 24,
           paddingHorizontal: 16,
-          paddingBottom: 36,
+          paddingBottom: navClearance,
         }}
         contentInsetAdjustmentBehavior="never"
         scrollEventThrottle={16}
