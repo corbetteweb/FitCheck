@@ -41,7 +41,7 @@ export default function RootLayout() {
               <SessionGate />
               <Stack screenOptions={{
                 headerShown: true,
-                header: ({ route, back }) => <AppHeader isSettings={route.name === 'profile-settings'} canGoBack={Boolean(back)} contentNavigation={route.name === 'knowledge/material/[id]'} />,
+                header: ({ route, back }) => <AppHeader isSettings={route.name === 'profile-settings'} canGoBack={Boolean(back) && route.name !== '(tabs)'} contentNavigation={route.name === 'knowledge/material/[id]' || route.name === 'fit/[id]'} />,
               }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
