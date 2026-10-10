@@ -36,7 +36,7 @@ export default function CaptureScreen() {
       description="Take a new outfit photo or choose one you already love."
     >
       <View className="gap-3">
-        <View className="aspect-[3/4] items-center justify-center rounded-card border border-dashed border-border bg-muted px-6">
+        <View className="items-center justify-center rounded-card border border-dashed border-border bg-muted px-6 py-5">
           <Text className="text-center text-lg font-semibold text-foreground">Ready to capture your outfit?</Text>
           <Text className="mt-2 text-center text-sm leading-5 text-subtle">
             Use a clear, well-lit photo that shows the outfit you want to share.
