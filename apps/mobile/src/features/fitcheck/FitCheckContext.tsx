@@ -8,6 +8,7 @@ import { deletePhoto, forgetUnusedPhotos, keepPhoto, photoAvailable, resolvePhot
 import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
 import { addChildCloset, canShareFrom, type Closet, closetOf, type ClosetState, DEFAULT_VISIBILITY, needsScreeningFor, outfitsIn, OWN_CLOSET_ID, ownCloset, renameCloset, setVisibility, type Visibility, withoutCloset } from './closets';
 import { combineScreenings, emptyDraft, type FitCheckDraft, type OutfitImage, movePhoto, photoUrisInUse, type PublishedFitCheck, withoutOutfit } from './outfits';
+import { favoriteLook, renameLook, viewedLook } from './looks';
 import { BLOCKED_PHOTO_MESSAGE, type PhotoScreening } from './screening';
 import { screenPhoto } from './screeningService';
 
@@ -16,6 +17,9 @@ export type { FitCheckDraft, GarmentDraft, ImageTag, OutfitImage, PublishedFitCh
 
 type State = ClosetState;
 type Action =
+  | { type: 'renameLook'; id: string; title: string }
+  | { type: 'favoriteLook'; id: string; favorite: boolean }
+  | { type: 'viewedLook'; id: string }
   | { type: 'hydrate'; state: State }
   | { type: 'setDraft'; draft: FitCheckDraft }
   | { type: 'resetDraft' }
@@ -34,6 +38,9 @@ const initialState: State = { draft: emptyDraft(), published: [], closets: [ownC
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
+    case 'renameLook': return { ...state, published: renameLook(state.published, action.id, action.title) };
+    case 'favoriteLook': return { ...state, published: favoriteLook(state.published, action.id, action.favorite) };
+    case 'viewedLook': return { ...state, published: viewedLook(state.published, action.id) };
     case 'hydrate': return action.state;
     case 'setDraft': return action.draft.images === state.draft.images && action.draft.garments === state.draft.garments ? state : { ...state, draft: action.draft };
     case 'resetDraft': return { ...state, draft: emptyDraft() };
@@ -53,6 +60,9 @@ function reducer(state: State, action: Action): State {
 
 type FitCheckContextValue = State & {
   isHydrated: boolean;
+  renameLook: (id: string, title: string) => void;
+  setFavoriteLook: (id: string, favorite: boolean) => void;
+  recordLookView: (id: string) => void;
   /** Set when loading or saving on this device failed; `retryStorage` repeats that operation. */
   storageError?: StorageError;
   retryStorage: () => Promise<void>;
@@ -123,6 +133,15 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
 
   // Stable identities so screens can autosave from effects without re-running them every render.
   const setDraft = useCallback((draft: FitCheckDraft) => dispatch({ type: 'setDraft', draft }), []);
+  const renamePublishedLook = useCallback((id: string, title: string) => {
+    if (isHydrated) dispatch({ type: 'renameLook', id, title });
+  }, [isHydrated]);
+  const setFavoriteLook = useCallback((id: string, favorite: boolean) => {
+    if (isHydrated) dispatch({ type: 'favoriteLook', id, favorite });
+  }, [isHydrated]);
+  const recordLookView = useCallback((id: string) => {
+    if (isHydrated) dispatch({ type: 'viewedLook', id });
+  }, [isHydrated]);
   const resetDraft = useCallback(() => {
     dispatch({ type: 'resetDraft' });
     setEditingPublishedId(undefined);
@@ -200,6 +219,9 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
     };
     return {
       ...state,
+      renameLook: renamePublishedLook,
+      setFavoriteLook,
+      recordLookView,
       activeCloset,
       closetOutfits: outfitsIn(state.published, activeCloset.id),
       setActiveCloset: (id) => dispatch({ type: 'setActiveCloset', id }),
@@ -279,7 +301,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         return fitCheck;
       },
     };
-  }, [editingPublishedId, isHydrated, load, resetDraft, save, setDraft, state, storageError, teen]);
+  }, [renamePublishedLook, setFavoriteLook, recordLookView, editingPublishedId, isHydrated, load, resetDraft, save, setDraft, state, storageError, teen]);
 
   return <FitCheckContext.Provider value={value}>{children}</FitCheckContext.Provider>;
 }
