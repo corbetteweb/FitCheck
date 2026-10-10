@@ -39,10 +39,35 @@ export function materialPercentageError(value = ''): string | undefined {
   return undefined;
 }
 
+function materialAliases(name: string) {
+  const fiber = materialFibers.find((item) => item.name === name || (item.name === 'Viscose' && name === 'Rayon / viscose'));
+  return [name, ...(fiber ? [fiber.name, ...fiber.aliases] : [])];
+}
+
+/** Complete names and aliases only: a partial search must not change the blend. */
+export function exactMaterialOption(query: string) {
+  const normalized = words(query);
+  if (!normalized) return undefined;
+  return MATERIAL_OPTIONS.find((name) => materialAliases(name).some((alias) => words(alias) === normalized));
+}
+
+/** Recognize whole material names in blends, preferring specific names such as Merino wool. */
+export function selectedMaterialOptions(value = '') {
+  let remaining = ` ${words(value)} `;
+  const selected = new Set<string>();
+  const aliases = MATERIAL_OPTIONS.flatMap((name) => materialAliases(name).map((alias) => ({ name, phrase: words(alias) })))
+    .sort((a, b) => b.phrase.length - a.phrase.length);
+  for (const { name, phrase } of aliases) {
+    const match = ` ${phrase} `;
+    if (phrase && remaining.includes(match)) {
+      selected.add(name);
+      while (remaining.includes(match)) remaining = remaining.replace(match, ' ');
+    }
+  }
+  return MATERIAL_OPTIONS.filter((name) => selected.has(name));
+}
+
 export function searchMaterialOptions(query: string) {
-  const normalized = words(query === 'lycell' ? 'lyocell' : query);
-  return MATERIAL_OPTIONS.filter((name) => {
-    const fiber = materialFibers.find((item) => item.name === name || (item.name === 'Viscose' && name === 'Rayon / viscose'));
-    return [name, ...(fiber?.aliases ?? [])].some((alias) => words(alias).includes(normalized));
-  });
+  const normalized = words(query);
+  return MATERIAL_OPTIONS.filter((name) => materialAliases(name).some((alias) => words(alias).includes(normalized)));
 }
