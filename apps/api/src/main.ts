@@ -1,5 +1,6 @@
 import { CareProviderService, DEFAULT_CARE_CONFIG } from './care/service.ts';
 import { metadataAccessToken, onCloudRun } from './content/googleAuth.ts';
+import { LabelScanService } from './content/labels.ts';
 import { PhotoScreeningService } from './content/screening.ts';
 import { parseStaffTokens } from './http.ts';
 import { CASES_COLLECTION, DEFAULT_MODERATION_POLICY, ModerationService } from './moderation/service.ts';
@@ -118,7 +119,8 @@ if (accessToken) console.log('Photo screening: Cloud Vision with the Cloud Run s
 else if (!visionKey) console.warn('No GOOGLE_VISION_API_KEY: photos are not screened (development).');
 const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Number(process.env.SCREENING_MAX_PER_HOUR) || 60, endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
 
-const server = createApiServer({ corsOrigins, verification, moderation, care, screening, profiles }).listen(port, host, () => {
+const labelScanning = new LabelScanService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Math.max(1, Number(process.env.LABEL_SCAN_MAX_PER_HOUR) || 60), endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
+const server = createApiServer({ corsOrigins, verification, moderation, care, screening, labelScanning, profiles }).listen(port, host, () => {
   console.log(`Wearence API listening on http://${host}:${port}`);
 });
 

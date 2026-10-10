@@ -31,6 +31,15 @@ export type GarmentDraft = {
   productName?: string;
   color?: string;
   material?: string;
+  footwearType?: string;
+  size?: string;
+  sizeSystem?: string;
+  upperMaterial?: string;
+  liningMaterial?: string;
+  soleMaterial?: string;
+  styleCode?: string;
+  madeIn?: string;
+  careText?: string;
   styleTags?: string;
   price?: string;
   sourceType?: 'owned' | 'thrifted' | 'borrowed' | 'new';
