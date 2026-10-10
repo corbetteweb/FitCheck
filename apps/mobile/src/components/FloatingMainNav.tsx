@@ -7,8 +7,8 @@ const links = [
   { label: 'Home', symbol: '⌂', href: '/' },
   { label: 'Discover', symbol: '⌕', href: '/discover' },
   { label: 'Create', symbol: '', href: '/capture' },
-  { label: 'Portfolio', symbol: '▦', href: '/portfolio' },
-  { label: 'Profile', symbol: '○', href: '/profile' },
+  { label: 'Portfolio', symbol: '', href: '/portfolio' },
+  { label: 'Profile', symbol: '', href: '/profile' },
 ] as const;
 
 /** Stroke-based hanger, so the capture icon is consistent across native and web fonts. */
@@ -21,6 +21,32 @@ function HangerIcon() {
       <View style={{ position: 'absolute', top: 17, left: 0, width: 20, height: 2, borderRadius: 1, backgroundColor: stroke, transform: [{ rotate: '-32deg' }] }} />
       <View style={{ position: 'absolute', top: 17, right: 0, width: 20, height: 2, borderRadius: 1, backgroundColor: stroke, transform: [{ rotate: '32deg' }] }} />
       <View style={{ position: 'absolute', top: 23, left: 1, width: 32, height: 2, borderRadius: 1, backgroundColor: stroke }} />
+    </View>
+  );
+}
+
+function PersonIcon({ color }: { color: string }) {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 30, height: 28 }}>
+      <View style={{ position: 'absolute', top: 1, left: 10, width: 10, height: 10, borderWidth: 2, borderColor: color, borderRadius: 5 }} />
+      <View style={{ position: 'absolute', top: 14, left: 4, width: 22, height: 13, borderWidth: 2, borderColor: color, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 }} />
+    </View>
+  );
+}
+
+/** An open wardrobe: clothes rail inside, with its right door swung ajar. */
+function ClosetIcon({ color, backgroundColor }: { color: string; backgroundColor: string }) {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 32, height: 30 }}>
+      <View style={{ position: 'absolute', top: 3, left: 2, width: 23, height: 25, borderWidth: 2, borderColor: color, borderRadius: 2 }} />
+      <View style={{ position: 'absolute', top: 8, left: 6, width: 15, height: 2, backgroundColor: color }} />
+      <View style={{ position: 'absolute', top: 10, left: 12, width: 2, height: 4, backgroundColor: color }} />
+      <View style={{ position: 'absolute', top: 15, left: 8, width: 7, height: 1.5, backgroundColor: color, transform: [{ rotate: '-30deg' }] }} />
+      <View style={{ position: 'absolute', top: 15, left: 13, width: 7, height: 1.5, backgroundColor: color, transform: [{ rotate: '30deg' }] }} />
+      <View style={{ position: 'absolute', top: 17, left: 8, width: 12, height: 1.5, backgroundColor: color }} />
+      <View style={{ position: 'absolute', top: 3, left: 22, width: 8, height: 25, borderWidth: 2, borderColor: color, backgroundColor, transform: [{ skewY: '-15deg' }] }}>
+        <View style={{ position: 'absolute', top: 12, left: 1, width: 2, height: 2, borderRadius: 1, backgroundColor: color }} />
+      </View>
     </View>
   );
 }
@@ -47,12 +73,13 @@ export function FloatingMainNav() {
         {links.map((link) => {
           const create = link.label === 'Create';
           const selected = pathname === link.href || (link.href === '/' && pathname === '/');
+          const iconColor = selected ? '#F1DFAF' : '#E5DAD0';
           return (
             <Pressable key={link.label} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={create ? 'Create or capture an outfit' : link.label}
               onPress={() => router.navigate(link.href)}
               style={{ flex: 1, minHeight: create ? 72 : 54, justifyContent: 'center', alignItems: 'center' }}>
               <View style={{ width: create ? 62 : 36, height: create ? 62 : 36, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: create ? '#F1DFAF' : selected ? '#433431' : 'transparent', borderWidth: create ? 3 : 0, borderColor: '#211D1C', marginTop: create ? -18 : 0 }}>
-                {create ? <HangerIcon /> : <Text style={{ fontSize: 23, color: selected ? '#F1DFAF' : '#E5DAD0' }}>{link.symbol}</Text>}
+                {create ? <HangerIcon /> : link.label === 'Profile' ? <PersonIcon color={iconColor} /> : link.label === 'Portfolio' ? <ClosetIcon color={iconColor} backgroundColor={selected ? '#433431' : '#211D1C'} /> : <Text style={{ fontSize: 23, color: iconColor }}>{link.symbol}</Text>}
               </View>
               {!create ? <Text style={{ color: selected ? '#F1DFAF' : '#D7CCC4', fontSize: 10, fontWeight: '600' }}>{link.label}</Text> : null}
             </Pressable>
