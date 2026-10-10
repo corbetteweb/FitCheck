@@ -150,13 +150,16 @@ type GalleryProps = {
   /** The garment to highlight; the gallery shows the photo it is tagged on. */
   selectedGarmentId?: string;
   onSelectGarment?: (garmentId: string | undefined) => void;
+  /** The editorial detail view provides its garment picker in the adjacent look summary. */
+  showGarmentPicker?: boolean;
+  compact?: boolean;
 };
 
 /**
  * An outfit's photos with the tagged garments marked. Selecting a garment (here, on a
  * marker, or from its details elsewhere) highlights it and switches to its photo.
  */
-export function PhotoGallery({ images, garments, selectedGarmentId, onSelectGarment }: GalleryProps) {
+export function PhotoGallery({ images, garments, selectedGarmentId, onSelectGarment, showGarmentPicker = true, compact = false }: GalleryProps) {
   const [activeId, setActiveId] = useState(images[0]?.id);
   const [layout, setLayout] = useState<Layout>({ width: 0, height: 0 });
   const [announcement, setAnnouncement] = useState('');
@@ -180,14 +183,14 @@ export function PhotoGallery({ images, garments, selectedGarmentId, onSelectGarm
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedGarmentId]);
 
-  if (!active) return <OutfitPhoto uri={undefined} className="aspect-[3/4] w-full rounded-card" />;
+  if (!active) return <OutfitPhoto compactFallback={compact} uri={undefined} className="aspect-[3/4] w-full rounded-card" />;
   const activeIndex = images.indexOf(active);
   const onPhoto = garmentsOnImage(garments, active.id, images);
 
   return (
     <View className="gap-3">
       <View className="relative overflow-hidden rounded-card bg-muted" onLayout={(event) => setLayout(event.nativeEvent.layout)}>
-        <OutfitPhoto uri={active.uri} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityRole="image" accessibilityLabel={imageLabel(active, activeIndex, images.length)} />
+        <OutfitPhoto compactFallback={compact} uri={active.uri} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityRole="image" accessibilityLabel={imageLabel(active, activeIndex, images.length)} />
         {onPhoto.map(({ garment, number, tag }) => (
           <TagMarker
             key={garment.id}
@@ -196,7 +199,7 @@ export function PhotoGallery({ images, garments, selectedGarmentId, onSelectGarm
             layout={layout}
             selected={garment.id === selectedGarmentId}
             dimmed={Boolean(selected) && garment.id !== selectedGarmentId}
-            name={garmentName(garment)}
+            name={compact ? undefined : garmentName(garment)}
             accessibilityLabel={`Garment ${number}, ${garmentName(garment)}, ${regionName(tag)}${garment.id === selectedGarmentId ? '. Highlighted; select to clear' : '. Select to highlight'}`}
             onPress={onSelectGarment ? () => onSelectGarment(garment.id === selectedGarmentId ? undefined : garment.id) : undefined}
           />
@@ -212,7 +215,7 @@ export function PhotoGallery({ images, garments, selectedGarmentId, onSelectGarm
           return count ? `${count} ${count === 1 ? 'garment' : 'garments'} marked` : undefined;
         }}
       />
-      {onSelectGarment && garments.length ? (
+      {showGarmentPicker && onSelectGarment && garments.length ? (
         <View className="gap-2">
           <Text className="text-sm font-semibold text-foreground">Highlight a garment</Text>
           <View className="flex-row flex-wrap gap-2">
