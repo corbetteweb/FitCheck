@@ -1,6 +1,6 @@
 # Accounts, family accounts and backup (design)
 
-Status: **proposed**, from decisions on 2026-10-10. Today accounts live only on the device
+Status: **agreed**, from decisions on 2026-10-10 (open items resolved the same day). Today accounts live only on the device
 (docs/testing.md). This is the plan for real accounts, in phases that each ship on their own.
 
 ## Decisions
@@ -36,11 +36,12 @@ other members.
 **Launch screen:** *Sign in* · *Create account*. Existing on-device accounts get *Create
 account* pre-filled and keep their outfits (they are already on the device).
 
-**Create account (13 and over):**
+**Create account (13 and over; under-13s join through a parent, Phase 2):**
 1. Email, password (at least 12 characters, checked against common passwords), date of birth
    and country (the existing neutral age gate decides adult or teen).
 2. Confirm email with a 6-digit code (sent from verify@atinuda.io, as verification is today).
-3. Confirm phone with a 6-digit SMS code (needed for password reset, decision 6).
+3. Confirm phone with a 6-digit SMS code (needed for password reset, decision 6). Switched on
+   once an SMS provider is chosen; until then the phone is collected but not confirmed.
 4. Turn on device unlock: the device creates a key pair in its secure hardware, usable only
    after fingerprint, face or device PIN. The API keeps the public key.
 
@@ -96,16 +97,23 @@ storage. *Sign out* ends this device's session; *Sign out everywhere* revokes al
 → all other devices signed out. If either the email or the phone is lost, the member contacts
 support; Atinuda staff check identity and reset by hand. That process is defined before launch.
 
-## Open decisions
+## Resolved decisions (2026-10-10)
 
-1. **SMS provider** for phone codes (for example Twilio Verify): cost per message and who holds
-   the account.
-2. **How guardian authority is verified** before a parent can create a child account. Under-13
-   accounts need verifiable parental consent; acceptable methods include a payment-card check,
-   a government ID check, or a knowledge-based or video check. Wearence keeps only the
-   outcome.
-3. **Teens (13–17):** keep self sign-up with teen protections (current policy), or require a
-   parent for all under-18s?
-4. **Sign-in identifier:** email only, or email or phone.
-5. **Order:** Phase 1 → 2 → 3a → 4 → 3b is suggested. Phase 1 can begin before decisions 1–2;
-   the SMS step plugs in when the provider is chosen.
+1. **Guardian authority:** a **payment-card check**. A small authorisation on the parent's card
+   confirms an adult cardholder (through a payment provider such as Stripe). Wearence keeps only
+   the outcome and the date, never card details.
+2. **Teens (13–17)** keep **signing up themselves**, with teen protections (current policy). A
+   parent is still needed for teen stylist and maker roles. Parent-created accounts with codes
+   are for **under-13s**.
+3. **Sign-in is by email.** The phone number is used only to confirm identity and for password
+   reset.
+4. **SMS provider: decided later.** Phase 1 ships with email confirmation only. The phone step,
+   and so the phone half of password reset (Phase 4), switch on when a provider is chosen.
+5. **Order:** Phase 1 → 2 → 3a → 4 → 3b.
+
+## Still to set up before the phases that need them
+
+- Phase 2: a payment provider account (for example Stripe) for the card check.
+- Phase 3b: Apple iCloud container, Google OAuth client and Microsoft app registration.
+- Phase 4: the SMS provider, and the support process for members who lose their email or
+  phone.
