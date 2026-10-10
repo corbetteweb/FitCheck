@@ -32,7 +32,9 @@ export default function MaterialScreen() {
 
   return (
     <ScreenShell eyebrow={`Wearence Editorial · ${FAMILY_LABELS[material.family]}`} title={material.name} description={material.summary}>
-      <View className="gap-8 rounded-3xl border border-border p-4" style={{ backgroundColor: "#F5F1E6" }}>\n        <Text style={{ fontFamily: "Georgia", fontSize: 14, color: "#76505E" }}>MATERIALS · WEARENCE KNOWLEDGE</Text>\n        <Text accessibilityRole="header" style={{ fontFamily: "Georgia", fontSize: 36, color: "#211D1C" }}>The Story of {material.name}</Text>
+      <View className="gap-8 rounded-3xl border border-border p-4" style={{ backgroundColor: "#F5F1E6" }}>
+        <Text style={{ fontFamily: "Georgia", fontSize: 14, color: "#76505E" }}>MATERIALS · WEARENCE KNOWLEDGE</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: "Georgia", fontSize: 36, color: "#211D1C" }}>The Story of {material.name}</Text>
         {photos.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3" accessibilityLabel={`Photos of ${material.name.toLowerCase()}`}>
             {photos.map((photo) => (

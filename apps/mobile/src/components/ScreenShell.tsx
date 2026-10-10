@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { brand } from '@/config/brand';
 
 import { OfflineBanner } from './OfflineBanner';
+import { useMainNavClearance } from './FloatingMainNav';
 import { PersistentMainNav } from './PersistentMainNav';
 
 type ScreenShellProps = {
@@ -18,8 +19,11 @@ type ScreenShellProps = {
 };
 
 export function ScreenShell({ eyebrow, title, description, children, scrollRef }: ScreenShellProps) {
+  const navClearance = useMainNavClearance();
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    // No bottom edge: content scrolls under the floating nav and the home indicator, and the
+    // scroll padding below keeps the last item reachable.
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <Head>
         <title>{`${title} · ${brand.name}`}</title>
       </Head>
@@ -48,7 +52,8 @@ export function ScreenShell({ eyebrow, title, description, children, scrollRef }
         <ScrollView
           ref={scrollRef}
           className="flex-1"
-          contentContainerClassName="mx-auto w-full max-w-3xl gap-7 px-5 py-7 pb-14"
+          contentContainerClassName="mx-auto w-full max-w-3xl gap-7 px-5 pt-7"
+          contentContainerStyle={{ paddingBottom: navClearance }}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}

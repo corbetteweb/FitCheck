@@ -1,5 +1,6 @@
 import { router, usePathname } from 'expo-router';
 import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/Pressable';
 
 const links = [
@@ -10,12 +11,25 @@ const links = [
   { label: 'Profile', symbol: '○', href: '/profile' },
 ] as const;
 
-/** Shared floating primary navigation. Keep all five existing destinations. */
+const NAV_GAP = 10;
+const NAV_HEIGHT = 66;
+
+/** Bottom padding a scrolling screen needs so its last content can scroll clear of the floating nav. */
+export function useMainNavClearance() {
+  return useSafeAreaInsets().bottom + NAV_GAP + NAV_HEIGHT + 24;
+}
+
+/**
+ * Shared floating primary navigation. Keep all five existing destinations.
+ * It overlays the screen (absolute, transparent around the pill) so content scrolls beneath it;
+ * screens add useMainNavClearance() to their scroll padding.
+ */
 export function FloatingMainNav() {
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={{ paddingHorizontal: 20, paddingBottom: 8, paddingTop: 4, alignItems: 'center' }}>
-      <View accessibilityRole="tablist" style={{ width: '100%', maxWidth: 430, minHeight: 66, flexDirection: 'row', alignItems: 'center', borderRadius: 40, backgroundColor: '#211D1C', paddingHorizontal: 8, shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 14, elevation: 10 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingBottom: insets.bottom + NAV_GAP, alignItems: 'center' }}>
+      <View accessibilityRole="tablist" style={{ width: '100%', maxWidth: 430, minHeight: NAV_HEIGHT, flexDirection: 'row', alignItems: 'center', borderRadius: 40, backgroundColor: '#211D1C', paddingHorizontal: 8, shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 14, elevation: 10 }}>
         {links.map((link) => {
           const create = link.label === 'Create';
           const selected = pathname === link.href || (link.href === '/' && pathname === '/');
