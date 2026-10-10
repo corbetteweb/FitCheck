@@ -73,6 +73,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           microphonePermission: false,
         },
       ],
+      // Device unlock (docs/accounts.md): the session is kept in secure storage and opened
+      // with the device's fingerprint, face or PIN.
+      'expo-secure-store',
+      ['expo-local-authentication', { faceIDPermission: `Allow ${brand.name} to use Face ID to unlock your account.` }],
     ],
     experiments: {
       ...config.experiments,

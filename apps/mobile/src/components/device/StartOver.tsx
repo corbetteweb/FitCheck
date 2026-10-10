@@ -26,7 +26,7 @@ export function StartOver() {
   return (
     <View className="gap-3">
       <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">This device</Text>
-      <Text className="text-sm leading-5 text-subtle">Your account, outfits, photos and settings are kept on this device. Starting over removes them all from it and takes you back to sign-up. Applications you sent for verification are not affected.</Text>
+      <Text className="text-sm leading-5 text-subtle">Your outfits, photos and settings are kept on this device. Starting over removes them all from it, signs this device out and takes you back to the start. Your Wearence account and applications you sent for verification are not affected.</Text>
       {testToolsEnabled ? (
         <View className="gap-2 rounded-card border border-dashed border-control-border bg-muted p-4">
           <Text className="font-semibold text-foreground">Test accounts (preview builds only)</Text>

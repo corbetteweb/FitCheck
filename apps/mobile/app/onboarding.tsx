@@ -13,6 +13,7 @@ import { countryFromLocale, SIGNUP_COUNTRIES } from '@fitcheck/safety';
 import { RadioChoice } from '@/components/forms/FormControls';
 import { allowedRoles, needsSetup, parseBirthDate, type Role, ROLE_INFO, ROLE_STATUS_LABELS } from '@/features/account/account';
 import { useAccount } from '@/features/account/AccountContext';
+import { useSession } from '@/features/session/SessionContext';
 import type { StyleTag } from '@/features/feed/styleTags';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { useEnforcement } from '@/features/safety/EnforcementContext';
@@ -67,12 +68,16 @@ function deviceLocale() {
 
 export default function OnboardingScreen() {
   const account = useAccount();
+  // A signed-in member gave their date of birth when creating the account; the account decides it.
+  const signedIn = useSession().status === 'signed_in';
   const { styleInterests, setStyleInterests, dismissInterestsPrompt, isHydrated: preferencesHydrated } = usePreferences();
   const { statusFor, isBlocked } = useSocial();
   const { isUnavailable } = useEnforcement();
 
   // Answers live here, so moving Back and forward never loses them.
-  const [step, setStep] = useState<Step>('welcome');
+  const [chosenStep, setStep] = useState<Step>('welcome');
+  const skipBirth = signedIn && Boolean(account.birthDate);
+  const step: Step = skipBirth && (chosenStep === 'welcome' || chosenStep === 'birth') ? 'roles' : chosenStep;
   const [day, setDay] = useState('');
   const [month, setMonth] = useState('');
   const [year, setYear] = useState('');
@@ -100,7 +105,7 @@ export default function OnboardingScreen() {
   const gatedRoles = account.roles.filter((membership) => ROLE_INFO[membership.role].requiresVerification);
   // Teens see the role step too (stylist and maker, with a parent's approval); the setup
   // step only appears when a role needs it.
-  const visibleSteps = STEPS.filter((item) => !(item === 'setup' && !gatedRoles.length && step !== 'setup'));
+  const visibleSteps = STEPS.filter((item) => !(item === 'setup' && !gatedRoles.length && step !== 'setup') && !(skipBirth && (item === 'welcome' || item === 'birth')));
   const index = visibleSteps.indexOf(step);
   const eyebrow = `Step ${index + 1} of ${visibleSteps.length}`;
   const next = () => setStep(visibleSteps[Math.min(index + 1, visibleSteps.length - 1)]);

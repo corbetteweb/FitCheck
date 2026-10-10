@@ -34,7 +34,8 @@ other members.
 ## Phase 1: Accounts and sign-in
 
 **Launch screen:** *Sign in* · *Create account*. Existing on-device accounts get *Create
-account* pre-filled and keep their outfits (they are already on the device).
+account* pre-filled and keep their outfits (they are already on the device). Each device's
+content is tied to one account: signing in as someone else first asks to remove it.
 
 **Create account (13 and over; under-13s join through a parent, Phase 2):**
 1. Email, password (at least 12 characters, checked against common passwords), date of birth
@@ -42,13 +43,14 @@ account* pre-filled and keep their outfits (they are already on the device).
 2. Confirm email with a 6-digit code (sent from verify@atinuda.io, as verification is today).
 3. Confirm phone with a 6-digit SMS code (needed for password reset, decision 6). Switched on
    once an SMS provider is chosen; until then the phone is collected but not confirmed.
-4. Turn on device unlock: the device keeps its session's refresh token in secure storage
-   (iOS Keychain, Android Keystore) that opens only after fingerprint, face or device PIN.
+4. Device unlock turns on by itself when the device has a screen lock: the session's refresh
+   token is kept in secure storage (iOS Keychain, Android Keystore) for this device only, and
+   Wearence asks for the fingerprint, face or device PIN before using it. Without a screen
+   lock, or in a browser, the session lasts only while the app is open.
 
 **Sign in:**
 - *On a device already set up:* fingerprint, face or PIN releases the refresh token, which the
-  API swaps for new tokens (both are replaced each time, and the old ones stop working). The
-  token never leaves secure storage without the owner unlocking the device.
+  API swaps for new tokens (both are replaced each time, and the old ones stop working).
 - *On a new device:* email and password, then a code sent to the email address. The new
   device then sets up its own unlock.
 

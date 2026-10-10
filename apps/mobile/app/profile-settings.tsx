@@ -1,3 +1,4 @@
+import { AccountSecurity } from '@/components/account/AccountSecurity';
 import { StartOver } from '@/components/device/StartOver';
 import { FeatureCard } from '@/components/FeatureCard';
 import { ScreenShell } from '@/components/ScreenShell';
@@ -226,6 +227,7 @@ export default function ProfileScreen() {
           <FeatureCard title="Care matters" description="Your saved care interests: leather care, tailoring, denim repair, and knitwear." />
         </View>
         <Text className="text-xs leading-5 text-subtle">Demo data is illustrative. Your real profile will grow from the garments, outfits, care history, and preferences you choose to share.</Text>
+        <AccountSecurity />
         <StartOver />
       </View>
     </ScreenShell>

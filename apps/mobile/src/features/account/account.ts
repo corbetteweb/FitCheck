@@ -56,6 +56,8 @@ export type AccountState = {
   profilePhotoUri?: string;
   /** Set after an under-minimum answer; nothing else about that attempt is kept. */
   signupPausedUntil?: string;
+  /** The Wearence account this device's content belongs to (docs/accounts.md). */
+  memberId?: string;
 };
 
 export function newAccount(now = new Date()): AccountState {
@@ -225,6 +227,7 @@ export function parseAccount(serialized: string | null, now = new Date()): Accou
     if (typeof parsed.onboardingCompletedAt === 'string') state.onboardingCompletedAt = parsed.onboardingCompletedAt;
     if (typeof parsed.profilePhotoUri === 'string') state.profilePhotoUri = parsed.profilePhotoUri;
     if (typeof parsed.signupPausedUntil === 'string') state.signupPausedUntil = parsed.signupPausedUntil;
+    if (typeof parsed.memberId === 'string') state.memberId = parsed.memberId;
     return state;
   } catch {
     return newAccount(now);

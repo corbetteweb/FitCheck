@@ -78,7 +78,8 @@ test('sign up: a code is emailed, confirming it starts a session; nothing privat
   assert.equal(account.ageBand, 'adult');
   assert.equal(account.phone, '+15•••••••67');
   const text = JSON.stringify(account);
-  for (const secret of ['passwordHash', 'birthDate', '1990', 'accessHash', 'refreshHash', '5551234567']) assert.ok(!text.includes(secret), secret);
+  assert.equal(account.birthDate, '1990-04-02');
+  for (const secret of ['passwordHash', 'accessHash', 'refreshHash', '5551234567', 'code']) assert.ok(!text.includes(secret), secret);
 
   const me = await call('/accounts/me', 'GET', tokens.accessToken);
   assert.equal(me.status, 200);
