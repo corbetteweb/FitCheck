@@ -33,7 +33,7 @@ const asset = (id: string, alt: string, contexts: string[], materialIds: string[
  */
 export const contextualImages: ContextualImage[] = [
   asset('114650906', 'Close-up of smooth brown grained leather', ['materials', 'textile'], ['leather']),
-  asset('184276085', 'Hair-on cowhide with brown and white patches', ['materials', 'textile'], ['leather']),
+  asset('184276085', 'Hair-on cowhide with brown and white patches', ['materials', 'textile'], ['leather', 'calf-hair']),
   asset('231104620', 'Folds of champagne silk satin', ['materials', 'textile'], ['silk']),
   asset('313382932', 'Natural undyed plain-weave linen', ['materials', 'textile'], ['linen']),
   asset('379720537', 'Chunky grey wool knit', ['materials', 'textile'], ['wool']),
@@ -43,7 +43,7 @@ export const contextualImages: ContextualImage[] = [
   asset('456905390', 'Blue and white vertical stripes', ['materials', 'pattern']),
   asset('475083129', 'Cotton bolls resting on woven cotton cloth', ['materials', 'textile', 'sourcing'], ['cotton']),
   asset('501197689', 'Pink terry towelling with a looped pile', ['materials', 'textile']),
-  asset('515516923', 'Cream shearling-style pile', ['materials', 'textile']),
+  asset('515516923', 'Cream shearling-style pile', ['materials', 'textile'], ['shearling']),
   asset('559539715', 'Raw wool and hand spindles of spun yarn in a basket', ['materials', 'sourcing', 'craft'], ['wool']),
   asset('649133318', 'Curly locks of raw sheep fleece', ['materials', 'sourcing'], ['wool']),
 ];
@@ -81,8 +81,8 @@ export const garmentImages: GarmentImage[] = [
   { assetId: 'suede-jacket', alt: 'A purple suede jacket on a hanger against a tan wall', materialId: 'suede', license: fireflyLicense },
   { assetId: 'leather-jacket', alt: 'An oxblood leather motorcycle jacket on a wooden workbench', materialId: 'leather', license: fireflyLicense },
   { assetId: 'denim-jeans', alt: 'Faded blue denim jeans laid flat on a tan background', materialId: 'denim', license: fireflyLicense },
-  { assetId: 'velvet-jacket', alt: 'A green velvet blazer on a hanger against a tan wall', license: fireflyLicense },
-  { assetId: 'shearling-coat', alt: 'A light brown shearling coat on a hanger against a tan wall', license: fireflyLicense },
+  { assetId: 'velvet-jacket', alt: 'A green velvet blazer on a hanger against a tan wall', materialId: 'velvet', license: fireflyLicense },
+  { assetId: 'shearling-coat', alt: 'A light brown shearling coat on a hanger against a tan wall', materialId: 'shearling', license: fireflyLicense },
 ];
 
 /** The garment photo for a material's page, if there is one. */
