@@ -28,3 +28,21 @@ PORTRAIT_MAX_PER_HOUR=30
 Point the app's existing `EXPO_PUBLIC_API_URL` to that API and sign in. No worker URL/token belongs in the app bundle. The API requires a member access token, accepts existing supported image types up to 8 MB, allows one worker request at a time per API instance, caps requests per hour, times out at 60 seconds, and rejects invalid/non-alpha/oversized output. Responses use `Cache-Control: no-store`; the Node API does not store or log photos. Worker deployments must likewise avoid request-body logging and retention. Its model weights download on first use; warm up the human model before serving users. Pin the tested worker package/container version during deployment and validate its model license separately from rembg's license.
 
 Without a worker, the API honestly returns unavailable and the original stays unchanged. This PR adds the integration; it does not provision or deploy a worker. Local tests cover the API contract with a simulated alpha PNG, not real segmentation quality. Test real portraits with varied hair, clothing, lighting and skin tones before rollout, and verify preview framing on Android, iOS and web. The app's existing web photo storage is a preview fallback: original browser blob URLs can expire; native originals are durable. Very large web PNGs can exceed browser account-storage limits, reported by AccountContext.
+
+## When the portrait button does not work
+
+Merging the app code does not deploy the segmentation worker. The current root
+Dockerfile builds only the Node API, so it cannot remove backgrounds by itself.
+The running API needs `PORTRAIT_WORKER_URL` pointing to the private, running
+worker described above. Rebuild the app with `EXPO_PUBLIC_API_URL` pointing to
+that API and sign in; device-only mode cannot call this authenticated endpoint.
+
+The editor now submits directly instead of disabling creation after a failed
+availability check. Failed requests show an error and leave a retry button.
+A build with no API URL explains that processing is not connected; a device-only
+session offers a sign-in button. None of these cases replaces the original photo.
+
+Before releasing, verify with a signed-in account and a real portrait: POST
+`/content/profile-portrait` must return an alpha PNG, then save the portrait and
+reopen the profile. The automated tests use a fixture worker and do not verify
+that the deployed worker exists or that real segmentation succeeds.
