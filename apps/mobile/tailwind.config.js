@@ -1,4 +1,33 @@
 /** @type {import('tailwindcss').Config} */
+const semanticContract = require('./src/theme/semantic-contract.json');
+
+const roleToCssVariable = {
+  background: 'background',
+  surface: 'surface',
+  foreground: 'foreground',
+  muted: 'muted',
+  border: 'border',
+  controlBorder: 'control-border',
+  primary: 'primary',
+  primaryForeground: 'primary-foreground',
+  accent: 'accent',
+  focus: 'focus',
+  success: 'success',
+  warning: 'warning',
+  danger: 'danger',
+};
+
+for (const role of semanticContract.requiredColorRoles) {
+  if (!roleToCssVariable[role]) throw new Error(`Wearence is missing required semantic color role: ${role}`);
+}
+
+const semanticColors = Object.fromEntries(
+  Object.entries(roleToCssVariable).map(([role, variable]) => {
+    const tailwindName = role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    return [tailwindName, `rgb(var(--color-${variable}) / <alpha-value>)`];
+  }),
+);
+
 module.exports = {
   content: ['./app/**/*.{js,jsx,ts,tsx}', './src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
@@ -6,19 +35,9 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: 'rgb(var(--color-background) / <alpha-value>)',
-        surface: 'rgb(var(--color-surface) / <alpha-value>)',
-        muted: 'rgb(var(--color-muted) / <alpha-value>)',
-        foreground: 'rgb(var(--color-foreground) / <alpha-value>)',
+        ...semanticColors,
+        // Product-owned aliases beyond the shared semantic contract.
         subtle: 'rgb(var(--color-subtle) / <alpha-value>)',
-        border: 'rgb(var(--color-border) / <alpha-value>)',
-        'control-border': 'rgb(var(--color-control-border) / <alpha-value>)',
-        primary: 'rgb(var(--color-primary) / <alpha-value>)',
-        'primary-foreground': 'rgb(var(--color-primary-foreground) / <alpha-value>)',
-        accent: 'rgb(var(--color-accent) / <alpha-value>)',
-        success: 'rgb(var(--color-success) / <alpha-value>)',
-        warning: 'rgb(var(--color-warning) / <alpha-value>)',
-        danger: 'rgb(var(--color-danger) / <alpha-value>)',
       },
       borderRadius: {
         card: '1.5rem',
