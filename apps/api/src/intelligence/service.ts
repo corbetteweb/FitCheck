@@ -114,6 +114,7 @@ export class IntelligenceOutbox {
       try {
         const response = await (this.config.fetcher ?? fetch)(url, {
           method: 'POST',
+          redirect: 'error',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.config.token}` },
           body: JSON.stringify(item.event),
           signal: AbortSignal.timeout(8000),
