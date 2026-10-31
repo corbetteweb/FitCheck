@@ -6,6 +6,8 @@ import { Pressable } from '@/components/Pressable';
 import { type Post, POST_KIND_LABELS } from '@/features/feed/posts';
 import { styleTagLabel } from '@/features/feed/styleTags';
 import { usePreferences } from '@/features/preferences/PreferencesContext';
+import { useIntelligenceTelemetry } from '@/features/intelligence/events';
+import { recommendationFeedbackEvent, type RecommendationFeedback } from '@/features/intelligence/recommendationSignal';
 import { useEnforcement } from '@/features/safety/EnforcementContext';
 import { findCreator } from '@/features/social/creators';
 
@@ -33,10 +35,14 @@ export function PostCard({ post, showAuthor = true, reason, showFeedback = false
   const [optionsOpen, setOptionsOpen] = useState(false);
   const { showMoreLike, showLessLike, markNotInterested, muteTag, mutedTags } = usePreferences();
   const { statusOf } = useEnforcement();
+  const intelligence = useIntelligenceTelemetry();
   const enforced = statusOf('post', post.id);
   const act = (action: () => void) => {
     action();
     setOptionsOpen(false);
+  };
+  const recordRecommendationFeedback = (feedback: RecommendationFeedback) => {
+    intelligence.emitBestEffort(recommendationFeedbackEvent({ postId: post.id, feedback, reason }));
   };
 
   if (post.moderationStatus === 'removed' || enforced) {
@@ -84,9 +90,9 @@ export function PostCard({ post, showAuthor = true, reason, showFeedback = false
           </Pressable>
           {optionsOpen ? (
             <View className="flex-row flex-wrap gap-2">
-              <OptionButton label="Show me more like this" accessibilityLabel={`Show me more like ${post.title}`} onPress={() => act(() => showMoreLike(post))} />
-              <OptionButton label="Show me less like this" accessibilityLabel={`Show me less like ${post.title}`} onPress={() => act(() => showLessLike(post))} />
-              <OptionButton label="Not interested" accessibilityLabel={`Not interested in ${post.title}`} onPress={() => act(() => markNotInterested(post))} />
+              <OptionButton label="Show me more like this" accessibilityLabel={`Show me more like ${post.title}`} onPress={() => act(() => { showMoreLike(post); recordRecommendationFeedback('more'); })} />
+              <OptionButton label="Show me less like this" accessibilityLabel={`Show me less like ${post.title}`} onPress={() => act(() => { showLessLike(post); recordRecommendationFeedback('less'); })} />
+              <OptionButton label="Not interested" accessibilityLabel={`Not interested in ${post.title}`} onPress={() => act(() => { markNotInterested(post); recordRecommendationFeedback('not-interested'); })} />
               {post.styleTags.filter((tag) => !mutedTags.includes(tag)).map((tag) => (
                 <OptionButton key={tag} label={`Mute ${styleTagLabel(tag)}`} accessibilityLabel={`Mute the ${styleTagLabel(tag)} style`} onPress={() => act(() => muteTag(tag))} />
               ))}
