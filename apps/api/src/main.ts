@@ -89,6 +89,7 @@ const intelligence = backend ? new IntelligenceOutbox(
   {
     endpoint: process.env.ATINUDA_INTELLIGENCE_URL,
     token: process.env.ATINUDA_INTELLIGENCE_TOKEN,
+    canDeliver: (event) => accounts.service.permitsAnalytics(event.actorRef, event.occurredAt),
   },
 ) : undefined;
 if (!intelligence && production) console.warn('Cross-product Intelligence events disabled: durable DATA_STORE=firestore is required.');
