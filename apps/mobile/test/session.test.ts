@@ -6,7 +6,7 @@ import { DEVICE_STORAGE_KEYS } from '../src/features/device/deviceReset.ts';
 import { accountForMember, belongsToSomeoneElse, deviceName, type MemberAccount, needsRefresh, normalisePhone, signUpProblems } from '../src/features/session/session.ts';
 
 const now = new Date('2026-10-10T12:00:00Z');
-const member: MemberAccount = { id: 'acct_abc', email: 'sam@example.com', emailVerified: true, displayName: 'Sam', ageBand: 'adult', birthDate: '1990-04-02', countryCode: 'US', createdAt: now.toISOString(), devices: [] };
+const member: MemberAccount = { id: 'acct_abc', email: 'sam@example.com', emailVerified: true, displayName: 'Sam', ageBand: 'adult', birthDate: '1990-04-02', countryCode: 'US', createdAt: now.toISOString(), analyticsOptIn: false, devices: [] };
 const form = { email: ' Sam@Example.com ', password: 'violet lamp harbour', birthDate: '1990-04-02', countryCode: 'US', phone: '', displayName: '' };
 
 test('sign-up form: problems are found on the device before anything is sent', () => {
