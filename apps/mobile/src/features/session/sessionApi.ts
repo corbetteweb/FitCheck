@@ -36,7 +36,7 @@ export async function fetchMember(token: string) {
   return (await call('/accounts/me', { token })).account as MemberAccount;
 }
 
-export async function updateMember(token: string, changes: { displayName?: string; phone?: string }) {
+export async function updateMember(token: string, changes: { displayName?: string; phone?: string; analyticsOptIn?: boolean }) {
   return (await call('/accounts/me', { method: 'PATCH', token, body: changes })).account as MemberAccount;
 }
 
