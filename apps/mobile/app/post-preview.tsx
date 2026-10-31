@@ -10,6 +10,7 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { canShareFrom, DEFAULT_VISIBILITY, type Visibility } from '@/features/fitcheck/closets';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { completedOutfitEvents, useIntelligenceTelemetry } from '@/features/intelligence/events';
 import { useNetworkStatus } from '@/features/network/useNetworkStatus';
 
 export default function PostPreviewScreen() {
@@ -19,6 +20,7 @@ export default function PostPreviewScreen() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const { isOffline } = useNetworkStatus();
+  const intelligence = useIntelligenceTelemetry();
 
   const [highlighted, setHighlighted] = useState<string>();
 
@@ -37,7 +39,12 @@ export default function PostPreviewScreen() {
     setIsPublishing(true);
     setError(null);
     try {
+      const flowDraft = draft;
+      const wasEditing = Boolean(editingPublishedId);
       const fitCheck = await publishDraft({ visibility: canShare ? visibility : 'private' });
+      if (!wasEditing && intelligence.enabled) {
+        for (const event of completedOutfitEvents(flowDraft, fitCheck)) intelligence.emitBestEffort(event);
+      }
       router.replace({ pathname: '/fit/[id]', params: { id: fitCheck.id } });
     } catch (caught) {
       setError(toAppError(caught, { isOffline }));
