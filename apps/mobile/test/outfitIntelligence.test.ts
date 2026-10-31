@@ -28,7 +28,6 @@ test('resume and replacement abandonment preserve the same Flow correlation', ()
 test('completed outfit trace carries created, step and outcome events under one Flow', () => {
   const fit: PublishedOutfitFlow = {
     id: 'fit-synthetic',
-    closetId: 'own',
     visibility: 'private',
     images: draft.images,
     garments: draft.garments,
