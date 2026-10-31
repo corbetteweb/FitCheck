@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 
 import { apiCall } from '@/features/api/client';
-import type { FitCheckDraft, PublishedFitCheck } from '@/features/fitcheck/outfits';
 import { useSession } from '@/features/session/SessionContext';
 
 export type IntelligenceEventName =
@@ -51,51 +50,4 @@ export function useIntelligenceTelemetry() {
   }, [emit]);
 
   return { enabled, emit, emitBestEffort };
-}
-
-export function completedOutfitEvents(draft: FitCheckDraft, fit: PublishedFitCheck, now = new Date()): IntelligenceEventInput[] {
-  const flowId = outfitFlowId(draft);
-  if (!flowId) return [];
-  const startedAt = draft.flowStartedAt ?? fit.publishedAt;
-  const end = now.toISOString();
-  const durationMs = Math.max(0, now.getTime() - new Date(startedAt).getTime());
-  const common = { flowId, correlationId: flowId };
-  return [
-    {
-      eventId: outfitEventId(flowId, 'created'),
-      eventName: 'flow.created' as const,
-      occurredAt: startedAt,
-      ...common,
-      properties: { entryPoint: 'capture' },
-    },
-    {
-      eventId: outfitEventId(flowId, 'capture-completed'),
-      eventName: 'flow.step.completed' as const,
-      occurredAt: startedAt,
-      ...common,
-      properties: { step: 'capture' },
-    },
-    {
-      eventId: outfitEventId(flowId, 'categorize-completed'),
-      eventName: 'flow.step.completed' as const,
-      occurredAt: end,
-      ...common,
-      properties: { step: 'categorize', garmentCount: fit.garments.length, photoCount: fit.images.length },
-    },
-    {
-      eventId: outfitEventId(flowId, 'visibility-completed'),
-      eventName: 'flow.step.completed' as const,
-      occurredAt: end,
-      ...common,
-      properties: { step: 'visibility', visibility: fit.visibility },
-    },
-    {
-      eventId: outfitEventId(flowId, 'completed'),
-      eventName: 'flow.completed' as const,
-      occurredAt: end,
-      ...common,
-      entityRef: `outfit:${fit.id}`,
-      properties: { stepCount: 4, durationMs, visibility: fit.visibility, editing: false },
-    },
-  ];
 }
