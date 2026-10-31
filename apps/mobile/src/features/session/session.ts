@@ -17,6 +17,7 @@ export type MemberAccount = {
   /** Masked, e.g. +15•••••••67. */
   phone?: string;
   createdAt: string;
+  analyticsOptIn: boolean;
   devices: MemberDevice[];
 };
 
