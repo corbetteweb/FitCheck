@@ -7,12 +7,14 @@ import { ErrorNotice } from '@/components/ErrorNotice';
 import { ScreenShell } from '@/components/ScreenShell';
 import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
+import { outfitLifecycleEvent, useIntelligenceTelemetry } from '@/features/intelligence/events';
 import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 export default function CaptureScreen() {
   const [isPicking, setIsPicking] = useState(false);
   const [error, setError] = useState<{ error: AppError; source: 'camera' | 'library' } | null>(null);
   const { draft, isHydrated } = useFitCheck();
+  const intelligence = useIntelligenceTelemetry();
   const hasDraft = isHydrated && draft.images.length > 0;
 
   async function choosePhoto(source: 'camera' | 'library') {
@@ -21,7 +23,13 @@ export default function CaptureScreen() {
 
     try {
       const imageUri = await pickOutfitPhoto(source);
-      if (imageUri) router.push({ pathname: '/review', params: { imageUri } });
+      if (imageUri) {
+        if (hasDraft) {
+          const abandoned = outfitLifecycleEvent(draft, 'flow.abandoned', { reason: 'replaced-by-new-outfit' });
+          if (abandoned) intelligence.emitBestEffort(abandoned);
+        }
+        router.push({ pathname: '/review', params: { imageUri } });
+      }
     } catch (caught) {
       setError({ source, error: toAppError(caught) });
     } finally {
@@ -53,7 +61,11 @@ export default function CaptureScreen() {
               accessibilityRole="button"
               accessibilityLabel="Resume unfinished outfit"
               className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3"
-              onPress={() => router.push('/categorize')}
+              onPress={() => {
+                const resumed = outfitLifecycleEvent(draft, 'flow.resumed', { reason: 'resume-from-capture' });
+                if (resumed) intelligence.emitBestEffort(resumed);
+                router.push('/categorize');
+              }}
             >
               <Text className="font-semibold text-primary-foreground">Resume outfit</Text>
             </Pressable>
