@@ -208,7 +208,11 @@ export function upgradeOutfitState(raw: { draft?: LegacyDraft; published?: Legac
   const toImages = (item: { imageUri?: string; images?: OutfitImage[] }, id: string) =>
     Array.isArray(item.images) ? item.images : item.imageUri ? [{ id, uri: item.imageUri }] : [];
   const draftImages = toImages(raw.draft ?? {}, 'img-draft');
-  const draft = pinTags({ images: draftImages, garments: raw.draft?.garments ?? [], flowStartedAt: raw.draft?.flowStartedAt });
+  const draft = pinTags({
+    images: draftImages,
+    garments: raw.draft?.garments ?? [],
+    ...(raw.draft?.flowStartedAt ? { flowStartedAt: raw.draft.flowStartedAt } : {}),
+  });
   const published = (raw.published ?? []).map((fit) => {
     const { imageUri: _legacy, ...rest } = fit;
     const images = toImages(fit, `img-${fit.id}`);
