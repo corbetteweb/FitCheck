@@ -58,6 +58,7 @@ function CategorizeForm() {
   // A photo passed in starts a new outfit; without one we are resuming the saved draft.
   const isNewPhoto = Boolean(imageUri && !draft.images.some((image) => image.uri === imageUri));
   const [images, setImages] = useState<OutfitImage[]>(() => (isNewPhoto && imageUri ? addImage([], imageUri) : draft.images));
+  const [flowStartedAt] = useState(() => draft.flowStartedAt ?? new Date().toISOString());
   const [garments, setGarments] = useState<GarmentDraft[]>(!isNewPhoto && draft.garments.length ? draft.garments : [emptyGarment()]);
   const [selectedGarmentId, setSelectedGarmentId] = useState<string>(garments[0]?.id || '');
   const [activeImageId, setActiveImageId] = useState(images[0]?.id);
@@ -69,13 +70,13 @@ function CategorizeForm() {
   const [pickError, setPickError] = useState<{ error: AppError; source: PhotoSource }>();
 
   useEffect(() => {
-    if (isNewPhoto) setDraft({ images, garments });
+    if (isNewPhoto) setDraft({ images, garments, flowStartedAt });
     // Only on arrival: later renders see the draft already updated.
   }, []);
 
   // Autosave photos and garment details so closing the app or losing the screen never loses them.
   useEffect(() => {
-    const timer = setTimeout(() => setDraft({ images, garments }), 300);
+    const timer = setTimeout(() => setDraft({ images, garments, flowStartedAt }), 300);
     return () => clearTimeout(timer);
   }, [images, garments, setDraft]);
 
