@@ -60,7 +60,7 @@ export function useIntelligenceTelemetry() {
   return { enabled, emit, emitBestEffort };
 }
 
-export function completedOutfitEvents(draft: FitCheckDraft, fit: PublishedFitCheck, now = new Date()) {
+export function completedOutfitEvents(draft: FitCheckDraft, fit: PublishedFitCheck, now = new Date()): IntelligenceEventInput[] {
   const flowId = outfitFlowId(draft);
   if (!flowId) return [];
   const startedAt = draft.flowStartedAt ?? fit.publishedAt;
@@ -104,5 +104,5 @@ export function completedOutfitEvents(draft: FitCheckDraft, fit: PublishedFitChe
       entityRef: `outfit:${fit.id}`,
       properties: { stepCount: 4, durationMs, visibility: fit.visibility, editing: false },
     },
-  ] satisfies IntelligenceEventInput[];
+  ];
 }
