@@ -119,3 +119,40 @@ test('outbox strips unapproved properties, retries failures and authenticates up
     await new Promise<void>((resolve) => upstream.close(() => resolve()));
   }
 });
+
+
+test('queued events are dropped if analytics consent is revoked before delivery', async () => {
+  let received = 0;
+  const upstream = createServer(async (_request, response) => {
+    received += 1;
+    response.writeHead(202, { 'Content-Type': 'application/json' });
+    response.end('{}');
+  });
+  await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve));
+  const endpoint = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/events`;
+  try {
+    const signed = await signedUp();
+    const auth = signed.tokens.accessToken;
+    const accountId = signed.account.id;
+    await call('/accounts/me', 'PATCH', auth, { analyticsOptIn: true });
+    outbox = new IntelligenceOutbox(undefined, {
+      endpoint,
+      token: 'unit-test-value',
+      now: clock,
+      canDeliverActor: (candidate) => accounts.allowsAnalytics(candidate),
+    });
+    assert.equal((await call('/intelligence/events', 'POST', auth, event('evt:wearence:revoked:1'))).status, 202);
+    assert.equal(outbox.pending, 1);
+    assert.equal(accounts.allowsAnalytics(accountId), true);
+
+    await call('/accounts/me', 'PATCH', auth, { analyticsOptIn: false });
+    assert.equal(accounts.allowsAnalytics(accountId), false);
+
+    const result = await outbox.deliverDue();
+    assert.deepEqual(result, { delivered: 0, failed: 0, disabled: false });
+    assert.equal(outbox.pending, 0);
+    assert.equal(received, 0);
+  } finally {
+    await new Promise<void>((resolve) => upstream.close(() => resolve()));
+  }
+});

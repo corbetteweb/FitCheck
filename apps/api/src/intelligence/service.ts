@@ -81,11 +81,11 @@ export function createWearenceEvent(input: {
 
 export class IntelligenceOutbox {
   private readonly records: Collection<Delivery>;
-  private readonly config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date };
+  private readonly config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date; canDeliverActor?: (accountId: string) => boolean };
 
   constructor(
     records: Collection<Delivery> = new Collection<Delivery>(INTELLIGENCE_OUTBOX_COLLECTION),
-    config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date } = {},
+    config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date; canDeliverActor?: (accountId: string) => boolean } = {},
   ) {
     this.records = records;
     this.config = config;
@@ -111,6 +111,11 @@ export class IntelligenceOutbox {
     let delivered = 0;
     let failed = 0;
     for (const item of due) {
+      const accountId = item.event.actorRef.startsWith('member:') ? item.event.actorRef.slice('member:'.length) : '';
+      if (this.config.canDeliverActor && (!accountId || !this.config.canDeliverActor(accountId))) {
+        this.records.delete(item.id);
+        continue;
+      }
       try {
         const response = await (this.config.fetcher ?? fetch)(url, {
           method: 'POST',

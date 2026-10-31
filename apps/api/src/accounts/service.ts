@@ -118,6 +118,13 @@ export class AccountService {
     return this.accounts.flush();
   }
 
+  /** Server-side analytics eligibility used by queued delivery revalidation. */
+  allowsAnalytics(accountId: string) {
+    const account = this.accounts.get(accountId);
+    if (!account || account.deletionRequestedAt || account.analyticsOptIn !== true) return false;
+    return ageBand(account.birthDate, this.now(), minimumAgeFor(account.countryCode)) === 'adult';
+  }
+
   private now() {
     return this.clock();
   }
