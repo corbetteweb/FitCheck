@@ -46,6 +46,7 @@ export type Account = {
   deletionRequestedAt?: string;
   /** Explicit adult opt-in for privacy-safe cross-product product analytics. Defaults off. */
   analyticsOptIn?: boolean;
+  analyticsRevokedAt?: string;
 };
 
 export const ACCOUNTS_COLLECTION = 'accounts';
@@ -315,6 +316,15 @@ export class AccountService {
     return found;
   }
 
+  /** Rechecked immediately before every outbox attempt, including retries. */
+  permitsAnalytics(actorRef: string, occurredAt: string): boolean {
+    const account = this.accounts.get(actorRef.replace(/^member:/, ''));
+    return Boolean(account && actorRef === 'member:' + account.id &&
+      account.emailVerified && account.analyticsOptIn === true && !account.deletionRequestedAt &&
+      ageBand(account.birthDate, this.now(), minimumAgeFor(account.countryCode)) === 'adult' &&
+      (!account.analyticsRevokedAt || Date.parse(occurredAt) > Date.parse(account.analyticsRevokedAt)));
+  }
+
   // ---- Signed in ----
 
   update(account: Account, input: Record<string, unknown>) {
@@ -322,6 +332,7 @@ export class AccountService {
       if (typeof input.analyticsOptIn !== 'boolean') throw new AccountError(400, 'invalid_analytics_consent', 'Analytics preference must be on or off.');
       if (ageBand(account.birthDate, this.now(), minimumAgeFor(account.countryCode)) !== 'adult' && input.analyticsOptIn) throw new AccountError(403, 'analytics_not_available', 'Product analytics is not available for this account.');
       account.analyticsOptIn = input.analyticsOptIn;
+      if (!input.analyticsOptIn) account.analyticsRevokedAt = this.now().toISOString();
     }
     if ('displayName' in input) account.displayName = clean(input.displayName, MAX_NAME) || undefined;
     if ('phone' in input) {
