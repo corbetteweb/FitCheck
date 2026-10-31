@@ -10,6 +10,8 @@ import { handleCareRoute } from './care/routes.ts';
 import { handleScreeningRoute, type PhotoScreeningService } from './content/screening.ts';
 import type { CareProviderService } from './care/service.ts';
 import { ApiError, type Reply, type StaffToken } from './http.ts';
+import { handleIntelligenceRoute } from './intelligence/routes.ts';
+import type { IntelligenceOutbox } from './intelligence/service.ts';
 import { handleModerationRoute } from './moderation/routes.ts';
 import { handleProfileRoute } from './profiles/routes.ts';
 import type { StylistProfileService } from './profiles/service.ts';
@@ -38,6 +40,8 @@ export type ApiOptions = {
   profiles?: StylistProfileService;
   /** Member accounts and device sessions (docs/accounts.md); omitted, /accounts and /sessions are not served. */
   accounts?: { service: AccountService; now?: () => Date };
+  /** Privacy-safe cross-product event outbox; requires signed-in accounts and durable storage in production. */
+  intelligence?: IntelligenceOutbox;
 };
 
 function isSearchKind(value: string | null): value is CatalogSearchKind {
@@ -89,7 +93,7 @@ function handleSearch(params: URLSearchParams, response: ServerResponse) {
   return sendJson(response, 200, { kind, results });
 }
 
-export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care, screening, labelScanning, portraits, profiles, accounts }: ApiOptions = {}) {
+export async function handleRequest(request: IncomingMessage, response: ServerResponse, { corsOrigins = [], verification, moderation, care, screening, labelScanning, portraits, profiles, accounts, intelligence }: ApiOptions = {}) {
   applyCors(request, response, corsOrigins);
 
   if (request.method === 'OPTIONS') {
@@ -107,6 +111,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
     if (!reply && labelScanning) reply = await handleLabelRoute(request, url, labelScanning);
     if (!reply && screening) reply = await handleScreeningRoute(request, url, screening);
     if (!reply && profiles && verification) reply = await handleProfileRoute(request, url, profiles, verification.service, { reviewers: verification.reviewers, services: verification.reviewerServices ?? [] });
+    if (!reply && accounts && intelligence) reply = await handleIntelligenceRoute(request, url, accounts.service, intelligence, accounts.now ?? (() => new Date()));
     if (!reply && accounts) reply = await handleAccountRoute(request, url, accounts.service, accounts.now ?? (() => new Date()));
     if (!reply && moderation) reply = await handleModerationRoute(request, url, moderation.service, moderation.moderators, moderation.now ?? (() => new Date()), moderation.services);
   } catch (error) {
@@ -116,7 +121,7 @@ export async function handleRequest(request: IncomingMessage, response: ServerRe
   // Save what this request changed (failed requests too: a wrong code still counts as an
   // attempt) before answering, so nothing is lost when Cloud Run stops the server.
   try {
-    await Promise.all([verification?.service.flush(), moderation?.service.flush(), profiles?.flush(), accounts?.service.flush()]);
+    await Promise.all([verification?.service.flush(), moderation?.service.flush(), profiles?.flush(), accounts?.service.flush(), intelligence?.flush()]);
   } catch (error) {
     console.error(error);
     return sendError(response, 503, 'storage_unavailable', 'Your change could not be saved. Try again in a moment.');
