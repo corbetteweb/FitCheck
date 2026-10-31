@@ -80,10 +80,16 @@ export function createWearenceEvent(input: {
 }
 
 export class IntelligenceOutbox {
+  private readonly records: Collection<Delivery>;
+  private readonly config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date };
+
   constructor(
-    private readonly records: Collection<Delivery> = new Collection<Delivery>(INTELLIGENCE_OUTBOX_COLLECTION),
-    private readonly config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date } = {},
-  ) {}
+    records: Collection<Delivery> = new Collection<Delivery>(INTELLIGENCE_OUTBOX_COLLECTION),
+    config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date } = {},
+  ) {
+    this.records = records;
+    this.config = config;
+  }
 
   load() { return this.records.load(); }
   flush() { return this.records.flush(); }
