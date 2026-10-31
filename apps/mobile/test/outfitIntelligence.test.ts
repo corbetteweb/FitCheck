@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { completedOutfitEvents, outfitLifecycleEvent } from '../src/features/intelligence/events.ts';
-import type { FitCheckDraft, PublishedFitCheck } from '../src/features/fitcheck/outfits.ts';
+import { completedOutfitEvents, outfitLifecycleEvent, type OutfitFlowDraft, type PublishedOutfitFlow } from '../src/features/intelligence/outfitFlowEvents.ts';
 
-const draft: FitCheckDraft = {
+const draft: OutfitFlowDraft = {
   images: [{ id: 'image-1', uri: 'file://synthetic.jpg' }],
   garments: [{ id: 'garment-1', category: 'Top' }],
   flowStartedAt: '2026-10-31T12:00:00.000Z',
@@ -27,7 +26,7 @@ test('resume and replacement abandonment preserve the same Flow correlation', ()
 });
 
 test('completed outfit trace carries created, step and outcome events under one Flow', () => {
-  const fit: PublishedFitCheck = {
+  const fit: PublishedOutfitFlow = {
     id: 'fit-synthetic',
     closetId: 'own',
     visibility: 'private',
