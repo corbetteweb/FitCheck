@@ -49,7 +49,7 @@ type SessionValue = {
   /** Run an API call with a fresh access token. */
   authorized: <T>(action: (token: string) => Promise<T>) => Promise<T>;
   reloadMember: () => Promise<MemberAccount>;
-  updateMember: (changes: { displayName?: string; phone?: string }) => Promise<MemberAccount>;
+  updateMember: (changes: { displayName?: string; phone?: string; analyticsOptIn?: boolean }) => Promise<MemberAccount>;
   signOut: () => Promise<void>;
   signOutEverywhere: () => Promise<void>;
   signOutDevice: (sessionId: string) => Promise<void>;

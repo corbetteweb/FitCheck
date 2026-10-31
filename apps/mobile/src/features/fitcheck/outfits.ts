@@ -46,7 +46,7 @@ export type GarmentDraft = {
   sourceType?: 'owned' | 'thrifted' | 'borrowed' | 'new';
 };
 
-export type FitCheckDraft = { images: OutfitImage[]; garments: GarmentDraft[] };
+export type FitCheckDraft = { images: OutfitImage[]; garments: GarmentDraft[]; flowStartedAt?: string };
 /** Who can see a saved outfit (features/fitcheck/closets.ts). */
 export type Visibility = 'private' | 'community';
 /**
@@ -200,7 +200,7 @@ export function combineScreenings(results: PhotoScreening[]): PhotoScreening {
 
 // ---- Saved data from earlier versions ----
 
-type LegacyDraft = { imageUri?: string; images?: OutfitImage[]; garments?: GarmentDraft[] };
+type LegacyDraft = { imageUri?: string; images?: OutfitImage[]; garments?: GarmentDraft[]; flowStartedAt?: string };
 type LegacyOutfit = Omit<PublishedFitCheck, 'images' | 'closetId' | 'visibility'> & { imageUri?: string; images?: OutfitImage[]; closetId?: string; visibility?: Visibility };
 
 /** Outfits saved before several photos were allowed had one `imageUri`; it becomes the cover. */
@@ -208,7 +208,11 @@ export function upgradeOutfitState(raw: { draft?: LegacyDraft; published?: Legac
   const toImages = (item: { imageUri?: string; images?: OutfitImage[] }, id: string) =>
     Array.isArray(item.images) ? item.images : item.imageUri ? [{ id, uri: item.imageUri }] : [];
   const draftImages = toImages(raw.draft ?? {}, 'img-draft');
-  const draft = pinTags({ images: draftImages, garments: raw.draft?.garments ?? [] });
+  const draft = pinTags({
+    images: draftImages,
+    garments: raw.draft?.garments ?? [],
+    ...(raw.draft?.flowStartedAt ? { flowStartedAt: raw.draft.flowStartedAt } : {}),
+  });
   const published = (raw.published ?? []).map((fit) => {
     const { imageUri: _legacy, ...rest } = fit;
     const images = toImages(fit, `img-${fit.id}`);

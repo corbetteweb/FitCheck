@@ -61,6 +61,27 @@ export function AccountSecurity() {
         <Text className="text-sm text-subtle">{Platform.OS === 'web' ? 'In a browser you sign in each visit; nothing is kept after you close it.' : session.protectedOnDevice ? 'This device opens with your fingerprint, face or PIN.' : 'Set a screen lock (fingerprint, face or PIN) on this device to stay signed in between visits.'}</Text>
       </View>
 
+      {member.ageBand === 'adult' ? (
+        <View className="gap-2 rounded-card border border-border bg-surface p-4">
+          <Text className="font-semibold text-foreground">Help improve Wearence</Text>
+          <Text className="text-sm leading-5 text-subtle">
+            {member.analyticsOptIn
+              ? 'Anonymous product-flow events can be shared with Atinuda Intelligence. Photos, names, email, messages, precise location and child data are never included.'
+              : 'Off by default. If you turn this on, Wearence can share privacy-safe product-flow events with Atinuda Intelligence to improve the experience.'}
+          </Text>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: member.analyticsOptIn, disabled: Boolean(busy) }}
+            accessibilityLabel="Share privacy-safe product analytics"
+            disabled={Boolean(busy)}
+            className={outline + ' self-start'}
+            onPress={() => void run('analytics', 'update product analytics preference', async () => { await session.updateMember({ analyticsOptIn: !member.analyticsOptIn }); })}
+          >
+            <Text className="font-semibold text-foreground">{busy === 'analytics' ? 'Saving…' : member.analyticsOptIn ? 'Product analytics: On' : 'Product analytics: Off'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <Text className="font-semibold text-foreground">Signed in on</Text>
       {member.devices.map((device) => (
         <View key={device.id} className="flex-row flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-4">

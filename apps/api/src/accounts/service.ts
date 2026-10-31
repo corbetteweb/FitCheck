@@ -44,6 +44,8 @@ export type Account = {
   code?: PendingCode;
   sessions: Session[];
   deletionRequestedAt?: string;
+  /** Explicit adult opt-in for privacy-safe cross-product product analytics. Defaults off. */
+  analyticsOptIn?: boolean;
 };
 
 export const ACCOUNTS_COLLECTION = 'accounts';
@@ -88,6 +90,7 @@ export function accountView(account: Account, currentSessionId?: string, now = n
     countryCode: account.countryCode,
     phone: account.phone ? `${account.phone.slice(0, 3)}${'•'.repeat(Math.max(0, account.phone.length - 5))}${account.phone.slice(-2)}` : undefined,
     createdAt: account.createdAt,
+    analyticsOptIn: account.analyticsOptIn === true,
     devices: account.sessions.map((session) => ({ id: session.id, name: session.name, createdAt: session.createdAt, lastUsedAt: session.lastUsedAt, current: session.id === currentSessionId })),
   };
 }
@@ -315,6 +318,11 @@ export class AccountService {
   // ---- Signed in ----
 
   update(account: Account, input: Record<string, unknown>) {
+    if ('analyticsOptIn' in input) {
+      if (typeof input.analyticsOptIn !== 'boolean') throw new AccountError(400, 'invalid_analytics_consent', 'Analytics preference must be on or off.');
+      if (ageBand(account.birthDate, this.now(), minimumAgeFor(account.countryCode)) !== 'adult' && input.analyticsOptIn) throw new AccountError(403, 'analytics_not_available', 'Product analytics is not available for this account.');
+      account.analyticsOptIn = input.analyticsOptIn;
+    }
     if ('displayName' in input) account.displayName = clean(input.displayName, MAX_NAME) || undefined;
     if ('phone' in input) {
       const phone = clean(input.phone, 20).replace(/[\s()-]/g, '');

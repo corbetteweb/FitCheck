@@ -5,6 +5,7 @@ import { PortraitService } from './content/portraits.ts';
 import { LabelScanService } from './content/labels.ts';
 import { PhotoScreeningService } from './content/screening.ts';
 import { parseStaffTokens } from './http.ts';
+import { INTELLIGENCE_OUTBOX_COLLECTION, IntelligenceOutbox } from './intelligence/service.ts';
 import { CASES_COLLECTION, DEFAULT_MODERATION_POLICY, ModerationService } from './moderation/service.ts';
 import { moderationHides, STYLIST_PROFILES_COLLECTION, StylistProfileService } from './profiles/service.ts';
 import { createApiServer } from './server.ts';
@@ -83,10 +84,18 @@ const profiles = new StylistProfileService(
 
 // Member accounts and device sessions (docs/accounts.md). Codes go out from the same sender as verification.
 const accounts = { service: new AccountService(email, () => new Date(), new Collection(ACCOUNTS_COLLECTION, backend)) };
+const intelligence = backend ? new IntelligenceOutbox(
+  new Collection(INTELLIGENCE_OUTBOX_COLLECTION, backend),
+  {
+    endpoint: process.env.ATINUDA_INTELLIGENCE_URL,
+    token: process.env.ATINUDA_INTELLIGENCE_TOKEN,
+  },
+) : undefined;
+if (!intelligence && production) console.warn('Cross-product Intelligence events disabled: durable DATA_STORE=firestore is required.');
 
 // Load saved records before answering any request.
-const [applicationCount, caseCount, profileCount, accountCount] = await Promise.all([verification.service.load(), moderation.service.load(), profiles.load(), accounts.service.load()]);
-console.log(`Data: ${storageLabel}; loaded ${applicationCount} applications, ${caseCount} moderation cases, ${profileCount} stylist profiles and ${accountCount} accounts.`);
+const [applicationCount, caseCount, profileCount, accountCount, intelligenceCount] = await Promise.all([verification.service.load(), moderation.service.load(), profiles.load(), accounts.service.load(), intelligence?.load() ?? Promise.resolve(0)]);
+console.log(`Data: ${storageLabel}; loaded ${applicationCount} applications, ${caseCount} moderation cases, ${profileCount} stylist profiles, ${accountCount} accounts and ${intelligenceCount} pending Intelligence events.`);
 if (!backend && production) console.warn('DATA_STORE is not firestore: applications and reports are lost whenever the server restarts.');
 
 /** Upkeep that runs outside requests: retry failed urgent alerts, apply retention, save. */
@@ -96,8 +105,10 @@ async function upkeep() {
     const removed = moderation.service.purgeExpired();
     if (removed) console.log(`Deleted ${removed} closed moderation cases past retention.`);
     const erased = accounts.service.purgeDeleted();
+    const delivery = await intelligence?.deliverDue();
+    if (delivery && (delivery.delivered || delivery.failed)) console.log(`Intelligence outbox: delivered ${delivery.delivered}, failed ${delivery.failed}.`);
     if (erased) console.log(`Erased ${erased} accounts whose deletion grace period ended.`);
-    await Promise.all([moderation.service.flush(), verification.service.flush(), accounts.service.flush()]);
+    await Promise.all([moderation.service.flush(), verification.service.flush(), accounts.service.flush(), intelligence?.flush()]);
   } catch (error) {
     console.error('Upkeep failed:', error);
   }
@@ -128,14 +139,14 @@ const screening = new PhotoScreeningService((url, init) => fetch(url, { ...init,
 
 const labelScanning = new LabelScanService((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) }), { apiKey: visionKey, accessToken, maxPerHour: Math.max(1, Number(process.env.LABEL_SCAN_MAX_PER_HOUR) || 60), endpoint: process.env.GOOGLE_VISION_ENDPOINT || undefined });
 const portraits = new PortraitService((url, init) => fetch(url, init), { endpoint: process.env.PORTRAIT_WORKER_URL || undefined, token: process.env.PORTRAIT_WORKER_TOKEN || undefined, maxPerHour: Math.max(1, Number(process.env.PORTRAIT_MAX_PER_HOUR) || 30) });
-const server = createApiServer({ corsOrigins, verification, moderation, care, screening, labelScanning, portraits, profiles, accounts }).listen(port, host, () => {
+const server = createApiServer({ corsOrigins, verification, moderation, care, screening, labelScanning, portraits, profiles, accounts, intelligence }).listen(port, host, () => {
   console.log(`Wearence API listening on http://${host}:${port}`);
 });
 
 // Cloud Run sends SIGTERM before stopping the server: save anything still pending first.
 process.once('SIGTERM', () => {
   server.close();
-  void Promise.all([verification.service.flush(), moderation.service.flush(), accounts.service.flush()])
+  void Promise.all([verification.service.flush(), moderation.service.flush(), accounts.service.flush(), intelligence?.flush()])
     .catch((error: unknown) => console.error('Could not save before stopping:', error))
     .finally(() => process.exit(0));
 });
