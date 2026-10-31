@@ -29,36 +29,7 @@ export type IntelligenceEventInput = {
   properties?: Record<string, string | number | boolean | null>;
 };
 
-export function outfitFlowId(draft: Pick<FitCheckDraft, 'images'>) {
-  const imageId = draft.images[0]?.id;
-  return imageId ? `flow:wearence:outfit:${imageId}` : undefined;
-}
-
-export function outfitEventId(flowId: string, suffix: string) {
-  return `evt:${flowId.replace(/^flow:/, '')}:${suffix.replace(/[^A-Za-z0-9._:-]/g, '-')}`;
-}
-
-export function outfitLifecycleEvent(
-  draft: FitCheckDraft,
-  eventName: 'flow.resumed' | 'flow.abandoned',
-  { at = new Date(), reason }: { at?: Date; reason?: string } = {},
-): IntelligenceEventInput | undefined {
-  const flowId = outfitFlowId(draft);
-  if (!flowId) return undefined;
-  const suffix = eventName === 'flow.resumed' ? `resumed-${at.getTime()}` : `abandoned-${at.getTime()}`;
-  return {
-    eventId: outfitEventId(flowId, suffix),
-    eventName,
-    occurredAt: at.toISOString(),
-    flowId,
-    correlationId: flowId,
-    properties: {
-      ...(reason ? { reason } : {}),
-      photoCount: draft.images.length,
-      garmentCount: draft.garments.length,
-    },
-  };
-}
+export { completedOutfitEvents, outfitEventId, outfitFlowId, outfitLifecycleEvent } from './outfitFlowEvents';
 
 export async function submitIntelligenceEvent(token: string, event: IntelligenceEventInput) {
   return apiCall('/intelligence/events', { method: 'POST', token, body: event, unavailable: 'Product analytics is unavailable.' });
