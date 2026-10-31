@@ -81,11 +81,11 @@ export function createWearenceEvent(input: {
 
 export class IntelligenceOutbox {
   private readonly records: Collection<Delivery>;
-  private readonly config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date };
+  private readonly config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date; canDeliver?: (event: WearenceIntelligenceEvent) => boolean };
 
   constructor(
     records: Collection<Delivery> = new Collection<Delivery>(INTELLIGENCE_OUTBOX_COLLECTION),
-    config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date } = {},
+    config: { endpoint?: string; token?: string; fetcher?: typeof fetch; now?: () => Date; canDeliver?: (event: WearenceIntelligenceEvent) => boolean } = {},
   ) {
     this.records = records;
     this.config = config;
@@ -103,6 +103,10 @@ export class IntelligenceOutbox {
   }
 
   async deliverDue() {
+    // Remove ineligible records even when upstream delivery is disabled.
+    for (const item of [...this.records.values()]) {
+      if (!this.config.canDeliver?.(item.event)) this.records.delete(item.id);
+    }
     if (!this.config.endpoint || !this.config.token) return { delivered: 0, failed: 0, disabled: true };
     const url = new URL(this.config.endpoint);
     if (url.protocol !== 'https:' && !['127.0.0.1', 'localhost'].includes(url.hostname)) throw new Error('ATINUDA_INTELLIGENCE_URL must use HTTPS');
@@ -111,6 +115,7 @@ export class IntelligenceOutbox {
     let delivered = 0;
     let failed = 0;
     for (const item of due) {
+      if (!this.config.canDeliver?.(item.event)) { this.records.delete(item.id); continue; }
       try {
         const response = await (this.config.fetcher ?? fetch)(url, {
           method: 'POST',
