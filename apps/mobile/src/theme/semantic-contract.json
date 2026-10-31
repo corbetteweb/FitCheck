@@ -1,0 +1,46 @@
+{
+  "contractVersion": "1.0.0",
+  "requiredColorRoles": [
+    "background",
+    "surface",
+    "foreground",
+    "muted",
+    "border",
+    "controlBorder",
+    "primary",
+    "primaryForeground",
+    "accent",
+    "focus",
+    "success",
+    "warning",
+    "danger"
+  ],
+  "optionalColorRoles": [
+    "elevated",
+    "secondary",
+    "secondaryForeground",
+    "accentForeground",
+    "successForeground",
+    "warningForeground",
+    "dangerForeground"
+  ],
+  "accessibility": {
+    "standardTextContrast": 4.5,
+    "largeTextContrast": 3,
+    "nonTextContrast": 3,
+    "focusIndicatorContrast": 3,
+    "minimumInteractiveTargetCssPx": 44,
+    "focusIndicatorMinCssPx": 2,
+    "reducedMotionRequired": true,
+    "colorAloneInsufficient": true
+  },
+  "interactionStates": [
+    "default",
+    "hover",
+    "focus",
+    "active",
+    "disabled",
+    "invalid"
+  ],
+  "rendererPolicy": "Semantic roles and accessibility requirements are shared; product palettes, typography families, shadows and platform renderers remain product-owned."
+}

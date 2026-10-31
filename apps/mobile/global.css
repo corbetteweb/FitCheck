@@ -15,6 +15,7 @@
   --color-primary: 77 48 35;
   --color-primary-foreground: 255 252 246;
   --color-accent: 151 78 44;
+  --color-focus: 151 78 44;
   --color-success: 52 113 78;
   --color-warning: 166 105 24;
   --color-danger: 176 55 45;
@@ -31,6 +32,7 @@
   --color-primary: 221 166 128;
   --color-primary-foreground: 31 24 20;
   --color-accent: 225 139 91;
+  --color-focus: 225 139 91;
   --color-success: 112 190 139;
   --color-warning: 230 177 78;
   --color-danger: 239 124 110;
