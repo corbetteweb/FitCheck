@@ -8,7 +8,8 @@ import { isolateProfilePortrait } from '@/features/photos/portraitService';
 import { apiEnabled } from '@/features/api/client';
 import { useSession } from '@/features/session/SessionContext';
 
-export function ProfilePortraitEditor({ originalUri, initial, height, onSave, onClose }: { originalUri: string; initial?: PortraitState; height: number; onSave: (portrait: PortraitState) => void; onClose: () => void }) {
+/** onUsePhoto confirms the original photo without a portrait; Cancel discards a newly chosen photo. */
+export function ProfilePortraitEditor({ originalUri, initial, isNewPhoto = false, height, onSave, onUsePhoto, onClose }: { originalUri: string; initial?: PortraitState; isNewPhoto?: boolean; height: number; onSave: (portrait: PortraitState) => void; onUsePhoto: () => void; onClose: () => void }) {
   const session = useSession();
   const [uri, setUri] = useState(initial?.uri);
   const [frame, setFrame] = useState<PortraitFrame>(portraitFrame(initial));
@@ -54,7 +55,8 @@ export function ProfilePortraitEditor({ originalUri, initial, height, onSave, on
           {apiEnabled && session.status === 'signed_in' ? <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} style={{ opacity: busy ? 0.5 : 1 }} className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3" onPress={() => void process()}><Text className="font-semibold text-primary-foreground">{busy ? 'Removing background…' : message ? 'Retry creating portrait' : 'Create brown-background portrait'}</Text></Pressable> : apiEnabled && session.status !== 'loading' ? <>
             <Text style={{ color: '#5A4F4C', fontSize: 13 }}>Sign in to create a portrait. Your original photo is unchanged.</Text>
             <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3" onPress={() => { onClose(); void session.switchAccount(); }}><Text className="font-semibold text-primary-foreground">Sign in to create portrait</Text></Pressable>
-          </> : <Text accessibilityRole="alert" style={{ color: '#5A4F4C', fontSize: 13 }}>{apiEnabled ? 'Checking your session…' : 'Portrait processing is not connected in this version of Wearence. Your original photo is unchanged.'}</Text>}
+          </> : <Text accessibilityRole="alert" style={{ color: '#5A4F4C', fontSize: 13 }}>{apiEnabled ? 'Checking your session…' : 'Background removal is not available in this version of Wearence. You can still use the photo as it is.'}</Text>}
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} style={{ opacity: busy ? 0.5 : 1 }} className="min-h-11 items-center justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={onUsePhoto}><Text style={{ color: '#38202F', fontWeight: '600' }}>{isNewPhoto ? 'Use this photo' : 'Keep original photo'}</Text></Pressable>
         </> : <>
           <Text style={{ color: '#38202F', fontSize: 14 }}>Frame your face and upper torso. Zoom: {Math.round(frame.zoom * 100)}%</Text>
           <View className="flex-row flex-wrap gap-2">

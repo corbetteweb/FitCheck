@@ -15,7 +15,7 @@ import { PhotoGallery } from '@/components/outfit/PhotoGallery';
 import { ScreenShell } from '@/components/ScreenShell';
 import { screeningNote } from '@/features/fitcheck/screening';
 import { describeAppError } from '@/features/errors/appError';
-import { fibersForMaterial, materialsInText } from '@/features/knowledge/graph';
+import { careGuideFor, fibersForMaterial, materialsInText } from '@/features/knowledge/graph';
 import { guidesForTaggedGarment } from '@/features/knowledge/garmentGuides';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 import { canShareFrom, closetOf, effectiveVisibility, type Visibility, visibilityNote } from '@/features/fitcheck/closets';
@@ -219,7 +219,7 @@ function GarmentKnowledge({ garment }: { garment: Parameters<typeof guidesForTag
 }
 
 function FabricCare({ garment }: { garment?: GarmentDraft }) {
-  const care = garment ? guidesForTaggedGarment(garment).find((guide) => guide.topic === 'care' || guide.topic === 'footwear') : undefined;
+  const care = garment ? careGuideFor(guidesForTaggedGarment(garment)) : undefined;
   const facts = [
     { symbol: '≋', label: 'Fabric', value: garment?.material || garment?.upperMaterial || 'Material not recorded' },
     { symbol: '✂', label: 'Construction', value: garment?.construction || 'Not recorded' },

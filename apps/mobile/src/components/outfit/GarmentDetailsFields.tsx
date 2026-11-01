@@ -1,4 +1,4 @@
-import { CONSTRUCTION_OPTIONS, FOOTWEAR_TYPES, SIZE_SYSTEMS, exactMaterialOption, selectedMaterialOptions, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '@fitcheck/catalog';
+import { CONSTRUCTION_OPTIONS, FOOTWEAR_TYPES, METAL_OPTIONS, SIZE_SYSTEMS, exactMaterialOption, selectedMaterialOptions, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '@fitcheck/catalog';
 import { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
@@ -74,6 +74,11 @@ export function GarmentDetailsFields({ garment, onChange }: { garment: GarmentDr
   return <View className="gap-3">
     {field('material', 'Materials / fiber blend', 'e.g. 95% polyester, 5% elastane')}
     {error ? <Text accessibilityRole="alert" className="text-danger">{error}</Text> : null}
+    {garment.category === 'Accessory' ? <View className="gap-2">
+      <Text className="font-semibold text-foreground">Metals</Text>
+      <View className="flex-row flex-wrap gap-2">{METAL_OPTIONS.map((name) => <Choice key={name} label={name} selected={selectedMaterials.includes(name)} onPress={() => addMaterial(name)} />)}</View>
+      <Text className="text-xs text-subtle">For frames, jewellery, watches, buckles and other hardware. Tap to add a metal to the materials above.</Text>
+    </View> : null}
     <Entry label="Find a material" value={query} onChange={findMaterial} placeholder="Polyester, rayon, lyocell, modal…" />
     <View className="flex-row flex-wrap gap-2">{searchMaterialOptions(query).map((name) => <Choice key={name} label={name} selected={selectedMaterials.includes(name)} onPress={() => addMaterial(name)} />)}</View>
     <Text className="text-xs text-subtle">Type a complete material name to select it automatically, or tap to add it. Edit the blend above. Percentages are optional; leave unknown amounts blank. You can also enter other materials.</Text>

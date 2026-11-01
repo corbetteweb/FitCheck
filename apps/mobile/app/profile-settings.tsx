@@ -30,6 +30,8 @@ export default function ProfileScreen() {
   const [checkMessage, setCheckMessage] = useState<string>();
   const [photoMessage, setPhotoMessage] = useState<string>();
   const [editingPortrait, setEditingPortrait] = useState(false);
+  /** A newly chosen photo, kept until the member confirms it in the portrait editor. */
+  const [pendingPhoto, setPendingPhoto] = useState<string>();
   const [choosingPhoto, setChoosingPhoto] = useState(false);
   const { height: viewportHeight } = useWindowDimensions();
   const [displayName, setDisplayName] = useState(account.displayName ?? '');
@@ -52,16 +54,29 @@ export default function ProfileScreen() {
     try {
       const uri = await pickOutfitPhoto('library');
       if (!uri) return;
-      const previous = account.profilePhotoUri;
-      const previousPortrait = account.profilePortrait?.uri;
-      account.setProfilePhoto(uri);
+      setPendingPhoto(uri);
       setEditingPortrait(true);
-      if (previousPortrait && previousPortrait !== previous) void deletePhoto(previousPortrait).catch(() => undefined);
-      if (previous && previous !== uri) void deletePhoto(previous).catch(() => undefined);
     } catch (error) {
       setPhotoMessage(error instanceof Error ? error.message : 'Could not choose that photo.');
     } finally { setChoosingPhoto(false); }
   };
+  /** Make the pending photo the profile photo, replacing the previous photo and portrait. */
+  const confirmPendingPhoto = () => {
+    if (!pendingPhoto) return;
+    const previous = account.profilePhotoUri;
+    const previousPortrait = account.profilePortrait?.uri;
+    account.setProfilePhoto(pendingPhoto);
+    setPendingPhoto(undefined);
+    if (previousPortrait && previousPortrait !== previous) void deletePhoto(previousPortrait).catch(() => undefined);
+    if (previous && previous !== pendingPhoto) void deletePhoto(previous).catch(() => undefined);
+  };
+  const closePortraitEditor = () => {
+    // Cancel keeps the previous photo; the unconfirmed one is discarded.
+    if (pendingPhoto) void deletePhoto(pendingPhoto).catch(() => undefined);
+    setPendingPhoto(undefined);
+    setEditingPortrait(false);
+  };
+  const editorPhoto = pendingPhoto ?? account.profilePhotoUri;
   const removeProfilePhoto = () => {
     const previous = account.profilePhotoUri;
     const portrait = account.profilePortrait?.uri;
@@ -155,8 +170,9 @@ export default function ProfileScreen() {
           <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full border border-control-border bg-surface px-5 py-3" onPress={() => setEditingPortrait(true)}><Text className="font-semibold text-foreground">Edit profile portrait</Text></Pressable>
           {account.profilePortrait ? <Pressable accessibilityRole="button" className="min-h-11 justify-center px-5 py-3" onPress={() => { const uri = account.profilePortrait?.uri; account.setProfilePortrait(undefined); if (uri && uri !== account.profilePhotoUri) void deletePhoto(uri).catch(() => undefined); }}><Text className="font-semibold text-foreground underline">Restore original photo</Text></Pressable> : null}
         </View> : null}
-        {editingPortrait && account.profilePhotoUri ? <ProfilePortraitEditor originalUri={account.profilePhotoUri} initial={account.profilePortrait} height={Math.min(360, Math.max(260, viewportHeight * 0.4))} onClose={() => setEditingPortrait(false)} onSave={(portrait) => {
+        {editingPortrait && editorPhoto ? <ProfilePortraitEditor originalUri={editorPhoto} initial={pendingPhoto ? undefined : account.profilePortrait} isNewPhoto={Boolean(pendingPhoto)} height={Math.min(360, Math.max(260, viewportHeight * 0.4))} onClose={closePortraitEditor} onUsePhoto={() => { confirmPendingPhoto(); setEditingPortrait(false); }} onSave={(portrait) => {
           const previous = account.profilePortrait?.uri;
+          confirmPendingPhoto();
           account.setProfilePortrait(portrait);
           setEditingPortrait(false);
           if (previous && previous !== portrait.uri && previous !== account.profilePhotoUri) void deletePhoto(previous).catch(() => undefined);

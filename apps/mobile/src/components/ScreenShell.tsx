@@ -1,3 +1,4 @@
+import { router, useSegments } from 'expo-router';
 import Head from 'expo-router/head';
 import type { ReactNode, Ref } from 'react';
 import { Image, type ImageSourcePropType, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
@@ -6,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { brand } from '@/config/brand';
 
 import { OfflineBanner } from './OfflineBanner';
+import { Pressable } from './Pressable';
 import { useMainNavClearance } from './FloatingMainNav';
 import { PersistentMainNav } from './PersistentMainNav';
 
@@ -24,6 +26,10 @@ type ScreenShellProps = {
 
 export function ScreenShell({ eyebrow, title, description, children, scrollRef, header = true, backdrop }: ScreenShellProps) {
   const navClearance = useMainNavClearance();
+  const first = useSegments()[0] as string | undefined;
+  // Back lives in the page, not the global header. Main tabs have none, settings has Close, and
+  // pages that draw their own header (material, outfit details) place their own Back.
+  const showBack = header && first !== '(tabs)' && first !== 'profile-settings' && router.canGoBack();
   return (
     // No bottom edge: content scrolls under the floating nav and the home indicator, and the
     // scroll padding below keeps the last item reachable.
@@ -53,6 +59,11 @@ export function ScreenShell({ eyebrow, title, description, children, scrollRef, 
           showsVerticalScrollIndicator={false}
         >
           <View role="main" className="gap-7">
+            {showBack ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Go back" className="-mb-4 min-h-11 justify-center self-start" onPress={() => router.back()}>
+                <Text className="text-base font-medium text-foreground">‹ Back</Text>
+              </Pressable>
+            ) : null}
             {header ? (
               <View className="gap-3 border-b border-border pb-5">
                 {eyebrow ? <Text className="text-xs font-bold uppercase tracking-widest text-accent">{eyebrow}</Text> : null}
