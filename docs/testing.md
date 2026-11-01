@@ -55,3 +55,26 @@ curl -s -X DELETE "$API/admin/sample-stylists" -H "Authorization: Bearer $TOKEN"
 ```
 
 Remove the samples before launch.
+
+## Preview builds
+
+`apps/mobile/.eas/workflows/build-preview.yml` runs on Expo's servers on every push to `main`
+that changes the app. It deploys the web preview (alias `preview`), builds an Android preview
+APK, and builds an iOS Simulator preview. Find the runs on expo.dev under the Wearence project →
+Workflows.
+
+### iPhone builds
+
+The Simulator build can't be installed on a phone. An iPhone build uses the same `preview`
+profile with internal (ad hoc) distribution, which needs an Apple Developer account and each
+test iPhone registered with it. Set this up once, from `apps/mobile` on a computer:
+
+1. `npx eas-cli@latest device:create` and open the link on each test iPhone to register it.
+2. `npm run build:ios:preview` and sign in to the Apple Developer account when asked. EAS creates
+   the signing certificate and provisioning profile and stores them for later builds.
+
+After that, build from expo.dev → Workflows → **Build Wearence iPhone Preview** → Run
+(`.eas/workflows/build-ios-device.yml`), or run `npx eas-cli@latest workflow:run
+build-ios-device.yml`. Install from the build page's link or QR code on a registered iPhone. A
+newly registered iPhone needs a new build before it can install. This workflow has no push
+trigger, so `main` keeps building without Apple credentials.

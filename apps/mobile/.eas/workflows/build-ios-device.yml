@@ -1,0 +1,13 @@
+name: Build Wearence iPhone Preview
+
+# Run by hand (expo.dev → Workflows → Run, or `npx eas-cli@latest workflow:run build-ios-device.yml`).
+# It has no push trigger: an iPhone build needs Apple signing credentials stored in EAS, and the
+# main-branch preview workflow must keep working without them. See docs/testing.md.
+
+jobs:
+  build_ios_device:
+    name: Build iPhone Preview (internal distribution)
+    type: build
+    params:
+      platform: ios
+      profile: preview
