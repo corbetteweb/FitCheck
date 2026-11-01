@@ -12,6 +12,7 @@ import { PreferencesProvider } from '@/features/preferences/PreferencesContext';
 import { EnforcementProvider } from '@/features/safety/EnforcementContext';
 import { ReportsProvider } from '@/features/safety/ReportsContext';
 import { needsLaunchScreen, SessionProvider, useSession } from '@/features/session/SessionContext';
+import { useDocumentScrollReset } from '@/features/web/useDocumentScrollReset';
 import { SocialProvider } from '@/features/social/SocialContext';
 
 /** Screens open before signing in; everything else waits for the launch screen (docs/accounts.md). */
@@ -28,6 +29,7 @@ function SessionGate() {
 
 
 export default function RootLayout() {
+  useDocumentScrollReset();
   return (
     <DeviceSessionProvider>
     <AccountProvider>
@@ -41,7 +43,7 @@ export default function RootLayout() {
               <SessionGate />
               <Stack screenOptions={{
                 headerShown: true,
-                header: ({ route, back }) => <AppHeader isSettings={route.name === 'profile-settings'} canGoBack={Boolean(back) && route.name !== '(tabs)'} contentNavigation={route.name === 'knowledge/material/[id]' || route.name === 'fit/[id]'} />,
+                header: ({ route }) => <AppHeader isSettings={route.name === 'profile-settings'} />,
               }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />

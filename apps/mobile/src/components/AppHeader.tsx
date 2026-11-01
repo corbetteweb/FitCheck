@@ -11,7 +11,8 @@ const PLUM = '#38202F';
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' });
 
 /** One branded header for every screen, including modal and settings views. */
-export function AppHeader({ isSettings, canGoBack = false, contentNavigation = false }: { isSettings: boolean; canGoBack?: boolean; contentNavigation?: boolean }) {
+/** Back is never here: pages place it in their own content (ScreenShell, material and outfit pages). */
+export function AppHeader({ isSettings }: { isSettings: boolean }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const narrow = width < 360;
@@ -74,13 +75,6 @@ export function AppHeader({ isSettings, canGoBack = false, contentNavigation = f
           )}
         </Pressable>
       </View>
-      {canGoBack && !isSettings && !contentNavigation ? (
-        <View style={styles.backRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backAction} onPress={() => router.back()}>
-            <Text style={styles.backLabel}>‹ Back</Text>
-          </Pressable>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -94,7 +88,4 @@ const styles = StyleSheet.create({
   menuAction: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   menuLine: { width: 24, height: 2, borderRadius: 1, backgroundColor: PLUM },
   closeLabel: { color: PLUM, fontSize: 15, fontWeight: '600' },
-  backRow: { width: '100%', maxWidth: 1200, alignSelf: 'center', paddingHorizontal: 12 },
-  backAction: { minHeight: 44, paddingHorizontal: 8, alignSelf: 'flex-start', justifyContent: 'center' },
-  backLabel: { color: PLUM, fontSize: 16, fontWeight: '500' },
 });

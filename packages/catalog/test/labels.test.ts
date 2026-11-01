@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONSTRUCTION_OPTIONS, MATERIAL_OPTIONS, exactMaterialOption, selectedMaterialOptions, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '../src/labels.ts';
+import { CONSTRUCTION_OPTIONS, MATERIAL_OPTIONS, METAL_OPTIONS, exactMaterialOption, selectedMaterialOptions, materialPercentageError, parseClothingLabel, searchMaterialOptions } from '../src/labels.ts';
 
 test('label parsing offers an exact brand and readable fields without guessing a product', () => {
   const result = parseClothingLabel('NIKE\nSIZE: 10\nSTYLE: AB123\nMade in Vietnam\n95% Polyester\n5% Elastane\nMachine wash cold');
@@ -54,4 +54,14 @@ test('typed blends select every recognized option once and preserve specific woo
   assert.deepEqual(selectedMaterialOptions('Rayon / viscose'), ['Rayon / viscose']);
   assert.deepEqual(selectedMaterialOptions('cottonlike, woolly, unknown'), []);
   assert.deepEqual(selectedMaterialOptions(''), []);
+});
+
+test('metals are material choices with their common spellings', () => {
+  for (const metal of METAL_OPTIONS) assert.ok(MATERIAL_OPTIONS.includes(metal), metal);
+  assert.deepEqual(searchMaterialOptions('titan'), ['Titanium']);
+  assert.equal(exactMaterialOption('aluminum'), 'Aluminium');
+  assert.equal(exactMaterialOption('925 silver'), 'Sterling silver');
+  assert.deepEqual(selectedMaterialOptions('Acrylic, titanium'), ['Acrylic', 'Titanium']);
+  assert.deepEqual(selectedMaterialOptions('Gold plated brass'), ['Gold-plated', 'Brass']);
+  assert.deepEqual(selectedMaterialOptions('Sterling silver, stainless steel'), ['Stainless steel', 'Sterling silver']);
 });

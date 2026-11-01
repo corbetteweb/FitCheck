@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { materialFibers } from '@fitcheck/catalog';
 
-import { fibersForMaterial, findMaterial, guides, guidesForGarment, materials, materialsInText, TOPIC_LABELS, type GuideTopic } from '../src/features/knowledge/graph.ts';
+import { careGuideFor, fibersForMaterial, findMaterial, guides, guidesForGarment, guidesForMaterial, materials, materialsInText, TOPIC_LABELS, type GuideTopic } from '../src/features/knowledge/graph.ts';
 
 test('graph links are valid and every material has guidance', () => {
   const ids = new Set(materials.map((material) => material.id));
@@ -53,4 +53,21 @@ test('materials link to the sourced fibre records, and every link resolves', () 
   const wool = fibersForMaterial(findMaterial('wool')!);
   assert.deepEqual(wool.map((fiber) => fiber.id), ['material-wool', 'material-merino-wool']);
   assert.ok(wool.every((fiber) => fiber.sources.length > 0), 'linked fibres carry citations');
+});
+
+test('acrylic and metals have their own description and care', () => {
+  assert.deepEqual(materialsInText('Acrylic, titanium, Other / unknown').map((m) => m.id), ['acrylic', 'frame-metal']);
+  assert.deepEqual(materialsInText('Gold-plated brass').map((m) => m.id), ['frame-metal']);
+  assert.equal(guidesForMaterial('acrylic')[0]?.id, 'care-acrylic');
+  assert.ok(guidesForMaterial('frame-metal').some((guide) => guide.id === 'care-metals'));
+  assert.equal(findMaterial('frame-metal')?.family, 'metal');
+  for (const id of ['acrylic', 'frame-metal']) assert.doesNotMatch(findMaterial(id)!.summary, /Explore the sourced|Follow the complete/);
+});
+
+test('a garment shows care for its kind before generic fabric care', () => {
+  const sunglasses = guidesForGarment({ category: 'Accessory', material: 'Acrylic, titanium', brandSpecialties: ['eyewear'] });
+  assert.equal(careGuideFor(sunglasses)?.topic, 'eyewear');
+  assert.equal(careGuideFor(guidesForGarment({ category: 'Top', material: 'Acrylic' }))?.id, 'care-acrylic');
+  assert.equal(careGuideFor(guidesForGarment({ category: 'Accessory', material: 'Sterling silver' }))?.id, 'care-metals');
+  assert.equal(careGuideFor([]), undefined);
 });

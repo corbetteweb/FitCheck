@@ -4,7 +4,17 @@ import type { Brand } from './types.ts';
 
 export const FOOTWEAR_TYPES = ['Sneakers', 'Boots', 'Sandals', 'Loafers', 'Dress shoes', 'Heels', 'Flats', 'Slippers'] as const;
 export const SIZE_SYSTEMS = ['US', 'UK', 'EU', 'CM', 'Other'] as const;
-export const MATERIAL_OPTIONS = [...materialFibers.map((fiber) => fiber.name === 'Viscose' ? 'Rayon / viscose' : fiber.name), 'Hemp', 'Cashmere', 'Leather', 'Suede', 'Rubber', 'EVA', 'Other / unknown'];
+/** Metals for accessories (frames, jewellery, watches, buckles), with the spellings people type. */
+export const METAL_OPTIONS = ['Titanium', 'Stainless steel', 'Sterling silver', 'Silver-plated', 'Gold', 'Gold-plated', 'Brass', 'Aluminium', 'Other metal'];
+const METAL_ALIASES: Record<string, string[]> = {
+  Titanium: ['beta titanium'],
+  'Stainless steel': ['steel', 'surgical steel'],
+  'Sterling silver': ['silver', '925 silver'],
+  'Silver-plated': ['silver plated'],
+  'Gold-plated': ['gold plated', 'gold vermeil'],
+  Aluminium: ['aluminum'],
+};
+export const MATERIAL_OPTIONS = [...materialFibers.map((fiber) => fiber.name === 'Viscose' ? 'Rayon / viscose' : fiber.name), 'Hemp', 'Cashmere', 'Leather', 'Suede', 'Rubber', 'EVA', ...METAL_OPTIONS, 'Other / unknown'];
 /** Fabric structure is recorded apart from fiber content: satin can be polyester, denim can be a blend. */
 export const CONSTRUCTION_OPTIONS = fabricConstructions.map((construction) => construction.name);
 export type LabelDetails = { text: string; brands: Brand[]; material?: string; size?: string; styleCode?: string; madeIn?: string; careText?: string };
@@ -41,7 +51,7 @@ export function materialPercentageError(value = ''): string | undefined {
 
 function materialAliases(name: string) {
   const fiber = materialFibers.find((item) => item.name === name || (item.name === 'Viscose' && name === 'Rayon / viscose'));
-  return [name, ...(fiber ? [fiber.name, ...fiber.aliases] : [])];
+  return [name, ...(fiber ? [fiber.name, ...fiber.aliases] : []), ...(METAL_ALIASES[name] ?? [])];
 }
 
 /** Complete names and aliases only: a partial search must not change the blend. */
