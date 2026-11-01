@@ -113,8 +113,6 @@ export const garmentImages: GarmentImage[] = [
   { assetId: 'elastane-leggings', alt: 'Black elastane stretch leggings, laid flat on a tan background', materialId: 'elastane', license: fireflyLicense },
   { assetId: 'velvet-jacket', alt: 'A green velvet blazer on a hanger against a tan wall', materialId: 'velvet', license: fireflyLicense },
   { assetId: 'shearling-coat', alt: 'A light brown shearling coat on a hanger against a tan wall', materialId: 'shearling', license: fireflyLicense },
-  // Replaced on the Leather page by the tan-background jacket; kept for other uses.
-  { assetId: 'leather-jacket', alt: 'An oxblood leather motorcycle jacket on a wooden workbench', license: fireflyLicense },
 ];
 
 /** The garment photo for a material's page, if there is one. */

@@ -18,13 +18,13 @@ SIZES = {"mobile": 480, "tablet": 960, "large": 1600}
 # Garment photos are shown at most ~320pt wide, so they need no large variant.
 GARMENT_SIZES = {"mobile": 480, "tablet": 960}
 # Firefly source file -> short output name (garment-<name>-<size>.webp).
+# Leave out generated images that show real brand logos or labels.
 GARMENTS = {
     "Firefly_A picture of  just a brown silk shirt with a plain tan colored background 860912.png": "silk-shirt",
     "Firefly_A picture of  just a brown wool sweater with a plain tan colored background 860912.png": "wool-sweater",
     "Firefly_A picture of  just a green velvet jacket with a plain tan colored background 860912.png": "velvet-jacket",
     "Firefly_A picture of  just a light brown Shearling Coat with a plain tan colored background 860912.png": "shearling-coat",
     "Firefly_A picture of  just a purple seude jacket with a plain tan colored background 860912.png": "suede-jacket",
-    "Firefly_A picture of a Schott ox blood colored leather motorcycle jacket 860912.png": "leather-jacket",
     "Firefly_A picture of blue denim jeans and plain tan colored background 860912.png": "denim-jeans",
     "Firefly_A product photo of just a burnt orange nylon ripstop windbreaker with a hood, laid fl 860912.png": "nylon-windbreaker",
     "Firefly_A product photo of just a loose oatmeal-colored linen button-up shirt with natural so 860912.png": "linen-shirt",
