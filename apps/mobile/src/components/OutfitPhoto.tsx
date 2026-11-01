@@ -14,7 +14,7 @@ export function OutfitPhoto({ uri, className, compactFallback = false, ...props 
 
   if (!uri || failed) {
     return (
-      <View className={`items-center justify-center bg-muted ${compactFallback ? 'p-3' : 'p-6'} ${className ?? ''}`} accessibilityRole="image" accessibilityLabel="Photo not available">
+      <View className={`items-center justify-center bg-muted ${compactFallback ? 'p-3' : 'p-6'} ${className ?? ''}`} style={props.style} accessibilityRole="image" accessibilityLabel="Photo not available">
         <Text className="text-center text-sm font-semibold text-foreground">Photo not available</Text>
         {!compactFallback ? <Text className="mt-1 text-center text-xs leading-5 text-subtle">This photo is no longer on this device.</Text> : null}
       </View>

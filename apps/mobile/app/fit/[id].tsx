@@ -92,7 +92,7 @@ export default function FitDetailScreen() {
 
             <View className="flex-row items-start gap-3 pr-4 pb-5" onLayout={(event) => { photoTop.current.gallery = event.nativeEvent.layout.y; }}>
               <View style={{ width: '42%' }}>
-                <PhotoGallery images={fit.images} garments={fit.garments} selectedGarmentId={highlighted} onSelectGarment={setHighlighted} showGarmentPicker={false} compact />
+                <PhotoGallery images={fit.images} garments={fit.garments} selectedGarmentId={highlighted} onSelectGarment={setHighlighted} showGarmentPicker={false} compact flushSide="left" />
               </View>
               <View className="flex-1 gap-2">
                 <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontFamily: SERIF, fontSize: 42, color: MAUVE }}>01.</Text>
@@ -263,7 +263,8 @@ function GarmentEditorial({ garment, index, images, selected, onShow }: { garmen
   ].filter(Boolean);
   return (
     <View className="gap-3">
-      <View className="flex-row items-center pl-4 pr-3">
+      {/* The photo runs to the right edge of the section, so its right corners are square. */}
+      <View className={photo ? 'flex-row items-center pl-4' : 'flex-row items-center pl-4 pr-3'}>
         <View style={{ flex: 1, zIndex: 1, marginRight: photo ? -12 : 0 }}>
           <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontFamily: SERIF, fontSize: 44, color: PAPER, alignSelf: 'flex-end', marginRight: 18 }}>{String(index + 2).padStart(2, '0')}.</Text>
           <View className="gap-2 rounded-lg p-3" style={{ backgroundColor: PAPER, borderWidth: selected ? 2 : 0, borderColor: '#B79AA5' }}>
@@ -274,7 +275,7 @@ function GarmentEditorial({ garment, index, images, selected, onShow }: { garmen
             <Pressable accessibilityRole="button" accessibilityLabel={'Details and care for ' + garmentName(garment)} accessibilityState={{ expanded }} className="min-h-11 justify-center" onPress={() => setExpanded(!expanded)}><Text style={{ color: MAUVE, fontWeight: '600', fontSize: 12 }}>{expanded ? 'Hide details −' : 'Details & care +'}</Text></Pressable>
           </View>
         </View>
-        {photo ? <View style={{ width: '43%', borderRadius: 8, overflow: 'hidden', backgroundColor: PAPER }}><OutfitPhoto uri={photo.uri} compactFallback resizeMode="cover" className="aspect-[4/5] w-full" accessibilityRole="image" accessibilityLabel={'Outfit photo tagged with ' + garmentName(garment)} /></View> : null}
+        {photo ? <View style={{ width: '43%', borderTopLeftRadius: 8, borderBottomLeftRadius: 8, overflow: 'hidden', backgroundColor: PAPER }}><OutfitPhoto uri={photo.uri} compactFallback resizeMode="cover" className="aspect-[4/5] w-full" accessibilityRole="image" accessibilityLabel={'Outfit photo tagged with ' + garmentName(garment)} /></View> : null}
       </View>
       {expanded ? <View className="mx-4 gap-2 rounded-lg p-4" style={{ backgroundColor: PAPER }}>
         <Text style={{ color: INK, fontSize: 13 }}>Category: {garment.category}</Text>
