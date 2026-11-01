@@ -153,13 +153,15 @@ type GalleryProps = {
   /** The editorial detail view provides its garment picker in the adjacent look summary. */
   showGarmentPicker?: boolean;
   compact?: boolean;
+  /** The side that sits against the edge of its container: those corners are square, not rounded. */
+  flushSide?: 'left' | 'right';
 };
 
 /**
  * An outfit's photos with the tagged garments marked. Selecting a garment (here, on a
  * marker, or from its details elsewhere) highlights it and switches to its photo.
  */
-export function PhotoGallery({ images, garments, selectedGarmentId, onSelectGarment, showGarmentPicker = true, compact = false }: GalleryProps) {
+export function PhotoGallery({ images, garments, selectedGarmentId, onSelectGarment, showGarmentPicker = true, compact = false, flushSide }: GalleryProps) {
   const [activeId, setActiveId] = useState(images[0]?.id);
   const [layout, setLayout] = useState<Layout>({ width: 0, height: 0 });
   const [announcement, setAnnouncement] = useState('');
@@ -183,13 +185,14 @@ export function PhotoGallery({ images, garments, selectedGarmentId, onSelectGarm
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedGarmentId]);
 
-  if (!active) return <OutfitPhoto compactFallback={compact} uri={undefined} className="aspect-[3/4] w-full rounded-card" />;
+  const flush = flushSide === 'left' ? { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 } : flushSide === 'right' ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : undefined;
+  if (!active) return <OutfitPhoto compactFallback={compact} uri={undefined} className="aspect-[3/4] w-full rounded-card" style={flush} />;
   const activeIndex = images.indexOf(active);
   const onPhoto = garmentsOnImage(garments, active.id, images);
 
   return (
     <View className="gap-3">
-      <View className="relative overflow-hidden rounded-card bg-muted" onLayout={(event) => setLayout(event.nativeEvent.layout)}>
+      <View className="relative overflow-hidden rounded-card bg-muted" style={flush} onLayout={(event) => setLayout(event.nativeEvent.layout)}>
         <OutfitPhoto compactFallback={compact} uri={active.uri} resizeMode="cover" className="aspect-[3/4] w-full" accessibilityRole="image" accessibilityLabel={imageLabel(active, activeIndex, images.length)} />
         {onPhoto.map(({ garment, number, tag }) => (
           <TagMarker
