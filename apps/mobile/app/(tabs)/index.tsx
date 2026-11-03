@@ -7,7 +7,7 @@ import { FeatureCard } from '@/components/FeatureCard';
 import { GuideCard } from '@/components/knowledge/GuideCard';
 import { PostCard } from '@/components/PostCard';
 import { ScreenShell } from '@/components/ScreenShell';
-import { CreatorRow } from '@/components/social/CreatorRow';
+import { SuggestedCreatorCard } from '@/components/social/SuggestedCreatorCard';
 import { brand } from '@/config/brand';
 import { byNewest, editorialPosts, posts } from '@/features/feed/posts';
 import { describeReason, rankPosts } from '@/features/feed/ranking';
@@ -17,12 +17,13 @@ import { usePreferences, useRankingSignals } from '@/features/preferences/Prefer
 import { useEnforcement } from '@/features/safety/EnforcementContext';
 import { creators, findCreator } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
+import { rankSuggestions } from '@/features/social/suggestions';
 
 const EDITORS_PICKS = 3;
 
 export default function HomeScreen() {
   const { followingIds, statusFor, isHydrated } = useSocial();
-  const { interestsPromptDone, dismissInterestsPrompt, isHydrated: preferencesHydrated } = usePreferences();
+  const { interestsPromptDone, dismissInterestsPrompt, isHydrated: preferencesHydrated, styleInterests } = usePreferences();
   const signals = useRankingSignals();
   const feed = rankPosts(posts.filter((post) => followingIds.includes(post.creatorId)), signals);
   // Never leave Home empty: without followed posts, show the editors' picks instead.
@@ -30,7 +31,7 @@ export default function HomeScreen() {
   const reasonFor = (item: (typeof feed)[number]) => describeReason(item.reason, findCreator(item.post.creatorId)?.displayName);
   const { isBlocked } = useSocial();
   const { isUnavailable } = useEnforcement();
-  const suggestions = creators.filter((creator) => statusFor(creator.id) === 'none' && !isBlocked(creator.id) && !isUnavailable(creator.id));
+  const suggestions = rankSuggestions(creators.filter((creator) => statusFor(creator.id) === 'none' && !isBlocked(creator.id) && !isUnavailable(creator.id)), styleInterests);
   const { closetOutfits } = useFitCheck();
   const careTip = careTipFor(closetOutfits.flatMap((fit) => fit.garments));
 
@@ -70,7 +71,7 @@ export default function HomeScreen() {
         {suggestions.length ? (
           <View className="gap-3">
             <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Creators to follow</Text>
-            {suggestions.map((creator) => <CreatorRow key={creator.id} creator={creator} />)}
+            {suggestions.map((creator) => <SuggestedCreatorCard key={creator.id} creator={creator} interests={styleInterests} />)}
           </View>
         ) : null}
         <View className="gap-3">
