@@ -42,6 +42,16 @@ const ACI_MICROFIBERS = {
   authority: 'industry_authority' as const,
 };
 
+/** Sourced care references, shared with knowledge guides so they cite the same records. */
+export const careSources = {
+  ftcCareLabeling: FTC,
+  ugaFiberTypes: UGA_FIBERS,
+  ugaUnderstandFibers: UGA_UNDERSTAND,
+  woolmarkWash: WOOLMARK_WASH,
+  woolmarkCare: WOOLMARK_CARE,
+  aciMicrofibers: ACI_MICROFIBERS,
+};
+
 export const materialFibers: MaterialFiber[] = [
   {
     id: 'material-cotton',
@@ -49,8 +59,8 @@ export const materialFibers: MaterialFiber[] = [
     aliases: [],
     family: 'natural',
     source: 'plant',
-    properties: { absorbency: 'high', wrinkleResistance: 'low to moderate', heatSensitivity: 'varies by finish and garment construction' },
-    guidance: { wash: 'Follow the garment care label; construction, dye, and finish affect safe temperature and cycle.' },
+    properties: { absorbency: 'high', wrinkleResistance: 'low to moderate', heatSensitivity: 'low; tolerates a hot iron (up to 200°C)' },
+    guidance: { wash: 'Usually machine washable at 30–60°C depending on dye and finish; hot washes and dryers can shrink it.', ironing: 'Hot iron, best while slightly damp.' },
     sources: [FTC, UGA_FIBERS],
   },
   {
@@ -59,8 +69,8 @@ export const materialFibers: MaterialFiber[] = [
     aliases: ['flax'],
     family: 'natural',
     source: 'plant',
-    properties: { absorbency: 'high', wrinkleResistance: 'low', heatSensitivity: 'varies by finish and garment construction' },
-    guidance: { wash: 'Follow the garment care label; untreated linen can shrink.', longevity: 'Avoid assuming all linen garments tolerate high heat.' },
+    properties: { absorbency: 'high', wrinkleResistance: 'low', heatSensitivity: 'low; tolerates a hot iron (up to 200°C)' },
+    guidance: { wash: 'Wash at 30–40°C; untreated linen can shrink in hot water.', ironing: 'Hot iron while damp.', longevity: 'Creases soften with wear; pressing sharp creases repeatedly in the same place weakens the fibre.' },
     sources: [FTC, UGA_FIBERS],
   },
   {
@@ -95,7 +105,7 @@ export const materialFibers: MaterialFiber[] = [
     family: 'natural',
     source: 'animal',
     properties: { absorbency: 'good', elasticity: 'moderate', heatSensitivity: 'high' },
-    guidance: { wash: 'Treat as delicate and follow the garment care label.', longevity: 'Avoid strong alkalinity, high heat, and prolonged sunlight.' },
+    guidance: { wash: 'Hand wash cool with a mild detergent, or dry clean when labelled; never use chlorine bleach.', longevity: 'Avoid strong alkalinity, high heat, and prolonged sunlight.' },
     sources: [FTC, UGA_FIBERS],
   },
   {
@@ -115,7 +125,7 @@ export const materialFibers: MaterialFiber[] = [
     family: 'regenerated',
     source: 'cellulose',
     properties: { absorbency: 'high', elasticity: 'moderate', wrinkleResistance: 'moderate' },
-    guidance: { wash: 'Use garment-specific care instructions rather than inheriting traditional rayon rules.' },
+    guidance: { wash: 'Wash cool to 40°C on a gentle cycle; modal shrinks less than standard viscose.' },
     sources: [FTC, LENZING],
   },
   {
@@ -125,7 +135,7 @@ export const materialFibers: MaterialFiber[] = [
     family: 'regenerated',
     source: 'cellulose',
     properties: { absorbency: 'high', elasticity: 'moderate', wrinkleResistance: 'moderate' },
-    guidance: { wash: 'Follow garment-specific care instructions; finishing, blends, and construction can change appropriate care.' },
+    guidance: { wash: 'Wash cool and gentle, inside out, without overloading the machine, to avoid surface fuzz (fibrillation).' },
     sources: [FTC, LENZING],
   },
   {
@@ -136,7 +146,7 @@ export const materialFibers: MaterialFiber[] = [
     source: 'petrochemical',
     properties: { absorbency: 'low', wrinkleResistance: 'high', heatSensitivity: 'high', pillingTendency: 'possible' },
     guidance: {
-      wash: 'Follow the care label and pretreat oily stains where appropriate.',
+      wash: 'Wash at 30–40°C and pretreat oily stains, which cling to polyester.',
       ironing: 'Use lower heat when the care label permits ironing.',
       environmental: 'When the care label permits, colder water and shorter/gentler cycles may reduce microfiber shedding.',
     },
@@ -149,7 +159,7 @@ export const materialFibers: MaterialFiber[] = [
     family: 'synthetic',
     source: 'petrochemical',
     properties: { absorbency: 'low', elasticity: 'good', heatSensitivity: 'high', abrasionSensitivity: 'low' },
-    guidance: { wash: 'Favor lower heat and follow the garment care label.', environmental: 'Gentler laundering may reduce microfiber shedding when permitted by the label.' },
+    guidance: { wash: 'Wash cool to warm and avoid hot dryers; a hot iron melts nylon.', environmental: 'Gentler laundering may reduce microfiber shedding when permitted by the label.' },
     sources: [FTC, UGA_FIBERS, ACI_MICROFIBERS],
   },
   {
@@ -159,7 +169,7 @@ export const materialFibers: MaterialFiber[] = [
     family: 'synthetic',
     source: 'petrochemical',
     properties: { absorbency: 'low', wrinkleResistance: 'high', heatSensitivity: 'high', pillingTendency: 'possible' },
-    guidance: { wash: 'Use gentle/lower-temperature care when the garment label permits.', environmental: 'Gentler laundering may reduce microfiber shedding when permitted by the label.' },
+    guidance: { wash: 'Wash cool on a gentle cycle and dry flat; heat stretches acrylic or sets it out of shape.', environmental: 'Gentler laundering may reduce microfiber shedding when permitted by the label.' },
     sources: [FTC, UGA_FIBERS, ACI_MICROFIBERS],
   },
   {
@@ -169,7 +179,7 @@ export const materialFibers: MaterialFiber[] = [
     family: 'synthetic',
     source: 'petrochemical',
     properties: { elasticity: 'very high', heatSensitivity: 'high' },
-    guidance: { wash: 'Care for blends according to the complete garment composition and manufacturer care label.' },
+    guidance: { wash: 'Wash cool and line dry; chlorine, hot dryers and oils break elastane down. In blends, care for the main fibre too.' },
     sources: [FTC, UGA_FIBERS],
   },
   {
@@ -179,7 +189,7 @@ export const materialFibers: MaterialFiber[] = [
     family: 'synthetic',
     source: 'petrochemical',
     properties: { absorbency: 'very low', heatSensitivity: 'very high', abrasionSensitivity: 'low' },
-    guidance: { ironing: 'Avoid high heat; 100% olefin can be damaged by ironing.', wash: 'Follow the garment care label.' },
+    guidance: { ironing: 'Avoid high heat; 100% olefin can be damaged by ironing.', wash: 'Wash cool and line dry or tumble dry on low.' },
     sources: [FTC, UGA_UNDERSTAND],
   },
   {

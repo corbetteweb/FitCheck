@@ -15,6 +15,8 @@ export type Post = {
   reaction?: string;
   /** Set by moderation; removed posts never rank and render as a placeholder. */
   moderationStatus?: 'visible' | 'removed';
+  /** Photos of garments named in the post (GARMENT_ASSETS keys), used as samples of a creator's looks. */
+  garmentAssetIds?: string[];
 };
 
 export const POST_KIND_LABELS: Record<PostKind, string> = {
@@ -49,8 +51,8 @@ export const posts: Post[] = [
   { id: 'ed-collection-made-to-last', creatorId: EDITORIAL_CREATOR_ID, kind: 'collection', title: 'Made to last: the autumn edit', summary: 'Garments chosen for construction quality, repairability and years of use.', styleTags: ['craft', 'workwear', 'minimalist'], publishedAt: '2026-09-21' },
   { id: 'ed-collection-passed-down', creatorId: EDITORIAL_CREATOR_ID, kind: 'collection', title: 'Passed down', summary: 'Heirlooms carrying family, cultural and personal history.', styleTags: ['vintage'], publishedAt: '2026-09-16' },
   { id: 'ed-collection-athletic', creatorId: EDITORIAL_CREATOR_ID, kind: 'collection', title: 'Built to move', summary: 'Athletic pieces that hold up to training, washing and years of wear.', styleTags: ['athletic', 'streetwear'], publishedAt: '2026-09-15' },
-  { id: 'look-maya-1', creatorId: 'creator-maya', kind: 'outfit', title: 'Vintage layers for a cool evening', summary: 'Thrifted wool blazer · repaired denim · leather loafers', styleTags: ['vintage', 'layering', 'denim'], publishedAt: '2026-09-30', reaction: 'Great reuse · 24' },
-  { id: 'look-andre-1', creatorId: 'creator-andre', kind: 'outfit', title: 'Workwear that gets better with age', summary: 'Canvas chore coat · heavyweight tee · selvedge denim', styleTags: ['workwear', 'denim', 'menswear'], publishedAt: '2026-09-29', reaction: 'Great fit · 18' },
+  { id: 'look-maya-1', creatorId: 'creator-maya', kind: 'outfit', title: 'Vintage layers for a cool evening', summary: 'Thrifted wool blazer · repaired denim · leather loafers', styleTags: ['vintage', 'layering', 'denim'], publishedAt: '2026-09-30', reaction: 'Great reuse · 24', garmentAssetIds: ['denim-jeans'] },
+  { id: 'look-andre-1', creatorId: 'creator-andre', kind: 'outfit', title: 'Workwear that gets better with age', summary: 'Canvas chore coat · heavyweight tee · selvedge denim', styleTags: ['workwear', 'denim', 'menswear'], publishedAt: '2026-09-29', reaction: 'Great fit · 18', garmentAssetIds: ['hemp-chore-jacket', 'denim-jeans'] },
 ];
 
 export function findPost(id?: string) {

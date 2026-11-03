@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 
+import { GuideTutorial } from '@/components/knowledge/GuideTutorial';
 import { MaterialTile } from '@/components/knowledge/MaterialTile';
 import { ScreenShell } from '@/components/ScreenShell';
 import { filterForCategories } from '@/features/care/links';
@@ -10,6 +12,7 @@ import { findGuide, materialsForGuide, TOPIC_LABELS } from '@/features/knowledge
 export default function GuideScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const guide = findGuide(id);
+  const [asList, setAsList] = useState(false);
 
   if (!guide) {
     return (
@@ -26,6 +29,12 @@ export default function GuideScreen() {
   return (
     <ScreenShell eyebrow={TOPIC_LABELS[guide.topic]} title={guide.title} description={guide.summary}>
       <View className="gap-6">
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: asList }} className="min-h-11 justify-center self-start" onPress={() => setAsList(!asList)}>
+          <Text className="text-sm font-semibold text-foreground underline">{asList ? 'Show step by step' : 'Show all steps as a list'}</Text>
+        </Pressable>
+        {!asList ? <GuideTutorial guide={guide} /> : <>
+        {guide.tools?.length ? <Text className="text-sm leading-5 text-foreground"><Text className="font-semibold">You will need: </Text>{guide.tools.join(', ')}</Text> : null}
+        {guide.warnings?.length ? <Text className="text-sm leading-5 text-foreground"><Text className="font-semibold">Take care: </Text>{guide.warnings.join(' ')}</Text> : null}
         <View role="list" aria-label="Steps" className="gap-3">
           {guide.steps.map((step, index) => (
             <View key={step} role="listitem" className="flex-row gap-3">
@@ -45,6 +54,7 @@ export default function GuideScreen() {
             ) : null}
           </View>
         ) : null}
+        </>}
         {linked.length ? (
           <View className="gap-3">
             <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Materials</Text>

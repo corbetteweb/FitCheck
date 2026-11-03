@@ -6,7 +6,7 @@ import { Pressable } from '@/components/Pressable';
 import { InterestsPicker } from '@/components/onboarding/InterestsPicker';
 import { RolePicker } from '@/components/onboarding/RolePicker';
 import { ScreenShell } from '@/components/ScreenShell';
-import { CreatorRow } from '@/components/social/CreatorRow';
+import { SuggestedCreatorCard } from '@/components/social/SuggestedCreatorCard';
 import { brand } from '@/config/brand';
 import { countryFromLocale, SIGNUP_COUNTRIES } from '@fitcheck/safety';
 
@@ -19,6 +19,7 @@ import { usePreferences } from '@/features/preferences/PreferencesContext';
 import { useEnforcement } from '@/features/safety/EnforcementContext';
 import { creators } from '@/features/social/creators';
 import { useSocial } from '@/features/social/SocialContext';
+import { rankSuggestions } from '@/features/social/suggestions';
 
 type Step = 'welcome' | 'birth' | 'roles' | 'setup' | 'interests' | 'follow';
 const STEPS: Step[] = ['welcome', 'birth', 'roles', 'setup', 'interests', 'follow'];
@@ -225,11 +226,11 @@ export default function OnboardingScreen() {
     );
   }
 
-  const suggestions = creators.filter((creator) => !isBlocked(creator.id) && !isUnavailable(creator.id));
+  const suggestions = rankSuggestions(creators.filter((creator) => !isBlocked(creator.id) && !isUnavailable(creator.id)), interests);
   return (
     <ScreenShell eyebrow={eyebrow} title="People to follow" description={`You already follow ${brand.name} Editorial for trends, care know-how and maker stories. Follow anyone else whose style you like.`}>
       <View className="gap-5">
-        <View className="gap-3">{suggestions.map((creator) => <CreatorRow key={creator.id} creator={creator} />)}</View>
+        <View className="gap-3">{suggestions.map((creator) => <SuggestedCreatorCard key={creator.id} creator={creator} interests={interests} />)}</View>
         <Text className="text-sm text-subtle">{suggestions.filter((creator) => statusFor(creator.id) === 'active').length} followed.</Text>
         <PrimaryButton label="Finish" accessibilityLabel="Finish setting up" onPress={finish} />
         <SecondaryButton label="Back" onPress={back} />

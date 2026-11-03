@@ -14,6 +14,8 @@ export type CreatorProfile = {
   baseFollowerCount: number;
   baseFollowingCount: number;
   isOfficial?: boolean;
+  /** A professional role shown on suggestion cards, e.g. "Tailor". */
+  role?: string;
 };
 
 /** The signed-in member. Replaced by the authenticated user id once auth exists. */
@@ -61,6 +63,7 @@ export const creators: CreatorProfile[] = [
     handle: 'noor.tailored',
     location: 'Montréal',
     bio: 'Tailoring, alterations and modest everyday dressing.',
+    role: 'Tailor',
     styleTags: ['tailored', 'modest', 'minimalist'],
     visibility: 'private',
     baseFollowerCount: 96,
