@@ -6,7 +6,7 @@
  * Guidance is deliberately general. Garment care labels and specialists take precedence, and
  * guides say so where it matters.
  */
-import { type CareProviderCategory, materialFibers, type MaterialFiber } from '@fitcheck/catalog';
+import { type CareProviderCategory, careSources, materialFibers, type MaterialFiber, type MaterialSource } from '@fitcheck/catalog';
 
 export type GarmentCategory = 'Top' | 'Bottom' | 'Dress' | 'Shoes' | 'Outerwear' | 'Accessory';
 
@@ -47,6 +47,10 @@ export type Guide = {
   categories: GarmentCategory[];
   /** Applies when the garment's catalog brand has one of these specialties. */
   brandSpecialties?: string[];
+  /** For the step-by-step tutorial: what to have ready, what to watch out for, and where the advice comes from. */
+  tools?: string[];
+  warnings?: string[];
+  sources?: MaterialSource[];
 };
 
 export const TOPIC_LABELS: Record<GuideTopic, string> = {
@@ -96,7 +100,7 @@ export const materials: Material[] = [
   { id: 'frame-metal', name: 'Titanium & metals', aliases: ['titanium', 'beta titanium', 'stainless steel', 'steel', 'metal', 'metal frame', 'monel', 'gold', 'gold plated', 'gold-plated', 'gold vermeil', 'silver', 'sterling silver', 'silver plated', 'silver-plated', 'brass', 'aluminium', 'aluminum', 'platinum'], family: 'metal', summary: 'The metals in frames, jewellery, watches, buckles and hardware. Titanium is very light, strong, corrosion-resistant and hypoallergenic; stainless steel is tough and inexpensive; silver and gold are soft precious metals, and plating is a thin layer over a base metal.', ageing: 'Titanium and stainless steel last for decades and barely tarnish. Silver darkens with air and sweat, brass darkens and can mark skin green, and plating wears through where it rubs. Hinges, clasps, screws and nose pads wear first and are usually replaceable.', swatch: '#A8A9AD', relatedMaterialIds: ['acetate'], fiberIds: [] },
 ];
 
-export const guides: Guide[] = [
+const guideList: Guide[] = [
   { id: 'read-a-care-label', topic: 'provenance', title: 'Read a care label and fibre content', summary: 'What the symbols, fibre percentages and country of origin tell you.', steps: ['Check fibre content first: it decides how to wash, dry and iron.', 'The tub symbol gives the maximum wash temperature; a hand means hand wash only.', 'A circle means professional cleaning; a crossed-out symbol means avoid that step.', 'Country of origin is where the garment was made, not where the fibre was grown.'], materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear', 'Accessory', 'Shoes'] },
   { id: 'spot-quality-construction', topic: 'construction', title: 'Spot quality construction', summary: 'Seams, stitching and finishing that predict how long a garment will last.', steps: ['Look for dense, even stitching and seams with generous allowances you could let out.', 'Patterns that match at seams and pockets suggest care in cutting.', 'Felled or bound seams outlast exposed overlocked edges on hard-wearing pieces.', 'Buttons sewn with a shank, and spare buttons, signal a garment made to be kept.'], materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear'] },
   { id: 'wash-wool-by-hand', topic: 'care', title: 'Wash wool and cashmere by hand', summary: 'Gentle, cool washing that avoids felting and shrinking.', steps: ['Air it first: wool often only needs a day on a hanger to freshen.', 'Use cool water and a wool-specific detergent; avoid rubbing or wringing.', 'Squeeze water out, roll in a towel, then dry flat away from direct heat.', 'Store folded, clean, with cedar or lavender to deter moths.'], seeASpecialist: 'Tailored wool jackets and coats are best dry cleaned sparingly by a cleaner you trust.', specialists: ['dry_cleaner'], materialIds: ['wool', 'cashmere'], categories: [] },
@@ -125,6 +129,29 @@ export const guides: Guide[] = [
   { id: 'resell-or-pass-on', topic: 'reuse', title: 'Resell, swap or pass on', summary: 'Give a garment its next life, and its story with it.', steps: ['Clean and repair before passing a garment on; small fixes raise value.', 'Photograph labels and any wear honestly when reselling.', 'Swap with friends or community groups for pieces that no longer fit.', 'Write down where it came from and what it has been through; provenance makes clothes worth keeping.'], materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear', 'Shoes', 'Accessory'] },
   { id: 'stain-basics', topic: 'care', title: 'Stain basics', summary: 'Act fast, blot, and use cold water first.', steps: ['Blot, do not rub, to lift as much as possible.', 'Rinse from the back of the fabric with cold water; hot water can set protein stains.', 'Test any stain remover on a hidden area first.', 'Take delicate, dry-clean-only or valuable pieces straight to a cleaner and tell them what the stain is.'], materialIds: [], categories: ['Top', 'Bottom', 'Dress', 'Outerwear'] },
 ];
+
+const { ftcCareLabeling, ugaUnderstandFibers, woolmarkWash, woolmarkCare, aciMicrofibers } = careSources;
+
+/** Tutorial details for at-home care and repair. Sources are cited only where they cover the guide. */
+const tutorialDetails: Record<string, Pick<Guide, 'tools' | 'warnings' | 'sources'>> = {
+  'wash-wool-by-hand': { tools: ['A clean basin or sink', 'Wool detergent', 'Two clean towels'], warnings: ['Hot water and rubbing felt and shrink wool for good.', 'Never wring or hang wet knitwear; it stretches out of shape.'], sources: [woolmarkWash, woolmarkCare, ftcCareLabeling] },
+  'remove-pills': { tools: ['A fabric comb, sweater stone or fabric shaver', 'A flat, firm surface'], warnings: ['Light strokes only: pressing hard on a fine knit can thin it or make a hole.'] },
+  'care-for-silk': { tools: ['A clean basin', 'Gentle detergent', 'A clean towel', 'An iron with a low setting'], warnings: ['No chlorine bleach; it damages silk.', 'If the label says dry clean only, take it to a cleaner.'], sources: [ugaUnderstandFibers, ftcCareLabeling] },
+  'wash-denim-less': { tools: ['A clean cloth for spot cleaning'], warnings: ['New dark denim bleeds indigo: wash it separately and keep it off light seats and bags at first.'], sources: [ftcCareLabeling] },
+  'care-linen-cotton': { tools: ['Detergent for colours or whites', 'A drying line or rack'], warnings: ['Hot washes and tumble drying can shrink cotton; follow the label temperature.'], sources: [ugaUnderstandFibers, ftcCareLabeling] },
+  'care-regenerated': { tools: ['A mesh laundry bag', 'Gentle detergent', 'A hanger or drying rack'], warnings: ['Viscose is weak when wet: never wring or pull it into shape while soaking.'], sources: [ugaUnderstandFibers, ftcCareLabeling] },
+  'care-acrylic': { tools: ['Gentle detergent', 'A clean towel', 'A fabric comb or shaver'], warnings: ['Heat sets acrylic permanently stretched or limp: no hot dryer and no direct iron.'], sources: [ugaUnderstandFibers, ftcCareLabeling] },
+  'care-synthetics': { tools: ['A microfibre-catching wash bag or filter'], warnings: ['A hot iron melts nylon and polyester; use a low setting or none.'], sources: [aciMicrofibers, ftcCareLabeling] },
+  'care-metals': { tools: ['A soft, dry cloth', 'Mild soap and water', 'A silver polishing cloth, for silver'], warnings: ['Abrasive polishes, chlorine and ultrasonic cleaners wear plating through.'] },
+  'darn-a-hole': { tools: ['A darning needle', 'Yarn in a similar weight', 'A darning egg, mushroom or smooth ball', 'Small scissors'], warnings: ['Take care with the needle and scissors.', 'If the fabric around the hole is thin and tearing, a darn will not hold; ask a repair service.'] },
+  'sew-a-button': { tools: ['A needle', 'Strong thread', 'The button', 'A pin or matchstick to space the shank', 'Small scissors'], warnings: ['Take care with the needle and scissors.'] },
+  'patch-denim': { tools: ['A denim patch slightly larger than the worn area', 'Pins', 'A needle and strong thread, or a sewing machine', 'Scissors'], warnings: ['Take care with the needle and scissors.', 'Split crotch seams and large tears are quicker and stronger repaired by a tailor or denim shop.'] },
+  'leather-shoe-care': { tools: ['A soft brush', 'A barely damp cloth', 'Leather conditioner', 'Polish or cream in a matching colour', 'Cedar shoe trees'], warnings: ['Test conditioner and polish on a hidden spot first; they can darken leather.'] },
+  'suede-care': { tools: ['A suede brush', 'A suede eraser', 'Suede protector spray'], warnings: ['Use protector spray outdoors or with good ventilation.', 'Never dry wet suede with heat; it hardens and cracks.'] },
+  'stain-basics': { tools: ['A clean white cloth', 'Cold water', 'A stain remover suited to the fabric'], warnings: ['Never mix cleaning products; bleach with ammonia or acids gives off toxic gases.', 'No heat (dryer or iron) until the stain is gone; heat sets it.'], sources: [ftcCareLabeling] },
+};
+
+export const guides: Guide[] = guideList.map((guide) => ({ ...guide, ...tutorialDetails[guide.id] }));
 
 const materialById = new Map(materials.map((material) => [material.id, material]));
 const guideById = new Map(guides.map((guide) => [guide.id, guide]));

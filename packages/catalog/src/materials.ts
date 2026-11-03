@@ -42,6 +42,16 @@ const ACI_MICROFIBERS = {
   authority: 'industry_authority' as const,
 };
 
+/** Sourced care references, shared with knowledge guides so they cite the same records. */
+export const careSources = {
+  ftcCareLabeling: FTC,
+  ugaFiberTypes: UGA_FIBERS,
+  ugaUnderstandFibers: UGA_UNDERSTAND,
+  woolmarkWash: WOOLMARK_WASH,
+  woolmarkCare: WOOLMARK_CARE,
+  aciMicrofibers: ACI_MICROFIBERS,
+};
+
 export const materialFibers: MaterialFiber[] = [
   {
     id: 'material-cotton',
