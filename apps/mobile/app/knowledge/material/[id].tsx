@@ -141,7 +141,7 @@ export default function MaterialScreen() {
                   <Image source={garmentAssets[garment.assetId]} resizeMode="cover" style={{ width: garmentWidth, height: Math.round((garmentWidth * 768) / 1408) }} accessibilityRole="image" accessibilityLabel={garment.alt} />
                 </View>
               ) : null}
-              <Text className="min-w-48 flex-1 basis-56 text-base leading-6" style={{ color: INK }}>{material.summary}</Text>
+              <Text className="min-w-48 flex-1 basis-56 text-base leading-6" style={{ color: INK }}>{material.origin}</Text>
             </View>
             <View className="py-4" style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: RULE }}>
               <Text style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: 21, lineHeight: 30, color: INK }}>“{material.ageing}”</Text>
@@ -151,21 +151,13 @@ export default function MaterialScreen() {
           <Section number="02" title="Materials">
             <View className="flex-row flex-wrap gap-4">
               <View className="min-w-48 flex-1 basis-56 gap-4">
-                {/* One group per fibre, headed by its name when there is more than one. */}
-                {fibers.map((fiber) => {
-                  const own = facts.filter((fact) => fact.fiber === fiber.name);
-                  if (!own.length) return null;
-                  return (
-                    <View key={fiber.name} className="gap-1">
-                      {fibers.length > 1 ? <Text accessibilityRole="header" className="text-xs font-bold uppercase tracking-widest" style={{ color: MAUVE }}>{fiber.name}</Text> : null}
-                      {own.map((fact) => (
-                        <Text key={fact.key} className="text-base leading-6" style={{ color: INK }}>
-                          <Text className="font-semibold">{FACT_LABELS[fact.key] ?? fact.key}:</Text> {fact.value}
-                        </Text>
-                      ))}
-                    </View>
-                  );
-                })}
+                <View role="list" aria-label={`${material.name} facts`} className="gap-2">
+                  {material.facts.map((fact) => (
+                    <Text key={fact.label} role="listitem" className="text-base leading-6" style={{ color: INK }}>
+                      <Text className="font-semibold">{fact.label}:</Text> {fact.value}
+                    </Text>
+                  ))}
+                </View>
                 {labelNames.length ? (
                   <Text className="text-base leading-6" style={{ color: INK }}>On labels it may appear as {labelNames.join(', ')}.</Text>
                 ) : null}

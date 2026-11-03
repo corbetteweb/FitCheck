@@ -71,3 +71,28 @@ test('a garment shows care for its kind before generic fabric care', () => {
   assert.equal(careGuideFor(guidesForGarment({ category: 'Accessory', material: 'Sterling silver' }))?.id, 'care-metals');
   assert.equal(careGuideFor([]), undefined);
 });
+
+test('every material has a real origin and concrete facts, with no placeholder text', () => {
+  const placeholder = /explore the sourced|follow the complete garment|varies by finish|lorem|todo|tbd/i;
+  for (const material of materials) {
+    assert.ok(material.origin && material.origin !== material.summary && material.origin.length > 60, `${material.id} origin`);
+    assert.ok(material.facts.length >= 4, `${material.id} facts`);
+    for (const text of [material.summary, material.ageing, material.origin, ...material.facts.map((fact) => fact.value)]) {
+      assert.doesNotMatch(text, placeholder, material.id);
+    }
+  }
+  for (const guide of guides) for (const text of [guide.summary, ...guide.steps, ...(guide.tools ?? []), ...(guide.warnings ?? [])]) {
+    assert.doesNotMatch(text, placeholder, guide.id);
+  }
+  for (const fiber of materialFibers) for (const text of [...Object.values(fiber.properties), ...Object.values(fiber.guidance)]) {
+    assert.doesNotMatch(String(text), placeholder, fiber.id);
+  }
+});
+
+test('fabric constructions are not mistaken for fibres', () => {
+  assert.deepEqual(materialsInText('Dusty rose modal jersey').map((m) => m.id), ['modal']);
+  assert.deepEqual(materialsInText('Polyester satin').map((m) => m.id), ['polyester']);
+  assert.deepEqual(materialsInText('Cotton flannel shirt').map((m) => m.id), ['cotton']);
+  assert.deepEqual(materialsInText('Nylon ripstop').map((m) => m.id), ['nylon']);
+  assert.deepEqual(materialsInText('Hemp canvas').map((m) => m.id), ['hemp']);
+});
