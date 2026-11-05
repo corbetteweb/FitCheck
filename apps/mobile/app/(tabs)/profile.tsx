@@ -227,6 +227,9 @@ export default function ProfileScreen() {
   const blurTile = (key: string) => setFocusedTile((current) => current === key ? undefined : current);
   const [portraitFailed, setPortraitFailed] = useState(false);
   useEffect(() => setPortraitFailed(false), [account.profilePortrait?.uri]);
+  const [sidePhotoFailed, setSidePhotoFailed] = useState(false);
+  useEffect(() => setSidePhotoFailed(false), [account.sideProfilePhotoUri]);
+  const sidePhoto = wideProfile && !sidePhotoFailed ? resolvePhoto(account.sideProfilePhotoUri) : undefined;
   const profilePhoto = account.profilePhotoUri ? resolvePhoto(account.profilePhotoUri) : undefined;
   const displayName = account.displayName?.trim() || 'Your name';
   const featuredRole = account.roles.find((membership) => membership.status === 'verified');
@@ -327,7 +330,7 @@ export default function ProfileScreen() {
 
       <Animated.View pointerEvents="box-none" style={[styles.hero, { height: headerHeight }]}> 
         <Animated.View pointerEvents="none" style={[styles.portrait, { height: portraitHeight, opacity: portraitOpacity }, wideProfile && { left: undefined, right: heroInset, top: 16, width: portraitWidth, borderRadius: 20 }]}> 
-          {account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
+          {sidePhoto ? <Image source={{ uri: sidePhoto }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityRole="image" accessibilityLabel="Your side-profile portrait" onError={() => setSidePhotoFailed(true)} /> : account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
             <Image
               source={{ uri: profilePhoto }}
               resizeMode={wideProfile ? "contain" : "cover"}
