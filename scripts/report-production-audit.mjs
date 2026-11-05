@@ -32,6 +32,19 @@ const lines = [
   'Advisory only: security issues must be triaged, remediated and separately verified. This check does not certify dependency safety.',
   ''
 ];
+// Package-level triage is intentionally restricted to names, severity and fix guidance.
+// Never print raw advisory descriptions, URLs, lockfile credentials or npm config.
+const findings = Object.entries(audit.vulnerabilities || {})
+  .filter(([, v]) => ['critical', 'high', 'moderate', 'low'].includes(v?.severity))
+  .sort((a, b) => severities.indexOf(a[1].severity) - severities.indexOf(b[1].severity) || a[0].localeCompare(b[0]));
+lines.push('### Affected dependency packages', '', '| Package | Severity | Direct dependency | Fix available |', '| --- | --- | --- | --- |');
+for (const [name, item] of findings) {
+  const safeName = String(name).replace(/[^a-zA-Z0-9@/_+.-]/g, '');
+  const fix = item.fixAvailable === false ? 'No automatic fix' :
+    item.fixAvailable === true ? 'Yes' : item.fixAvailable?.name ? 'Potential upgrade' : 'Investigate';
+  lines.push(`| ${safeName} | ${item.severity} | ${item.isDirect ? 'Yes' : 'No'} | ${fix} |`);
+}
+lines.push('', 'Review transitive parent paths and breaking-change impact before remediation.', '');
 const report = lines.join('\n');
 mkdirSync('security-reports', { recursive: true });
 writeFileSync('security-reports/production-audit-summary.md', report);
