@@ -20,4 +20,10 @@ for (const pkg of ['react-native', '@types/react']) {
     assert.equal([...versions][0], direct, `Lockfile ${pkg} does not match pinned mobile manifest`);
   }
 }
+const shellQuote = lock.packages['node_modules/shell-quote']?.version;
+assert.ok(shellQuote, 'Expected transitive shell-quote in lockfile');
+const [shellMajor, shellMinor] = shellQuote.split('.').map(Number);
+assert.ok(shellMajor > 1 || (shellMajor === 1 && shellMinor >= 11),
+  `Vulnerable shell-quote ${shellQuote}; upgrade to >=1.11.0 for GHSA-pqg4-j6r4-53mv`);
+console.log(`PASS: shell-quote ${shellQuote} is at or above advisory patch boundary`);
 console.log('PASS: no React Native or React typings version duplication in the lockfile');
