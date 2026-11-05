@@ -69,11 +69,11 @@ function ProfileTabs({ active, onChange }: { active: ProfileSection; onChange: (
   );
 }
 
-function GalleryTile({ fit, width, height, title, active, labels = [], onFocusCard, onBlurCard, onEdit, onTitleEdit }: {
-  fit: PublishedFitCheck; width: number; height: number; title: string; active: boolean; labels?: string[];
+function GalleryTile({ fit, itemImageId, width, height, title, active, labels = [], onFocusCard, onBlurCard, onEdit, onTitleEdit }: {
+  fit: PublishedFitCheck; itemImageId?: string; width: number; height: number; title: string; active: boolean; labels?: string[];
   onFocusCard: () => void; onBlurCard: () => void; onEdit: () => void; onTitleEdit?: () => void;
 }) {
-  const cover = coverOf(fit);
+  const cover = itemImageId ? fit.images.find(image => image.id === itemImageId) : coverOf(fit);
   const keyboardFocus = useRef(false);
   const touchPointer = useRef(Platform.OS !== 'web');
   const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -97,7 +97,7 @@ function GalleryTile({ fit, width, height, title, active, labels = [], onFocusCa
           router.push({ pathname: '/fit/[id]', params: { id: fit.id } });
         }}
       >
-        <OutfitPhoto uri={cover?.uri} resizeMode="cover" className="h-full w-full" style={{ position: 'absolute', width: '100%', height: '100%' }}
+        <OutfitPhoto uri={cover?.uri} resizeMode={itemImageId ? "contain" : "cover"} className="h-full w-full" style={{ position: 'absolute', width: '100%', height: '100%' }}
           accessibilityRole="image" accessibilityLabel={cover ? imageLabel(cover, 0, fit.images.length) : title} />
       </Pressable>
       {active ? <>
@@ -220,7 +220,7 @@ export default function ProfileScreen() {
   });
 
   const wardrobeItems = useMemo(
-    () => closetOutfits.flatMap((fit) => fit.garments.map((garment) => ({ fit, garment }))),
+    () => [...new Map(closetOutfits.flatMap((fit) => fit.garments.map((garment) => [garment.id, { fit, garment }] as const))).values()],
     [closetOutfits],
   );
   const contentWidth = Math.min(900, viewportWidth - 32);
@@ -304,6 +304,7 @@ export default function ProfileScreen() {
               {wardrobeItems.map(({ fit, garment }) => (
                 <GalleryTile
                   key={fit.id + '-' + garment.id}
+                  itemImageId={garment.flatLayImageId}
                   fit={fit}
                   width={gridWidth}
                   height={Math.min(310, gridWidth * 1.5)}
