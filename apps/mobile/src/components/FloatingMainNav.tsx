@@ -69,7 +69,7 @@ export function FloatingMainNav() {
   const insets = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingBottom: insets.bottom + NAV_GAP, alignItems: 'center' }}>
-      <View accessibilityRole="tablist" style={{ width: '100%', maxWidth: 430, minHeight: NAV_HEIGHT, flexDirection: 'row', alignItems: 'center', borderRadius: 40, backgroundColor: '#211D1C', paddingHorizontal: 8, shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 14, elevation: 10 }}>
+      <View accessibilityRole="tablist" accessibilityLabel="Main navigation" style={{ width: '100%', maxWidth: 430, minHeight: NAV_HEIGHT, flexDirection: 'row', alignItems: 'center', borderRadius: 40, backgroundColor: '#211D1C', paddingHorizontal: 8, shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 14, elevation: 10 }}>
         {links.map((link) => {
           const create = link.label === 'Create';
           const selected = pathname === link.href || (link.href === '/' && pathname === '/');
