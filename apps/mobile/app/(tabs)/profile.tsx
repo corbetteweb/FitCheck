@@ -152,11 +152,17 @@ function LookEditor({ fit, onClose, onSave, onEditPhotos }: {
   );
 }
 
-function EmptyGallery({ title, description, action }: { title: string; description: string; action?: string }) {
+function EmptyGallery({ title, description, action, examples }: { title: string; description: string; action?: string; examples?: string[] }) {
   return (
     <View style={styles.emptyCard}>
       <Text style={[styles.emptyTitle, { fontFamily: SERIF }]}>{title}</Text>
       <Text style={styles.emptyDescription}>{description}</Text>
+      {examples ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 20 }}>
+        {examples.map((label) => <View key={label} style={{ width: 140, minHeight: 140, padding: 16, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#9b827b', justifyContent: 'center', gap: 8 }}>
+          <Text style={{ color: PLUM, fontSize: 12, fontWeight: '700' }}>EXAMPLE</Text>
+          <Text style={{ color: INK, fontSize: 16 }}>{label}</Text>
+        </View>)}
+      </View> : null}
       {action ? (
         <Pressable
           accessibilityRole="button"
@@ -265,6 +271,8 @@ export default function ProfileScreen() {
 
         {!isHydrated ? (
           <EmptyGallery title="Loading your style" description="Restoring the outfits saved on this device." />
+        ) : storageError && !closetOutfits.length ? (
+          <EmptyGallery title="Your wardrobe is unavailable" description="Your saved content could not be loaded. Try again from storage settings before adding new content." />
         ) : section === 'looks' ? (
           closetOutfits.length ? (
             <View style={{ width: contentWidth, alignSelf: 'center', gap: 12 }}>
@@ -286,7 +294,8 @@ export default function ProfileScreen() {
             <EmptyGallery
               title="Your first look belongs here"
               description="Capture an outfit to begin your visual style history."
-              action="Capture a look"
+              action="Capture your first look"
+              examples={["Everyday outfit", "Favorite layers", "Special occasion"]}
             />
           )
         ) : section === 'wardrobe' ? (
@@ -313,7 +322,8 @@ export default function ProfileScreen() {
             <EmptyGallery
               title="Build your wardrobe"
               description="Garments tagged in your outfits will collect here automatically."
-              action="Add an outfit"
+              action="Add your first outfit"
+              examples={["Clothing", "Shoes", "Accessories"]}
             />
           )
         ) : savedMaterials.length ? (
