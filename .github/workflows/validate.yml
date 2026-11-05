@@ -62,3 +62,31 @@ jobs:
       - name: Export Android and iOS bundles
         run: npx expo export --platform android --platform ios --output-dir dist-native
         working-directory: apps/mobile
+
+  web-accessibility:
+    name: Chromium WCAG web smoke audit (public root)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Install pinned browser audit tooling without changing lockfile
+        run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1 axe-core@4.10.3
+      - name: Export isolated public web build
+        run: npm run --workspace @fitcheck/mobile export:web
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Check rendered public web page for automated WCAG issues
+        run: node scripts/audit-exported-web.mjs
+      - name: Retain sanitized accessibility findings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wearence-browser-axe
+          path: accessibility-reports/wearence-web-axe.json
+          if-no-files-found: ignore
+          retention-days: 30
