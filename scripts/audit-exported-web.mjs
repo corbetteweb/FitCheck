@@ -35,6 +35,10 @@ try {
   await page.goto(origin,{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('body').waitFor();
   await page.waitForTimeout(1800);
+  const visible = await page.locator('body').innerText();
+  assert.ok(visible.trim().length >= 40, 'Empty or incomplete public web screen');
+  assert.ok((await page.locator('button, a, [role="button"], [role="tab"]').count()) > 0,
+    'No actionable controls rendered; audit would give a misleading clean result');
   await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
   const result=await page.evaluate(()=>window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));
   const report={route:'public-web-root',viewport:'390x844',passes:result.passes.length,
