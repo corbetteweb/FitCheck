@@ -19,6 +19,7 @@ type AccountContextValue = A.AccountState & {
   completeOnboarding: () => void;
   setDisplayName: (name: string) => void;
   setProfilePhoto: (uri?: string) => void;
+  setSideProfilePhoto: (uri?: string) => void;
   setProfilePortrait: (portrait?: ProfilePortrait) => void;
   /** Returns field errors, or undefined when the setup was saved. */
   submitRoleSetup: (setup: RoleSetup) => Record<string, string | undefined> | undefined;
@@ -78,6 +79,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       }
       return { ...current, displayName };
     }),
+    setSideProfilePhoto: (uri) => setState((current) => ({ ...current, sideProfilePhotoUri: uri })),
     setProfilePhoto: (uri) => setState((current) => {
       const next = { ...current, profilePhotoUri: uri };
       if (!uri) delete next.profilePhotoUri;
