@@ -55,6 +55,8 @@ export type AccountState = {
   onboardingCompletedAt?: string;
   /** Durable app-owned profile photo URI when the member has chosen one. */
   profilePhotoUri?: string;
+  /** Original side-profile portrait for large-screen headers. */
+  sideProfilePhotoUri?: string;
   /** A reversible background-removed portrait; profilePhotoUri remains the original. */
   profilePortrait?: ProfilePortrait;
   /** Set after an under-minimum answer; nothing else about that attempt is kept. */
@@ -229,6 +231,7 @@ export function parseAccount(serialized: string | null, now = new Date()): Accou
     if (typeof parsed.countryCode === 'string') state.countryCode = parsed.countryCode;
     if (typeof parsed.onboardingCompletedAt === 'string') state.onboardingCompletedAt = parsed.onboardingCompletedAt;
     if (typeof parsed.profilePhotoUri === 'string') state.profilePhotoUri = parsed.profilePhotoUri;
+    if (typeof parsed.sideProfilePhotoUri === 'string' && parsed.sideProfilePhotoUri.trim()) state.sideProfilePhotoUri = parsed.sideProfilePhotoUri;
     if (state.profilePhotoUri) state.profilePortrait = parsePortrait(parsed.profilePortrait);
     if (typeof parsed.signupPausedUntil === 'string') state.signupPausedUntil = parsed.signupPausedUntil;
     if (typeof parsed.memberId === 'string') state.memberId = parsed.memberId;
