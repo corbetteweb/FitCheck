@@ -185,8 +185,11 @@ export default function ProfileScreen() {
 
   // The portrait itself occupies about a third of a typical phone view. Profile details
   // extend the full expanded header to roughly half the view, then collapse to one row.
+  const wideProfile = viewportWidth >= 768;
+  const heroInset = Math.max(24, (viewportWidth - 1000) / 2);
+  const portraitWidth = Math.min(360, viewportWidth * 0.36);
   const portraitHeight = Math.min(360, Math.max(260, viewportHeight * 0.4));
-  const expandedHeader = Math.min(542, Math.max(442, portraitHeight + 182));
+  const expandedHeader = wideProfile ? portraitHeight + 32 : Math.min(542, Math.max(442, portraitHeight + 182));
   const compactHeader = 92;
   const collapseDistance = Math.max(1, expandedHeader - compactHeader);
   const headerHeight = scrollY.interpolate({
@@ -323,11 +326,11 @@ export default function ProfileScreen() {
       </Animated.ScrollView>
 
       <Animated.View pointerEvents="box-none" style={[styles.hero, { height: headerHeight }]}> 
-        <Animated.View pointerEvents="none" style={[styles.portrait, { height: portraitHeight, opacity: portraitOpacity }]}> 
+        <Animated.View pointerEvents="none" style={[styles.portrait, { height: portraitHeight, opacity: portraitOpacity }, wideProfile && { left: undefined, right: heroInset, top: 16, width: portraitWidth, borderRadius: 20 }]}> 
           {account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
             <Image
               source={{ uri: profilePhoto }}
-              resizeMode="cover"
+              resizeMode={wideProfile ? "contain" : "cover"}
               style={StyleSheet.absoluteFill}
               accessibilityRole="image"
               accessibilityLabel="Your profile photo"
@@ -348,8 +351,8 @@ export default function ProfileScreen() {
           /> : null}
         </Animated.View>
 
-        <Animated.View style={[styles.expandedIdentity, { opacity: expandedOpacity }]}>
-          <Text numberOfLines={1} style={[styles.displayName, { fontFamily: SERIF }]}>
+        <Animated.View style={[styles.expandedIdentity, { opacity: expandedOpacity }, wideProfile && { left: heroInset, right: heroInset + portraitWidth + 32, top: 32, bottom: 32, justifyContent: 'center' }]}>
+          <Text numberOfLines={wideProfile ? 3 : 1} style={[styles.displayName, { fontFamily: SERIF }]}>
             {displayName.toUpperCase()}
           </Text>
           <Text style={styles.bio}>Worcester, Massachusetts · {role}</Text>
@@ -370,7 +373,7 @@ export default function ProfileScreen() {
           pointerEvents="none"
           style={[styles.collapsedIdentity, { top: 14, opacity: collapsedOpacity }]}
         >
-          {account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
+          {account.profilePortrait && !portraitFailed ? <View style={[styles.avatar, { overflow: 'hidden' }]}><ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /></View> : profilePhoto ? (
             <Image
               source={{ uri: profilePhoto }}
               resizeMode="cover"
