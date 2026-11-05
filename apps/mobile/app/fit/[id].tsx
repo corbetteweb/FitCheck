@@ -242,7 +242,7 @@ function FabricCare({ garment }: { garment?: GarmentDraft }) {
 
 function GarmentEditorial({ garment, index, images, selected, onShow }: { garment: GarmentDraft; index: number; images: OutfitImage[]; selected: boolean; onShow: () => void }) {
   const [expanded, setExpanded] = useState(false);
-  const imageId = tagImageId(garment.imageTag, images);
+  const imageId = garment.flatLayImageId ?? tagImageId(garment.imageTag, images);
   // A tagged photo is the only photo known to show this garment. Never invent an item photo.
   const photo = images.find((image) => image.id === imageId);
   const brand = garment.customBrandName || findBrand(garment.brandId)?.name || findMaker(garment.makerId)?.name;
