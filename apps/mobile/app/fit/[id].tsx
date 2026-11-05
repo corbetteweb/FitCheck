@@ -19,7 +19,7 @@ import { careGuideFor, fibersForMaterial, materialsInText } from '@/features/kno
 import { guidesForTaggedGarment } from '@/features/knowledge/garmentGuides';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
 import { canShareFrom, closetOf, effectiveVisibility, type Visibility, visibilityNote } from '@/features/fitcheck/closets';
-import { type GarmentDraft, type OutfitImage, garmentName, tagImageId } from '@/features/fitcheck/outfits';
+import { outfitsUsingItem, type GarmentDraft, type OutfitImage, garmentName, tagImageId } from '@/features/fitcheck/outfits';
 
 const PAPER = '#F5F1E6';
 const INK = '#211D1C';
@@ -29,7 +29,7 @@ const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Geor
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { isHydrated, recordLookView, getPublishedFitCheck, editPublished, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
+  const { closetOutfits, isHydrated, recordLookView, getPublishedFitCheck, editPublished, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [highlighted, setHighlighted] = useState<string>();
@@ -125,6 +125,18 @@ export default function FitDetailScreen() {
           </View>
         </View>
 
+        <View className="gap-3 rounded-2xl p-5" style={{ backgroundColor: PAPER }}>
+          <Text accessibilityRole="header" style={{ fontSize: 22, color: INK }}>Other outfits using these items</Text>
+          {fit.garments.map(garment => {
+            const related = outfitsUsingItem(closetOutfits, garment.id).filter(outfit => outfit.id !== fit.id);
+            return <View key={garment.id} className="gap-2">
+              <Text style={{ fontWeight: '600', color: INK }}>{garmentName(garment)}</Text>
+              {related.length ? related.map(outfit => <Pressable key={outfit.id} accessibilityRole="button" className="min-h-11 justify-center" onPress={() => router.push({ pathname: '/fit/[id]', params: { id: outfit.id } })}>
+                <Text style={{ color: MAUVE, textDecorationLine: 'underline' }}>{outfit.title || 'Outfit from ' + new Date(outfit.publishedAt).toLocaleDateString()}</Text>
+              </Pressable>) : <Text style={{ color: INK }}>This item appears in this outfit only.</Text>}
+            </View>;
+          })}
+        </View>
         <View className="gap-5 rounded-2xl p-5" style={{ backgroundColor: PAPER }}>
           <Text accessibilityRole="header" style={{ fontFamily: SERIF, fontSize: 24, color: INK }}>Manage this look</Text>
           {note ? <View role="status" className="gap-1">
