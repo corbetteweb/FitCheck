@@ -39,6 +39,9 @@ jobs:
       - name: Check native dependency lockfile consistency
         run: node scripts/check-dependency-consistency.mjs
 
+      - name: Verify Expo Router query parser compatibility
+        run: node scripts/check-router-query-compat.mjs
+
       - name: Validate Expo dependencies
         run: npx expo install --check
         working-directory: apps/mobile
