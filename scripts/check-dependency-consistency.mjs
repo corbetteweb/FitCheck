@@ -26,4 +26,10 @@ const [shellMajor, shellMinor] = shellQuote.split('.').map(Number);
 assert.ok(shellMajor > 1 || (shellMajor === 1 && shellMinor >= 11),
   `Vulnerable shell-quote ${shellQuote}; upgrade to >=1.11.0 for GHSA-pqg4-j6r4-53mv`);
 console.log(`PASS: shell-quote ${shellQuote} is at or above advisory patch boundary`);
+const sourceMapJs = lock.packages['node_modules/source-map-js']?.version;
+assert.ok(sourceMapJs, 'Expected source-map-js in the workspace lockfile');
+const [mapMajor, mapMinor, mapPatch] = sourceMapJs.split('.').map(Number);
+assert.ok(mapMajor > 1 || (mapMajor === 1 && (mapMinor > 2 || (mapMinor === 2 && mapPatch >= 2))),
+  `Vulnerable source-map-js ${sourceMapJs}; GHSA-68fv-2mgg-jv7q patched in 1.2.2`);
+console.log(`PASS: source-map-js ${sourceMapJs} at or above advisory patch boundary`);
 console.log('PASS: no React Native or React typings version duplication in the lockfile');
