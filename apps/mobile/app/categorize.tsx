@@ -13,7 +13,7 @@ import type { CatalogSearchParams } from '@/features/catalog/catalogService';
 import { useCatalogSearch } from '@/features/catalog/useCatalogSearch';
 import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
-import { addImage, describeImage, garmentName, type GarmentDraft, garmentsOnImage, imageLabel, makeCover, MAX_IMAGE_DESCRIPTION, MAX_OUTFIT_IMAGES, moveImage, newImageId, type OutfitImage, regionName, removeImage, tagImageId } from '@/features/fitcheck/outfits';
+import { itemPhotoProblem, addImage, describeImage, garmentName, type GarmentDraft, garmentsOnImage, imageLabel, makeCover, MAX_IMAGE_DESCRIPTION, MAX_OUTFIT_IMAGES, moveImage, newImageId, type OutfitImage, regionName, removeImage, tagImageId } from '@/features/fitcheck/outfits';
 import { type PhotoSource, pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 const categories = ['Top', 'Bottom', 'Dress', 'Shoes', 'Outerwear', 'Accessory'];
@@ -111,6 +111,8 @@ function CategorizeForm() {
   const selectedOnThisPhoto = Boolean(selectedGarment?.imageTag && tagImageId(selectedGarment.imageTag, images) === activeImage.id);
   const fieldSuffix = (index: number) => (garments.length > 1 ? `, garment ${index + 1}` : '');
   const continueToPreview = () => {
+    const photoProblem = itemPhotoProblem({ images, garments });
+    if (photoProblem) { setValidationError(photoProblem); return; }
     const invalid = garments.map((garment) => materialPercentageError(garment.material)).find(Boolean);
     if (invalid) { setValidationError(invalid); return; }
     setValidationError('');
@@ -157,7 +159,7 @@ function CategorizeForm() {
       <View className="gap-5">
         <View className="gap-3">
           <Text accessibilityRole="header" className="font-semibold text-foreground">Photos ({images.length} of {MAX_OUTFIT_IMAGES})</Text>
-          <Text className="text-sm leading-5 text-subtle">Show the outfit worn, on a hanger or laid flat. The first photo is the cover.</Text>
+          <Text className="text-sm leading-5 text-subtle">Keep a full outfit photo first as the cover. Add a separate flat-lay photo of each clothing item and accessory, then assign it below.</Text>
           <PhotoThumbnails
             images={images}
             activeId={activeImage.id}
@@ -302,6 +304,14 @@ function CategorizeForm() {
                 <View className="flex-row flex-wrap gap-2">{categories.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityLabel={`${option}${fieldSuffix(index)}`} accessibilityState={{ selected: garment.category === option }} className={`min-h-11 justify-center rounded-full border px-4 py-3 ${garment.category === option ? 'border-primary bg-primary' : 'border-control-border bg-surface'}`} onPress={() => updateGarment(garment.id, { category: option, productId: undefined, productName: undefined })}><Text className={garment.category === option ? 'font-semibold text-primary-foreground' : 'font-semibold text-foreground'}>{selectedPrefix(garment.category === option)}{option === 'Shoes' ? 'Footwear' : option}</Text></Pressable>)}</View>
               </View>
 
+              <View className="gap-2">
+                <Text className="font-semibold text-foreground">Flat-lay photo · required</Text>
+                <Text className="text-sm text-subtle">Choose the photo showing only this item laid flat. Add photos above if needed.</Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {images.slice(1).map((image, photoIndex) => <SmallButton key={image.id} label={selectedPrefix(garment.flatLayImageId === image.id) + 'Photo ' + (photoIndex + 2)} accessibilityLabel={'Use photo ' + (photoIndex + 2) + ' as flat lay for garment ' + (index + 1)} onPress={() => updateGarment(garment.id, { flatLayImageId: image.id })} />)}
+                </View>
+                {garment.flatLayImageId ? <OutfitPhoto uri={images.find(image => image.id === garment.flatLayImageId)?.uri} resizeMode="contain" style={{ width: '100%', height: 180 }} accessibilityLabel={'Flat lay of ' + garmentName(garment)} /> : <Text className="text-sm text-subtle">No flat-lay photo selected.</Text>}
+              </View>
               <LabelScanner garment={garment} onChange={(patch) => updateGarment(garment.id, patch)} />
               <CatalogField label="Brand" labelSuffix={fieldSuffix(index)} selectedId={garment.brandId} value={garment.customBrandName || ''} placeholder="Search brands or enter your own" search={{ kind: 'brand', query: garment.customBrandName || '', category: garment.category, retailerId: garment.retailerId }} onChangeText={(value) => updateGarment(garment.id, { brandId: undefined, customBrandName: value || undefined, productId: undefined })} onSelect={(item) => updateGarment(garment.id, { brandId: item.id, customBrandName: item.name, productId: undefined, productName: undefined })} />
               <CatalogField label="Store or retailer" labelSuffix={fieldSuffix(index)} selectedId={garment.retailerId} value={garment.customRetailerName || ''} placeholder="Search stores or enter your own" search={{ kind: 'retailer', query: garment.customRetailerName || '', brandId: garment.brandId }} onChangeText={(value) => updateGarment(garment.id, { retailerId: undefined, customRetailerName: value || undefined, storeLocationId: undefined, customStoreLocationName: undefined })} onSelect={(item) => updateGarment(garment.id, { retailerId: item.id, customRetailerName: item.name, storeLocationId: undefined, customStoreLocationName: undefined })} />
