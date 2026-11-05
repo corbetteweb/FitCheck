@@ -9,7 +9,7 @@ assert.ok(lock.packages && typeof lock.packages === 'object', 'package-lock v2/v
 
 for (const pkg of ['react-native', '@types/react']) {
   const entries = Object.entries(lock.packages)
-    .filter(([path, meta]) => path.endsWith('/node_modules/' + pkg) && meta?.version);
+    .filter(([path, meta]) => (path === 'node_modules/' + pkg || path.endsWith('/node_modules/' + pkg)) && meta?.version);
   assert.ok(entries.length, `No locked ${pkg} installation found`);
   const versions = new Set(entries.map(([, meta]) => meta.version));
   console.log(`${pkg}: ${[...versions].join(', ')} (${entries.length} lockfile installation(s))`);
