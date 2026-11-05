@@ -1,0 +1,33 @@
+name: Temporary Expo lockfile refresh
+on:
+  push:
+    branches:
+      - fix/p0-expo-57-patch-consistency
+permissions:
+  contents: write
+jobs:
+  lock:
+    if: "!contains(github.event.head_commit.message, '[lock-generated]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/p0-expo-57-patch-consistency
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regenerate lockfile using npm registry resolution
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit machine-generated lockfile
+        run: |
+          git diff --check
+          git add package-lock.json
+          if git diff --staged --quiet; then
+            echo 'No lockfile changes required'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: regenerate Expo-compatible lockfile [lock-generated]'
+          git push origin HEAD:fix/p0-expo-57-patch-consistency
