@@ -20,6 +20,8 @@ export type GarmentDraft = {
   id: string;
   category: string;
   imageTag?: ImageTag;
+  /** Dedicated flat-lay photo of this individual item, separate from the outfit cover. */
+  flatLayImageId?: string;
   brandId?: string;
   customBrandName?: string;
   makerId?: string;
@@ -56,7 +58,7 @@ export type Visibility = 'private' | 'community';
 export type PublishedFitCheck = { id: string; closetId: string; visibility: Visibility; images: OutfitImage[]; garments: GarmentDraft[]; publishedAt: string; title?: string; isFavorite?: boolean; viewCount?: number; screening?: PhotoScreening };
 export type OutfitState = { draft: FitCheckDraft; published: PublishedFitCheck[] };
 
-export const MAX_OUTFIT_IMAGES = 6;
+export const MAX_OUTFIT_IMAGES = 20;
 export const MAX_IMAGE_DESCRIPTION = 200;
 
 export const emptyDraft = (): FitCheckDraft => ({ images: [], garments: [] });
@@ -129,9 +131,10 @@ export function removeImage(draft: FitCheckDraft, imageId: string): FitCheckDraf
   // Tags that relied on "the cover" first say which photo they are on, before the cover changes.
   const pinned = pinTags(draft);
   const garments = pinned.garments.map((garment): GarmentDraft => {
-    if (garment.imageTag?.imageId !== imageId) return garment;
-    const { imageTag: _removed, ...rest } = garment;
-    return rest;
+    const next = { ...garment };
+    if (next.imageTag?.imageId === imageId) delete next.imageTag;
+    if (next.flatLayImageId === imageId) delete next.flatLayImageId;
+    return next;
   });
   return { images: draft.images.filter((image) => image.id !== imageId), garments };
 }
@@ -219,4 +222,15 @@ export function upgradeOutfitState(raw: { draft?: LegacyDraft; published?: Legac
     return { ...rest, ...pinTags({ images, garments: fit.garments ?? [] }) } as PublishedFitCheck;
   });
   return { draft, published };
+}
+
+/** Require a separate full-outfit cover and one distinct flat-lay photo per item. */
+export function itemPhotoProblem(draft: FitCheckDraft): string | undefined {
+  const used = new Set<string>();
+  for (const garment of draft.garments) {
+    if (!garment.flatLayImageId || !draft.images.some(image => image.id === garment.flatLayImageId)) return 'Choose a flat-lay photo for each clothing item and accessory.';
+    if (garment.flatLayImageId === draft.images[0]?.id) return 'Keep a full outfit photo as the cover, separate from individual item photos.';
+    if (used.has(garment.flatLayImageId)) return 'Each item needs its own flat-lay photo.';
+    used.add(garment.flatLayImageId);
+  }
 }

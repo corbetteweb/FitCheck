@@ -32,6 +32,8 @@ export default function ProfileScreen() {
   const [editingPortrait, setEditingPortrait] = useState(false);
   /** A newly chosen photo, kept until the member confirms it in the portrait editor. */
   const [pendingPhoto, setPendingPhoto] = useState<string>();
+  const [pendingSidePhoto, setPendingSidePhoto] = useState<string>();
+  const [choosingSidePhoto, setChoosingSidePhoto] = useState(false);
   const [choosingPhoto, setChoosingPhoto] = useState(false);
   const { height: viewportHeight } = useWindowDimensions();
   const [displayName, setDisplayName] = useState(account.displayName ?? '');
@@ -84,6 +86,17 @@ export default function ProfileScreen() {
     setEditingPortrait(false);
     if (portrait && portrait !== previous) void deletePhoto(portrait).catch(() => undefined);
     if (previous) void deletePhoto(previous).catch(() => undefined);
+  };
+  const chooseSidePhoto = async () => {
+    if (choosingSidePhoto) return;
+    setChoosingSidePhoto(true);
+    setPhotoMessage(undefined);
+    try {
+      const uri = await pickOutfitPhoto('library');
+      if (uri) setPendingSidePhoto(uri);
+    } catch (error) {
+      setPhotoMessage(error instanceof Error ? error.message : 'Could not choose that portrait.');
+    } finally { setChoosingSidePhoto(false); }
   };
   const checkStatus = async (role: (typeof account.roles)[number]) => {
     const verification = role.verification;
@@ -177,6 +190,20 @@ export default function ProfileScreen() {
           setEditingPortrait(false);
           if (previous && previous !== portrait.uri && previous !== account.profilePhotoUri) void deletePhoto(previous).catch(() => undefined);
         }} /> : null}
+        <View className="gap-3">
+          <Text accessibilityRole="header" className="text-xl font-semibold text-foreground">Side-profile portrait</Text>
+          <Text className="text-sm leading-5 text-subtle">Used beside your name on large tablets and desktops. Choose a sharp side view with your whole head and shoulders in frame. Your front portrait stays on smaller screens.</Text>
+          {pendingSidePhoto || account.sideProfilePhotoUri ? <Image source={{ uri: resolvePhoto(pendingSidePhoto ?? account.sideProfilePhotoUri) }} resizeMode="contain" style={{ width: '100%', maxWidth: 360, height: 300, alignSelf: 'center' }} accessibilityLabel="Side-profile portrait preview" accessibilityRole="image" /> : null}
+          {pendingSidePhoto ? <View className="flex-row flex-wrap gap-3">
+            <Pressable accessibilityRole="button" className="min-h-11 justify-center rounded-full bg-primary px-5 py-3" onPress={() => { account.setSideProfilePhoto(pendingSidePhoto); setPendingSidePhoto(undefined); }}>
+              <Text className="font-semibold text-primary-foreground">Save side portrait</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" className="min-h-11 justify-center px-5 py-3" onPress={() => { void deletePhoto(pendingSidePhoto).catch(() => undefined); setPendingSidePhoto(undefined); }}><Text className="text-foreground">Cancel</Text></Pressable>
+          </View> : <View className="flex-row flex-wrap gap-3">
+            <Pressable accessibilityRole="button" disabled={choosingSidePhoto || !account.isHydrated} accessibilityState={{ busy: choosingSidePhoto }} className="min-h-11 justify-center rounded-full border border-control-border px-5 py-3" onPress={() => void chooseSidePhoto()}><Text className="font-semibold text-foreground">{choosingSidePhoto ? 'Choosing…' : account.sideProfilePhotoUri ? 'Replace side portrait' : 'Choose side portrait'}</Text></Pressable>
+            {account.sideProfilePhotoUri ? <Pressable accessibilityRole="button" className="min-h-11 justify-center px-5 py-3" onPress={() => account.setSideProfilePhoto(undefined)}><Text className="text-foreground">Remove side portrait</Text></Pressable> : null}
+          </View>}
+        </View>
         {account.storageError ? <Text accessibilityRole="alert" className="text-sm font-semibold text-danger">{account.storageError}</Text> : null}
         {photoMessage ? <Text accessibilityRole="alert" className="text-sm font-semibold text-danger">{photoMessage}</Text> : null}
         <View className="gap-3">

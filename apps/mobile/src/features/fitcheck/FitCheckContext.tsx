@@ -181,7 +181,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         }
         referenced.push(current);
       }
-      await forgetUnusedPhotos([...referenced, account.profilePhotoUri, account.profilePortrait?.uri]).catch(() => 0);
+      await forgetUnusedPhotos([...referenced, account.profilePhotoUri, account.profilePortrait?.uri, account.sideProfilePhotoUri]).catch(() => 0);
     })();
     // Runs once, with the outfits as first loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -152,11 +152,17 @@ function LookEditor({ fit, onClose, onSave, onEditPhotos }: {
   );
 }
 
-function EmptyGallery({ title, description, action }: { title: string; description: string; action?: string }) {
+function EmptyGallery({ title, description, action, examples }: { title: string; description: string; action?: string; examples?: string[] }) {
   return (
     <View style={styles.emptyCard}>
       <Text style={[styles.emptyTitle, { fontFamily: SERIF }]}>{title}</Text>
       <Text style={styles.emptyDescription}>{description}</Text>
+      {examples ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 20 }}>
+        {examples.map((label) => <View key={label} style={{ width: 140, minHeight: 140, padding: 16, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#9b827b', justifyContent: 'center', gap: 8 }}>
+          <Text style={{ color: PLUM, fontSize: 12, fontWeight: '700' }}>EXAMPLE</Text>
+          <Text style={{ color: INK, fontSize: 16 }}>{label}</Text>
+        </View>)}
+      </View> : null}
       {action ? (
         <Pressable
           accessibilityRole="button"
@@ -185,8 +191,11 @@ export default function ProfileScreen() {
 
   // The portrait itself occupies about a third of a typical phone view. Profile details
   // extend the full expanded header to roughly half the view, then collapse to one row.
+  const wideProfile = viewportWidth >= 768;
+  const heroInset = Math.max(24, (viewportWidth - 1000) / 2);
+  const portraitWidth = Math.min(360, viewportWidth * 0.36);
   const portraitHeight = Math.min(360, Math.max(260, viewportHeight * 0.4));
-  const expandedHeader = Math.min(542, Math.max(442, portraitHeight + 182));
+  const expandedHeader = wideProfile ? portraitHeight + 32 : Math.min(542, Math.max(442, portraitHeight + 182));
   const compactHeader = 92;
   const collapseDistance = Math.max(1, expandedHeader - compactHeader);
   const headerHeight = scrollY.interpolate({
@@ -224,6 +233,9 @@ export default function ProfileScreen() {
   const blurTile = (key: string) => setFocusedTile((current) => current === key ? undefined : current);
   const [portraitFailed, setPortraitFailed] = useState(false);
   useEffect(() => setPortraitFailed(false), [account.profilePortrait?.uri]);
+  const [sidePhotoFailed, setSidePhotoFailed] = useState(false);
+  useEffect(() => setSidePhotoFailed(false), [account.sideProfilePhotoUri]);
+  const sidePhoto = wideProfile && !sidePhotoFailed ? resolvePhoto(account.sideProfilePhotoUri) : undefined;
   const profilePhoto = account.profilePhotoUri ? resolvePhoto(account.profilePhotoUri) : undefined;
   const displayName = account.displayName?.trim() || 'Your name';
   const featuredRole = account.roles.find((membership) => membership.status === 'verified');
@@ -259,6 +271,8 @@ export default function ProfileScreen() {
 
         {!isHydrated ? (
           <EmptyGallery title="Loading your style" description="Restoring the outfits saved on this device." />
+        ) : storageError && !closetOutfits.length ? (
+          <EmptyGallery title="Your wardrobe is unavailable" description="Your saved content could not be loaded. Try again from storage settings before adding new content." />
         ) : section === 'looks' ? (
           closetOutfits.length ? (
             <View style={{ width: contentWidth, alignSelf: 'center', gap: 12 }}>
@@ -280,7 +294,8 @@ export default function ProfileScreen() {
             <EmptyGallery
               title="Your first look belongs here"
               description="Capture an outfit to begin your visual style history."
-              action="Capture a look"
+              action="Capture your first look"
+              examples={["Everyday outfit", "Favorite layers", "Special occasion"]}
             />
           )
         ) : section === 'wardrobe' ? (
@@ -307,7 +322,8 @@ export default function ProfileScreen() {
             <EmptyGallery
               title="Build your wardrobe"
               description="Garments tagged in your outfits will collect here automatically."
-              action="Add an outfit"
+              action="Add your first outfit"
+              examples={["Clothing", "Shoes", "Accessories"]}
             />
           )
         ) : savedMaterials.length ? (
@@ -323,11 +339,11 @@ export default function ProfileScreen() {
       </Animated.ScrollView>
 
       <Animated.View pointerEvents="box-none" style={[styles.hero, { height: headerHeight }]}> 
-        <Animated.View pointerEvents="none" style={[styles.portrait, { height: portraitHeight, opacity: portraitOpacity }]}> 
-          {account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
+        <Animated.View pointerEvents="none" style={[styles.portrait, { height: portraitHeight, opacity: portraitOpacity }, wideProfile && { left: undefined, right: heroInset, top: 16, width: portraitWidth, borderRadius: 20 }]}> 
+          {sidePhoto ? <Image source={{ uri: sidePhoto }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityRole="image" accessibilityLabel="Your side-profile portrait" onError={() => setSidePhotoFailed(true)} /> : account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
             <Image
               source={{ uri: profilePhoto }}
-              resizeMode="cover"
+              resizeMode={wideProfile ? "contain" : "cover"}
               style={StyleSheet.absoluteFill}
               accessibilityRole="image"
               accessibilityLabel="Your profile photo"
@@ -348,8 +364,8 @@ export default function ProfileScreen() {
           /> : null}
         </Animated.View>
 
-        <Animated.View style={[styles.expandedIdentity, { opacity: expandedOpacity }]}>
-          <Text numberOfLines={1} style={[styles.displayName, { fontFamily: SERIF }]}>
+        <Animated.View style={[styles.expandedIdentity, { opacity: expandedOpacity }, wideProfile && { left: heroInset, right: heroInset + portraitWidth + 32, top: 32, bottom: 32, justifyContent: 'center' }]}>
+          <Text numberOfLines={wideProfile ? 3 : 1} style={[styles.displayName, { fontFamily: SERIF }]}>
             {displayName.toUpperCase()}
           </Text>
           <Text style={styles.bio}>Worcester, Massachusetts · {role}</Text>
@@ -370,7 +386,7 @@ export default function ProfileScreen() {
           pointerEvents="none"
           style={[styles.collapsedIdentity, { top: 14, opacity: collapsedOpacity }]}
         >
-          {account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
+          {account.profilePortrait && !portraitFailed ? <View style={[styles.avatar, { overflow: 'hidden' }]}><ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /></View> : profilePhoto ? (
             <Image
               source={{ uri: profilePhoto }}
               resizeMode="cover"
