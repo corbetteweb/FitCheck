@@ -7,7 +7,7 @@ import { deletePhoto, forgetUnusedPhotos, keepPhoto, photoAvailable, resolvePhot
 
 import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
 import { addChildCloset, canShareFrom, type Closet, closetOf, type ClosetState, DEFAULT_VISIBILITY, needsScreeningFor, outfitsIn, OWN_CLOSET_ID, ownCloset, renameCloset, setVisibility, type Visibility, withoutCloset } from './closets';
-import { combineScreenings, emptyDraft, type FitCheckDraft, type OutfitImage, movePhoto, photoUrisInUse, type PublishedFitCheck, withoutOutfit } from './outfits';
+import { itemPhotoProblem, combineScreenings, emptyDraft, type FitCheckDraft, type OutfitImage, movePhoto, photoUrisInUse, type PublishedFitCheck, withoutOutfit } from './outfits';
 import { favoriteLook, renameLook, viewedLook } from './looks';
 import { BLOCKED_PHOTO_MESSAGE, type PhotoScreening } from './screening';
 import { screenPhoto } from './screeningService';
@@ -260,6 +260,8 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         if (!images.length) {
           throw new AppError('validation', 'Add an outfit photo before publishing.', { fields: { images: 'An outfit photo is required.' } });
         }
+        const photoProblem = itemPhotoProblem(state.draft);
+        if (photoProblem) throw new AppError('validation', photoProblem);
         if (!isHydrated) {
           // Saving now would replace outfits that are still on the device but not yet loaded.
           throw new AppError('storage', 'Saved outfits have not finished loading.');
@@ -295,7 +297,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'resetDraft' });
         setEditingPublishedId(undefined);
         if (existing) {
-          const kept = new Set(images.map((image) => image.uri));
+          const kept = new Set(photoUrisInUse({ draft: emptyDraft(), published }));
           deleteFiles(existing.images.filter((image) => !kept.has(image.uri)).map((image) => image.uri));
         }
         return fitCheck;
