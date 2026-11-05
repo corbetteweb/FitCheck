@@ -234,3 +234,24 @@ export function itemPhotoProblem(draft: FitCheckDraft): string | undefined {
     used.add(garment.flatLayImageId);
   }
 }
+
+/** Reuse an item from this closet, preserving identity but not its old outfit tag. */
+export function reuseWardrobeItem(draft: FitCheckDraft, source: PublishedFitCheck, itemId: string): FitCheckDraft {
+  const garment = source.garments.find(item => item.id === itemId);
+  if (!garment || draft.garments.some(item => item.id === itemId)) return draft;
+  const photo = source.images.find(image => image.id === garment.flatLayImageId);
+  if (!photo) return draft;
+  const existing = draft.images.find(image => image.uri === photo.uri);
+  if (!existing && draft.images.length >= MAX_OUTFIT_IMAGES) return draft;
+  const image = existing ?? { ...photo, id: newImageId() };
+  return {
+    ...draft,
+    images: existing ? draft.images : [...draft.images, image],
+    garments: [...draft.garments, { ...garment, imageTag: undefined, flatLayImageId: image.id }],
+  };
+}
+
+/** Only search outfits already scoped to the active closet by the caller. */
+export function outfitsUsingItem(outfits: PublishedFitCheck[], itemId: string): PublishedFitCheck[] {
+  return outfits.filter(outfit => outfit.garments.some(item => item.id === itemId));
+}
