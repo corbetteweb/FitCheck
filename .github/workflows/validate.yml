@@ -21,6 +21,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Inspect source-map-js patched registry metadata (temporary)
+        run: npm view source-map-js@1.2.2 version dist.tarball dist.integrity engines license --json
+
       - name: Install dependencies
         run: npm ci
 
