@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+// P1 hygiene: consistency of the locked Expo workspace's native runtime.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
+const mobile = JSON.parse(readFileSync(new URL('../apps/mobile/package.json', import.meta.url), 'utf8'));
+assert.ok(lock.packages && typeof lock.packages === 'object', 'package-lock v2/v3 packages required');
+
+for (const pkg of ['react-native', '@types/react']) {
+  const entries = Object.entries(lock.packages)
+    .filter(([path, meta]) => (path === 'node_modules/' + pkg || path.endsWith('/node_modules/' + pkg)) && meta?.version);
+  assert.ok(entries.length, `No locked ${pkg} installation found`);
+  const versions = new Set(entries.map(([, meta]) => meta.version));
+  console.log(`${pkg}: ${[...versions].join(', ')} (${entries.length} lockfile installation(s))`);
+  assert.equal(versions.size, 1, `Multiple locked ${pkg} versions found; reconcile Expo workspace dependencies`);
+  const direct = mobile.dependencies?.[pkg] || mobile.devDependencies?.[pkg];
+  assert.ok(direct, `Mobile manifest is missing ${pkg}`);
+  if (/^\d/.test(direct)) {
+    assert.equal([...versions][0], direct, `Lockfile ${pkg} does not match pinned mobile manifest`);
+  }
+}
+console.log('PASS: no React Native or React typings version duplication in the lockfile');
