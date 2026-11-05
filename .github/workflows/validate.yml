@@ -24,6 +24,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Report production dependency vulnerabilities (advisory)
+        run: node scripts/report-production-audit.mjs
+
+      - name: Retain production audit summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wearence-production-dependency-audit
+          path: security-reports/production-audit-summary.md
+          if-no-files-found: ignore
+          retention-days: 30
+
       - name: Check native dependency lockfile consistency
         run: node scripts/check-dependency-consistency.mjs
 
