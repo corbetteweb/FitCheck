@@ -6,7 +6,8 @@ const item: WardrobeItem = { id: 'shirt', closetId: 'own', garment: { id: 'shirt
 const state: OutfitState = { draft: { images: [], garments: [] }, published: [{ id: 'look', closetId: 'own', visibility: 'private', publishedAt: '', images: [{ id: 'cover', uri: 'look.jpg' }, item.photo], garments: [{ ...item.garment, imageTag: { x: 0.2, y: 0.3, imageId: 'cover' } }] }] };
 
 test('independent items persist without an outfit and retain their photo', () => {
-  const next = saveWardrobeItem({ draft: state.draft, published: [] }, item);
+  const empty: OutfitState = { draft: state.draft, published: [] };
+  const next = saveWardrobeItem(empty, item);
   assert.deepEqual(collectWardrobeItems(JSON.parse(JSON.stringify(next))), [item]);
   assert.deepEqual(photoUrisInUse(next), ['shirt.jpg']);
   assert.equal(movePhoto(next, 'shirt.jpg', 'kept.jpg').wardrobeItems?.[0].photo.uri, 'kept.jpg');
