@@ -1,0 +1,35 @@
+name: P1 Wearence Web Lighthouse Baseline
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  public-web-performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Export public Expo web assets
+        run: npm run --workspace @fitcheck/mobile export:web
+      - name: Install isolated Lighthouse and Chrome browser driver
+        run: npm install --no-save --no-package-lock --no-audit --no-fund lighthouse@13.6.0 playwright@1.56.1
+      - name: Verify hosted Chrome
+        run: google-chrome --version
+      - name: Run three mobile and desktop Lighthouse samples
+        run: node scripts/p1-web-lighthouse.mjs
+      - name: Save public web lab metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wearence-public-web-lighthouse
+          path: performance-reports/lighthouse/*.json
+          if-no-files-found: warn
+          retention-days: 30
