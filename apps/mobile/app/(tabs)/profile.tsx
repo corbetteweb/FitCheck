@@ -263,6 +263,7 @@ export default function ProfileScreen() {
           { useNativeDriver: false, listener: () => { if (Platform.OS !== 'web') setFocusedTile(undefined); } },
         )}
       >
+        <Pressable accessibilityRole="button" onPress={() => router.push('/wardrobe-items')} style={styles.emptyAction}><Text style={styles.emptyActionText}>Add or manage wardrobe items</Text></Pressable>
         {storageError ? (
           <View accessibilityRole="alert" style={styles.notice}>
             <Text style={styles.noticeText}>Your saved profile content could not be loaded completely.</Text>
