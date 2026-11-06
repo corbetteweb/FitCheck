@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 import { ScreenShell } from '@/components/ScreenShell';
@@ -9,11 +9,18 @@ import { garmentName, newImageId, type WardrobeItem } from '@/features/fitcheck/
 import { pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 export default function WardrobeItemsScreen() {
+  const { activeCloset } = useFitCheck();
+  const { itemId } = useLocalSearchParams<{ itemId?: string }>();
+  return <WardrobeItemsForm key={activeCloset.id + ':' + (itemId ?? '')} itemId={itemId} />;
+}
+
+function WardrobeItemsForm({ itemId }: { itemId?: string }) {
   const { inventory, activeCloset, saveItem, closetOutfits, isHydrated } = useFitCheck();
-  const [editing, setEditing] = useState<WardrobeItem>();
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('Top');
-  const [photo, setPhoto] = useState<string>();
+  const initial = inventory.find(item => item.id === itemId);
+  const [editing, setEditing] = useState<WardrobeItem | undefined>(initial);
+  const [name, setName] = useState(initial?.garment.productName ?? '');
+  const [category, setCategory] = useState(initial?.garment.category ?? 'Top');
+  const [photo, setPhoto] = useState<string | undefined>(initial?.photo.uri);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const reset = () => { setEditing(undefined); setName(''); setCategory('Top'); setPhoto(undefined); };
