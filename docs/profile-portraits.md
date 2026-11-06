@@ -4,7 +4,9 @@ Settings → Edit profile portrait → Create brown-background portrait removes 
 
 The original and transparent PNG are separate device files. Native cleanup protects both; iOS relocation resolves their saved paths. The shared portrait component renders the PNG against `#8D7567`, fading into the existing `#FBF6EB` paper canvas. Header/footer and profile scroll-collapse behavior are unchanged.
 
-## Private worker setup (required before live background removal works)
+Web builds include a pinned MediaPipe Selfie Segmentation model. The editor loads it from the app origin on demand and saves the transparent result in browser photo storage. Browser processing works in device-only mode. The private worker instructions below apply to native apps.
+
+## Native private worker setup (required before live background removal works)
 
 The Node API calls a private [rembg HTTP server](https://github.com/danielgatis/rembg#rembg-s) using multipart `file` and explicit `model=u2net_human_seg`. It requests an alpha PNG and never asks the worker to replace subject pixels. Do not expose this worker directly to app clients or the public Internet. On production infrastructure use private networking or an authenticated proxy; the API can send `PORTRAIT_WORKER_TOKEN` as a Bearer token to that proxy.
 
@@ -29,7 +31,7 @@ Point the app's existing `EXPO_PUBLIC_API_URL` to that API and sign in. No worke
 
 Without a worker, the API honestly returns unavailable and the original stays unchanged. This PR adds the integration; it does not provision or deploy a worker. Local tests cover the API contract with a simulated alpha PNG, not real segmentation quality. Test real portraits with varied hair, clothing, lighting and skin tones before rollout, and verify preview framing on Android, iOS and web. The app's existing web photo storage is a preview fallback: original browser blob URLs can expire; native originals are durable. Very large web PNGs can exceed browser account-storage limits, reported by AccountContext.
 
-## When the portrait button does not work
+## When the native portrait button does not work
 
 Merging the app code does not deploy the segmentation worker. The current root
 Dockerfile builds only the Node API, so it cannot remove backgrounds by itself.
