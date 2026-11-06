@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, Modal, ScrollView, Text, View } from 'react-native';
+import { Image, Modal, Platform, ScrollView, Text, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 import { ProfilePortrait } from './ProfilePortrait';
 import { DEFAULT_PORTRAIT_FRAME, portraitFrame, type PortraitFrame, type ProfilePortrait as PortraitState } from '@/features/photos/portrait';
@@ -25,12 +25,16 @@ export function ProfilePortraitEditor({ originalUri, initial, isNewPhoto = false
       if (temporary.current) void deletePhoto(temporary.current).catch(() => undefined);
     };
   }, []);
+  const localProcessing = Platform.OS === 'web';
+  const canProcess = localProcessing || (apiEnabled && session.status === 'signed_in');
   const process = async () => {
-    if (processing.current || session.status !== 'signed_in' || !apiEnabled) return;
+    if (processing.current || !canProcess) return;
     processing.current = true;
     setBusy(true); setMessage(undefined);
     try {
-      const next = await session.authorized((token) => isolateProfilePortrait(originalUri, token));
+      const next = localProcessing
+        ? await isolateProfilePortrait(originalUri)
+        : await session.authorized((token) => isolateProfilePortrait(originalUri, token));
       if (!alive.current) { await deletePhoto(next).catch(() => undefined); return; }
       temporary.current = next;
       setUri(next); setFrame(DEFAULT_PORTRAIT_FRAME);
@@ -51,8 +55,8 @@ export function ProfilePortraitEditor({ originalUri, initial, isNewPhoto = false
           {uri ? <ProfilePortrait uri={uri} frame={frame} onError={() => { setMessage('This portrait image is no longer available. Create it again from your original photo.'); setUri(undefined); }} /> : <Image source={{ uri: resolvePhoto(originalUri) }} resizeMode="cover" style={{ width: '100%', height: '100%' }} accessibilityRole="image" accessibilityLabel="Original profile photo" />}
         </View>
         {!uri ? <>
-          <Text style={{ fontSize: 13, lineHeight: 20, color: '#5A4F4C' }}>Use a clear photo of just you. Background removal processes your photo on Wearence’s server. The original stays on your device.</Text>
-          {apiEnabled && session.status === 'signed_in' ? <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} style={{ opacity: busy ? 0.5 : 1 }} className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3" onPress={() => void process()}><Text className="font-semibold text-primary-foreground">{busy ? 'Removing background…' : message ? 'Retry creating portrait' : 'Create brown-background portrait'}</Text></Pressable> : apiEnabled && session.status !== 'loading' ? <>
+          <Text style={{ fontSize: 13, lineHeight: 20, color: '#5A4F4C' }}>Use a clear photo of just you. {localProcessing ? 'Your browser removes the background on this device.' : 'Wearence processes the portrait on its server.'}</Text>
+          {canProcess ? <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} style={{ opacity: busy ? 0.5 : 1 }} className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3" onPress={() => void process()}><Text className="font-semibold text-primary-foreground">{busy ? 'Removing background…' : message ? 'Retry creating portrait' : 'Create brown-background portrait'}</Text></Pressable> : apiEnabled && session.status !== 'loading' ? <>
             <Text style={{ color: '#5A4F4C', fontSize: 13 }}>Sign in to create a portrait. Your original photo is unchanged.</Text>
             <Pressable accessibilityRole="button" className="min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3" onPress={() => { onClose(); void session.switchAccount(); }}><Text className="font-semibold text-primary-foreground">Sign in to create portrait</Text></Pressable>
           </> : <Text accessibilityRole="alert" style={{ color: '#5A4F4C', fontSize: 13 }}>{apiEnabled ? 'Checking your session…' : 'Background removal is not available in this version of Wearence. You can still use the photo as it is.'}</Text>}

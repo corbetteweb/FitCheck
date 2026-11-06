@@ -2,9 +2,9 @@ import { apiUrl } from '@/features/api/client';
 import { AppError, appErrorFromResponse } from '@/features/errors/appError';
 import { keepPng, uploadPhoto } from './photoStore';
 
-export async function isolateProfilePortrait(uri: string, token: string): Promise<string> {
+export async function isolateProfilePortrait(uri: string, token?: string): Promise<string> {
   const url = apiUrl('/content/profile-portrait');
-  if (!url) throw new AppError('server', 'Portrait background removal is not available yet. Your original photo is unchanged.');
+  if (!url || !token) throw new AppError('server', 'Portrait background removal is not available yet. Your original photo is unchanged.');
   const response = await uploadPhoto(url, uri, { Authorization: `Bearer ${token}` });
   let body: Record<string, unknown>;
   try { body = JSON.parse(response.body); } catch { throw new AppError('server', 'The portrait could not be processed. Try again.'); }
