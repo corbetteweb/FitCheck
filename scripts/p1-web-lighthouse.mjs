@@ -68,11 +68,33 @@ try{
       const score=report.categories?.performance?.score;
       assert.ok(typeof score==='number','Missing performance score');
       const value=id=>report.audits?.[id]?.numericValue??null;
+      // Lighthouse versions expose the LCP node and phases through different optional
+      // audits. Record only public, non-text selector and numeric timing details.
+      // Missing insights must never fail the existing baseline or invent values.
+      const element=report.audits?.['largest-contentful-paint-element']?.details?.items?.[0]?.node;
+      const lcpInsight=report.audits?.['lcp-breakdown-insight'];
+      const discoveryInsight=report.audits?.['lcp-discovery-insight'];
+      const numericFields=(item)=>Object.fromEntries(
+        Object.entries(item ?? {})
+          .filter(([key,val])=>typeof val==='number' && Number.isFinite(val))
+          .map(([key,val])=>[key,val])
+      );
+      const phases=(lcpInsight?.details?.items ?? [])
+        .filter(item=>item && typeof item==='object')
+        .slice(0,8)
+        .map(item=>({phase:typeof item.phase==='string'?item.phase:null,...numericFields(item)}));
+      const lcpDiagnosis={
+        elementSelector:typeof element?.selector==='string'?element.selector.slice(0,200):null,
+        breakdownAvailable:Boolean(lcpInsight),
+        discoveryAvailable:Boolean(discoveryInsight),
+        phases,
+      };
       measurements.push({profile,sample,score:Math.round(score*100),
         lcpMs:value('largest-contentful-paint'),
         fcpMs:value('first-contentful-paint'),
         cls:value('cumulative-layout-shift'),
         tbtMs:value('total-blocking-time'),
+        lcpDiagnosis,
         lighthouseVersion:report.lighthouseVersion});
     }
   }
@@ -95,6 +117,8 @@ try{
     '| Profile | Score | LCP | FCP | CLS | TBT |',
     '| --- | ---: | ---: | ---: | ---: | ---: |',
     ...medians.map(x=>`| ${x.profile} | ${x.score} | ${(x.lcpMs/1000).toFixed(2)}s | ${(x.fcpMs/1000).toFixed(2)}s | ${x.cls.toFixed(3)} | ${Math.round(x.tbtMs)}ms |`),
+    '',
+    'LCP element/phase diagnostics (when supplied by Lighthouse) are retained in summary.json; missing fields are null, not inferred.',
     '',
     'No release gate yet; select tolerances after observing runner variance. No native app performance or field INP measured.',''
   ].join('\n');
