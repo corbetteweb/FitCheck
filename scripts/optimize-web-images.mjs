@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readdir, readFile, writeFile, unlink, stat } from 'node:fs/promises';
 import { extname, join, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root='apps/mobile/dist';
+const root=fileURLToPath(new URL('../apps/mobile/dist',import.meta.url));
 async function enumerate(dir) {
   const found=[];
   for(const entry of await readdir(dir,{withFileTypes:true})){
