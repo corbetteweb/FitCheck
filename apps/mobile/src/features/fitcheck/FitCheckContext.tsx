@@ -45,7 +45,7 @@ function reducer(state: State, action: Action): State {
     case 'setDraft': return action.draft.images === state.draft.images && action.draft.garments === state.draft.garments ? state : { ...state, draft: action.draft };
     case 'resetDraft': return { ...state, draft: emptyDraft() };
     case 'publish': { const next = { ...state, published: [action.fitCheck, ...state.published] }; return { ...next, wardrobeItems: collectWardrobeItems(next) }; }
-    case 'updatePublished': return { ...state, published: state.published.map((fit) => (fit.id === action.fitCheck.id ? action.fitCheck : fit)) };
+    case 'updatePublished': { const next = { ...state, published: state.published.map((fit) => (fit.id === action.fitCheck.id ? action.fitCheck : fit)) }; return { ...next, wardrobeItems: collectWardrobeItems(next) }; }
     case 'screened': return { ...state, published: state.published.map((fit) => (fit.id === action.id ? { ...fit, screening: action.screening } : fit)) };
     case 'photoKept': return movePhoto(state, action.from, action.to);
     case 'deletePublished': return withoutOutfit(state, action.id).state;
@@ -306,7 +306,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'resetDraft' });
         setEditingPublishedId(undefined);
         if (existing) {
-          const kept = new Set(photoUrisInUse({ draft: emptyDraft(), published }));
+          const kept = new Set(photoUrisInUse({ ...state, draft: emptyDraft(), published, wardrobeItems: collectWardrobeItems({ ...state, published }) }));
           deleteFiles(existing.images.filter((image) => !kept.has(image.uri)).map((image) => image.uri));
         }
         return fitCheck;
