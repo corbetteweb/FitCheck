@@ -115,7 +115,7 @@ export function setVisibility<T extends ClosetState>(state: T, id: string, visib
 export function withoutCloset<T extends ClosetState>(state: T, id: string): { state: T; unusedPhotos: string[] } {
   const closet = state.closets.find((item) => item.id === id);
   if (!closet || closet.kind === 'own') return { state, unusedPhotos: [] };
-  let next: T = { ...state, closets: state.closets.filter((item) => item.id !== id), activeClosetId: state.activeClosetId === id ? OWN_CLOSET_ID : state.activeClosetId };
+  let next: T = { ...state, wardrobeItems: state.wardrobeItems?.filter(item => item.closetId !== id), closets: state.closets.filter((item) => item.id !== id), activeClosetId: state.activeClosetId === id ? OWN_CLOSET_ID : state.activeClosetId };
   const unused = new Set<string>();
   for (const fit of outfitsIn(state.published, id)) {
     const result = withoutOutfit(next, fit.id);
