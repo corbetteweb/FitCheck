@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { type Closet, upgradeClosets } from './closets';
-import { type FitCheckDraft, type PublishedFitCheck, upgradeOutfitState } from './outfits';
+import { collectWardrobeItems, type WardrobeItem, type FitCheckDraft, type PublishedFitCheck, upgradeOutfitState } from './outfits';
 
 const STORAGE_KEY = '@fitcheck/portfolio-state';
 /**
@@ -17,6 +17,7 @@ export type PersistedFitCheckState = {
   published: PublishedFitCheck[];
   closets: Closet[];
   activeClosetId: string;
+  wardrobeItems?: WardrobeItem[];
 };
 
 export async function loadFitCheckState(): Promise<PersistedFitCheckState | null> {
@@ -24,9 +25,11 @@ export async function loadFitCheckState(): Promise<PersistedFitCheckState | null
   if (!serialized) return null;
 
   try {
-    const parsed = JSON.parse(serialized) as { version?: number; draft?: unknown; published?: unknown; closets?: Closet[]; activeClosetId?: string };
+    const parsed = JSON.parse(serialized) as { version?: number; draft?: unknown; published?: unknown; closets?: Closet[]; activeClosetId?: string; wardrobeItems?: WardrobeItem[] };
     if (!READABLE_VERSIONS.has(parsed.version ?? 0) || !parsed.draft || !Array.isArray(parsed.published)) return null;
-    return { version: STORAGE_VERSION, ...upgradeClosets(parsed, upgradeOutfitState(parsed as Parameters<typeof upgradeOutfitState>[0])) };
+    const state = upgradeClosets(parsed, upgradeOutfitState(parsed as Parameters<typeof upgradeOutfitState>[0]));
+    const wardrobeItems = collectWardrobeItems({ ...state, wardrobeItems: Array.isArray(parsed.wardrobeItems) ? parsed.wardrobeItems.filter(item => item && typeof item.id === 'string' && typeof item.closetId === 'string' && item.garment && typeof item.photo?.uri === 'string' && state.closets.some(closet => closet.id === item.closetId)) : [] });
+    return { version: STORAGE_VERSION, ...state, wardrobeItems };
   } catch {
     return null;
   }
