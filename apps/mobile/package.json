@@ -17,7 +17,9 @@
     "build:android:preview": "npx eas-cli@latest build --platform android --profile preview",
     "test": "node --test",
     "deploy:web:preview": "npm run export:web && node scripts/verify-web-export.mjs && npx eas-cli@latest deploy --export-dir dist --alias preview",
-    "build:ios:preview": "npx eas-cli@latest build --platform ios --profile preview"
+    "build:ios:preview": "npx eas-cli@latest build --platform ios --profile preview",
+    "preexport:web": "node scripts/prepare-portrait-model.mjs",
+    "preweb": "node scripts/prepare-portrait-model.mjs"
   },
   "dependencies": {
     "@fitcheck/catalog": "*",
@@ -44,7 +46,8 @@
     "react-native-screens": "~4.26.0",
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.10.1",
-    "tailwindcss": "^3.4.17"
+    "tailwindcss": "^3.4.17",
+    "@mediapipe/selfie_segmentation": "0.1.1675465747"
   },
   "devDependencies": {
     "@types/react": "~19.2.4",
