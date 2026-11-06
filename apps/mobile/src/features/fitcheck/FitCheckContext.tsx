@@ -7,7 +7,7 @@ import { deletePhoto, forgetUnusedPhotos, keepPhoto, photoAvailable, resolvePhot
 
 import { loadFitCheckState, saveFitCheckState } from './FitCheckStorage';
 import { addChildCloset, canShareFrom, type Closet, closetOf, type ClosetState, DEFAULT_VISIBILITY, needsScreeningFor, outfitsIn, OWN_CLOSET_ID, ownCloset, renameCloset, setVisibility, type Visibility, withoutCloset } from './closets';
-import { itemPhotoProblem, combineScreenings, emptyDraft, type FitCheckDraft, type OutfitImage, movePhoto, photoUrisInUse, type PublishedFitCheck, withoutOutfit } from './outfits';
+import { collectWardrobeItems, saveWardrobeItem, type WardrobeItem, itemPhotoProblem, combineScreenings, emptyDraft, type FitCheckDraft, type OutfitImage, movePhoto, photoUrisInUse, type PublishedFitCheck, withoutOutfit } from './outfits';
 import { favoriteLook, renameLook, viewedLook } from './looks';
 import { BLOCKED_PHOTO_MESSAGE, type PhotoScreening } from './screening';
 import { screenPhoto } from './screeningService';
@@ -44,8 +44,8 @@ function reducer(state: State, action: Action): State {
     case 'hydrate': return action.state;
     case 'setDraft': return action.draft.images === state.draft.images && action.draft.garments === state.draft.garments ? state : { ...state, draft: action.draft };
     case 'resetDraft': return { ...state, draft: emptyDraft() };
-    case 'publish': return { ...state, published: [action.fitCheck, ...state.published] };
-    case 'updatePublished': return { ...state, published: state.published.map((fit) => (fit.id === action.fitCheck.id ? action.fitCheck : fit)) };
+    case 'publish': { const next = { ...state, published: [action.fitCheck, ...state.published] }; return { ...next, wardrobeItems: collectWardrobeItems(next) }; }
+    case 'updatePublished': { const next = { ...state, published: state.published.map((fit) => (fit.id === action.fitCheck.id ? action.fitCheck : fit)) }; return { ...next, wardrobeItems: collectWardrobeItems(next) }; }
     case 'screened': return { ...state, published: state.published.map((fit) => (fit.id === action.id ? { ...fit, screening: action.screening } : fit)) };
     case 'photoKept': return movePhoto(state, action.from, action.to);
     case 'deletePublished': return withoutOutfit(state, action.id).state;
@@ -60,6 +60,8 @@ function reducer(state: State, action: Action): State {
 
 type FitCheckContextValue = State & {
   isHydrated: boolean;
+  inventory: WardrobeItem[];
+  saveItem: (item: WardrobeItem) => Promise<void>;
   renameLook: (id: string, title: string) => void;
   setFavoriteLook: (id: string, favorite: boolean) => void;
   recordLookView: (id: string) => void;
@@ -109,7 +111,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async () => {
     try {
       const persisted = await loadFitCheckState();
-      if (persisted) dispatch({ type: 'hydrate', state: { draft: persisted.draft, published: persisted.published, closets: persisted.closets, activeClosetId: persisted.activeClosetId } });
+      if (persisted) dispatch({ type: 'hydrate', state: { draft: persisted.draft, published: persisted.published, closets: persisted.closets, activeClosetId: persisted.activeClosetId, wardrobeItems: persisted.wardrobeItems } });
       setStorageError(undefined);
       setIsHydrated(true);
     } catch (error) {
@@ -223,6 +225,13 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
       setFavoriteLook,
       recordLookView,
       activeCloset,
+      inventory: collectWardrobeItems(state).filter(item => item.closetId === activeCloset.id),
+      saveItem: async (item) => {
+        if (!isHydrated || item.closetId !== activeCloset.id || !item.photo.uri || !item.garment.category) throw new AppError('validation', 'Choose an item photo and category in this closet.');
+        const next = saveWardrobeItem(state, item);
+        await saveFitCheckState(next);
+        dispatch({ type: 'hydrate', state: next });
+      },
       closetOutfits: outfitsIn(state.published, activeCloset.id),
       setActiveCloset: (id) => dispatch({ type: 'setActiveCloset', id }),
       addChildCloset: (name) => dispatch({ type: 'addChildCloset', name }),
@@ -289,7 +298,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
           : [fitCheck, ...state.published];
         // Persist before committing so a failed save leaves the draft untouched for a retry.
         try {
-          await saveFitCheckState({ ...state, draft: emptyDraft(), published });
+          await saveFitCheckState({ ...state, draft: emptyDraft(), published, wardrobeItems: collectWardrobeItems({ ...state, published }) });
         } catch (error) {
           throw toAppError(error, { fallback: 'storage' });
         }
@@ -297,7 +306,7 @@ export function FitCheckProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'resetDraft' });
         setEditingPublishedId(undefined);
         if (existing) {
-          const kept = new Set(photoUrisInUse({ draft: emptyDraft(), published }));
+          const kept = new Set(photoUrisInUse({ ...state, draft: emptyDraft(), published, wardrobeItems: collectWardrobeItems({ ...state, published }) }));
           deleteFiles(existing.images.filter((image) => !kept.has(image.uri)).map((image) => image.uri));
         }
         return fitCheck;

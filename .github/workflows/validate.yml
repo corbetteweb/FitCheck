@@ -59,6 +59,14 @@ jobs:
         run: node scripts/verify-web-export.mjs
         working-directory: apps/mobile
 
+      - name: Retain verified web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: wearence-web-build
+          path: apps/mobile/dist/
+          include-hidden-files: true
+          retention-days: 7
+
       - name: Export Android and iOS bundles
         run: npx expo export --platform android --platform ios --output-dir dist-native
         working-directory: apps/mobile

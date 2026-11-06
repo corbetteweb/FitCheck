@@ -54,8 +54,9 @@ export default function CategorizeScreen() {
 
 function CategorizeForm() {
   const { imageUri } = useLocalSearchParams<{ imageUri?: string }>();
-  const { draft, setDraft, closetOutfits } = useFitCheck();
-  const reusableItems = [...new Map(closetOutfits.flatMap(fit => fit.garments.filter(item => item.flatLayImageId && fit.images.some(image => image.id === item.flatLayImageId)).map(garment => [garment.id, { fit, garment }] as const))).values()];
+  const { draft, setDraft, inventory } = useFitCheck();
+  const reusableItems = inventory.map(item => ({ garment: item.garment, fit: { id: 'inventory-' + item.id, closetId: item.closetId, visibility: 'private' as const, publishedAt: '', images: [item.photo], garments: [{ ...item.garment, flatLayImageId: item.photo.id }] } }));
+
   // A photo passed in starts a new outfit; without one we are resuming the saved draft.
   const isNewPhoto = Boolean(imageUri && !draft.images.some((image) => image.uri === imageUri));
   const [images, setImages] = useState<OutfitImage[]>(() => (isNewPhoto && imageUri ? addImage([], imageUri) : draft.images));

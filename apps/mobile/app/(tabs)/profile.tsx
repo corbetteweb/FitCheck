@@ -178,7 +178,7 @@ function EmptyGallery({ title, description, action, examples }: { title: string;
 
 export default function ProfileScreen() {
   const account = useAccount();
-  const { isHydrated, closetOutfits, storageError, editPublished, renameLook, setFavoriteLook } = useFitCheck();
+  const { isHydrated, inventory, closetOutfits, storageError, editPublished, renameLook, setFavoriteLook } = useFitCheck();
   const { savedMaterialIds, styleInterests } = usePreferences();
   const savedMaterials = savedMaterialIds.map(findMaterial).filter((material) => material !== undefined);
   const [focusedTile, setFocusedTile] = useState<string>();
@@ -219,10 +219,7 @@ export default function ProfileScreen() {
     extrapolate: 'clamp',
   });
 
-  const wardrobeItems = useMemo(
-    () => [...new Map(closetOutfits.flatMap((fit) => fit.garments.map((garment) => [garment.id, { fit, garment }] as const))).values()],
-    [closetOutfits],
-  );
+  const wardrobeItems = inventory;
   const contentWidth = Math.min(900, viewportWidth - 32);
   const firstRowWidth = (contentWidth - 24) / 3;
   const gridWidth = (contentWidth - 12) / 2;
@@ -263,6 +260,7 @@ export default function ProfileScreen() {
           { useNativeDriver: false, listener: () => { if (Platform.OS !== 'web') setFocusedTile(undefined); } },
         )}
       >
+        <Pressable accessibilityRole="button" onPress={() => router.push('/wardrobe-items')} style={styles.emptyAction}><Text style={styles.emptyActionText}>Add or manage wardrobe items</Text></Pressable>
         {storageError ? (
           <View accessibilityRole="alert" style={styles.notice}>
             <Text style={styles.noticeText}>Your saved profile content could not be loaded completely.</Text>
@@ -301,28 +299,19 @@ export default function ProfileScreen() {
         ) : section === 'wardrobe' ? (
           wardrobeItems.length ? (
             <View style={[styles.gallery, { width: contentWidth, alignSelf: 'center' }]} role="list" aria-label="Your wardrobe">
-              {wardrobeItems.map(({ fit, garment }) => (
-                <GalleryTile
-                  key={fit.id + '-' + garment.id}
-                  itemImageId={garment.flatLayImageId}
-                  fit={fit}
-                  width={gridWidth}
-                  height={Math.min(310, gridWidth * 1.5)}
-                  active={focusedTile === fit.id + '-' + garment.id}
-                  onFocusCard={() => focusTile(fit.id + '-' + garment.id)}
-                  onBlurCard={() => blurTile(fit.id + '-' + garment.id)}
-                  title={garmentName(garment)}
-                  onEdit={() => {
-                    editPublished(fit.id);
-                    router.push('/categorize');
-                  }}
-                />
+              {wardrobeItems.map(item => (
+                <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'View item ' + garmentName(item.garment)}
+                  onPress={() => router.push({ pathname: '/wardrobe-items', params: { itemId: item.id } })}
+                  style={[styles.tile, { width: gridWidth, padding: 12, gap: 8 }]}>
+                  <OutfitPhoto uri={item.photo.uri} resizeMode="contain" style={{ width: '100%', height: Math.min(260, gridWidth) }} accessibilityLabel={garmentName(item.garment)} />
+                  <Text style={{ color: INK, fontSize: 16 }}>{garmentName(item.garment)}</Text>
+                </Pressable>
               ))}
             </View>
           ) : (
             <EmptyGallery
               title="Build your wardrobe"
-              description="Garments tagged in your outfits will collect here automatically."
+              description="Add individual clothing and accessories using Add or manage wardrobe items above, or tag them in an outfit."
               action="Add your first outfit"
               examples={["Clothing", "Shoes", "Accessories"]}
             />
