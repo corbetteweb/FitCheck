@@ -13,7 +13,7 @@ import type { CatalogSearchParams } from '@/features/catalog/catalogService';
 import { useCatalogSearch } from '@/features/catalog/useCatalogSearch';
 import { type AppError, describeAppError, toAppError } from '@/features/errors/appError';
 import { useFitCheck } from '@/features/fitcheck/FitCheckContext';
-import { itemPhotoProblem, addImage, describeImage, garmentName, type GarmentDraft, garmentsOnImage, imageLabel, makeCover, MAX_IMAGE_DESCRIPTION, MAX_OUTFIT_IMAGES, moveImage, newImageId, type OutfitImage, regionName, removeImage, tagImageId } from '@/features/fitcheck/outfits';
+import { reuseWardrobeItem, itemPhotoProblem, addImage, describeImage, garmentName, type GarmentDraft, garmentsOnImage, imageLabel, makeCover, MAX_IMAGE_DESCRIPTION, MAX_OUTFIT_IMAGES, moveImage, newImageId, type OutfitImage, regionName, removeImage, tagImageId } from '@/features/fitcheck/outfits';
 import { type PhotoSource, pickOutfitPhoto } from '@/features/photos/pickOutfitPhoto';
 
 const categories = ['Top', 'Bottom', 'Dress', 'Shoes', 'Outerwear', 'Accessory'];
@@ -54,7 +54,8 @@ export default function CategorizeScreen() {
 
 function CategorizeForm() {
   const { imageUri } = useLocalSearchParams<{ imageUri?: string }>();
-  const { draft, setDraft } = useFitCheck();
+  const { draft, setDraft, closetOutfits } = useFitCheck();
+  const reusableItems = [...new Map(closetOutfits.flatMap(fit => fit.garments.filter(item => item.flatLayImageId && fit.images.some(image => image.id === item.flatLayImageId)).map(garment => [garment.id, { fit, garment }] as const))).values()];
   // A photo passed in starts a new outfit; without one we are resuming the saved draft.
   const isNewPhoto = Boolean(imageUri && !draft.images.some((image) => image.uri === imageUri));
   const [images, setImages] = useState<OutfitImage[]>(() => (isNewPhoto && imageUri ? addImage([], imageUri) : draft.images));
@@ -291,6 +292,17 @@ function CategorizeForm() {
           ) : null}
         </View>
 
+        {reusableItems.length ? <View className="gap-3">
+          <Text accessibilityRole="header" className="font-semibold text-foreground">Use an item from your wardrobe</Text>
+          <Text className="text-sm text-subtle">Reuse its flat-lay photo and link this outfit to the same item. Remove any unused blank garment below.</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {reusableItems.filter(({ garment }) => !garments.some(item => item.id === garment.id)).map(({ fit, garment }) => <SmallButton key={garment.id} label={garmentName(garment)} disabled={images.length >= MAX_OUTFIT_IMAGES} onPress={() => {
+              const next = reuseWardrobeItem({ images, garments, flowStartedAt }, fit, garment.id);
+              setImages(next.images); setGarments(next.garments); setSelectedGarmentId(garment.id);
+              setAnnouncement('Added ' + garmentName(garment) + ' from your wardrobe.');
+            }} />)}
+          </View>
+        </View> : null}
         {garments.map((garment, index) => {
           return (
             <View key={garment.id} className={`gap-4 rounded-card border bg-surface p-5 ${selectedGarmentId === garment.id ? 'border-primary' : 'border-border'}`}>
