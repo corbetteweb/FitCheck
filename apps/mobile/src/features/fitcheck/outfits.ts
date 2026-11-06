@@ -56,7 +56,8 @@ export type Visibility = 'private' | 'community';
  * outfits being shared (features/fitcheck/screening.ts).
  */
 export type PublishedFitCheck = { id: string; closetId: string; visibility: Visibility; images: OutfitImage[]; garments: GarmentDraft[]; publishedAt: string; title?: string; isFavorite?: boolean; viewCount?: number; screening?: PhotoScreening };
-export type OutfitState = { draft: FitCheckDraft; published: PublishedFitCheck[] };
+export type WardrobeItem = { id: string; closetId: string; garment: GarmentDraft; photo: OutfitImage };
+export type OutfitState = { draft: FitCheckDraft; published: PublishedFitCheck[]; wardrobeItems?: WardrobeItem[] };
 
 export const MAX_OUTFIT_IMAGES = 20;
 export const MAX_IMAGE_DESCRIPTION = 200;
@@ -169,7 +170,7 @@ export function pinTags(draft: FitCheckDraft): FitCheckDraft {
 
 /** Every photo address the draft and outfits use. */
 export function photoUrisInUse(state: OutfitState) {
-  return [...new Set([...state.draft.images, ...state.published.flatMap((fit) => fit.images)].map((image) => image.uri))];
+  return [...new Set([...state.draft.images, ...state.published.flatMap((fit) => fit.images), ...(state.wardrobeItems ?? []).map(item => item.photo)].map((image) => image.uri))];
 }
 
 /** The outfits with one photo address replaced by another (after the photo is kept). */
@@ -177,6 +178,7 @@ export function movePhoto<T extends OutfitState>(state: T, from: string, to: str
   const swap = (images: OutfitImage[]) => (images.some((image) => image.uri === from) ? images.map((image) => (image.uri === from ? { ...image, uri: to } : image)) : images);
   return {
     ...state,
+    wardrobeItems: state.wardrobeItems?.map(item => ({ ...item, photo: swap([item.photo])[0] })),
     draft: { ...state.draft, images: swap(state.draft.images) },
     published: state.published.map((fit) => ({ ...fit, images: swap(fit.images) })),
   };
@@ -254,4 +256,26 @@ export function reuseWardrobeItem(draft: FitCheckDraft, source: PublishedFitChec
 /** Only search outfits already scoped to the active closet by the caller. */
 export function outfitsUsingItem(outfits: PublishedFitCheck[], itemId: string): PublishedFitCheck[] {
   return outfits.filter(outfit => outfit.garments.some(item => item.id === itemId));
+}
+
+/** Promote existing outfit-backed items without discarding independent inventory. */
+export function collectWardrobeItems(state: OutfitState): WardrobeItem[] {
+  const items = new Map<string, WardrobeItem>();
+  for (const fit of state.published) for (const garment of fit.garments) {
+    const photo = fit.images.find(image => image.id === garment.flatLayImageId);
+    const key = fit.closetId + ':' + garment.id;
+    if (photo && !items.has(key)) items.set(key, { id: garment.id, closetId: fit.closetId, garment: { ...garment, imageTag: undefined }, photo });
+  }
+  for (const item of state.wardrobeItems ?? []) items.set(item.closetId + ':' + item.id, item);
+  return [...items.values()];
+}
+
+/** Update shared item details while keeping each outfit's photo and tag snapshot. */
+export function saveWardrobeItem<T extends OutfitState>(state: T, item: WardrobeItem): T {
+  const items = collectWardrobeItems(state).filter(old => old.id !== item.id || old.closetId !== item.closetId);
+  return { ...state, wardrobeItems: [...items, item], published: state.published.map(fit => fit.closetId !== item.closetId ? fit : {
+    ...fit, garments: fit.garments.map(garment => garment.id !== item.id ? garment : {
+      ...item.garment, id: item.id, imageTag: garment.imageTag, flatLayImageId: garment.flatLayImageId,
+    }),
+  }) };
 }
