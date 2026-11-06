@@ -92,6 +92,14 @@ jobs:
         run: node scripts/test-browser-photo-storage.mjs
       - name: Check rendered public web page for automated WCAG issues
         run: node scripts/audit-exported-web.mjs
+      - name: Retain responsive profile screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wearence-profile-layout
+          path: profile-layout-reports/
+          if-no-files-found: ignore
+
       - name: Retain sanitized accessibility findings
         if: always()
         uses: actions/upload-artifact@v4
