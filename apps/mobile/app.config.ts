@@ -64,7 +64,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       output: 'single',
     },
     plugins: [
-      'expo-router',
+      // SDK 57 opts into web-only async route chunks; native bundle behavior
+      // remains synchronous so iOS/Android navigation is unchanged.
+      ['expo-router', { asyncRoutes: { web: true, android: false, ios: false } }],
       [
         'expo-image-picker',
         {
