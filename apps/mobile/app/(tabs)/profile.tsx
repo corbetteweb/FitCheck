@@ -152,7 +152,7 @@ function LookEditor({ fit, onClose, onSave, onEditPhotos }: {
   );
 }
 
-function EmptyGallery({ title, description, action, examples }: { title: string; description: string; action?: string; examples?: string[] }) {
+function EmptyGallery({ title, description, action, examples, destination = '/capture' }: { title: string; description: string; action?: string; examples?: string[]; destination?: '/capture' | '/wardrobe-items' }) {
   return (
     <View style={styles.emptyCard}>
       <Text style={[styles.emptyTitle, { fontFamily: SERIF }]}>{title}</Text>
@@ -167,7 +167,7 @@ function EmptyGallery({ title, description, action, examples }: { title: string;
         <Pressable
           accessibilityRole="button"
           style={styles.emptyAction}
-          onPress={() => router.push('/capture')}
+          onPress={() => router.push(destination)}
         >
           <Text style={styles.emptyActionText}>{action}</Text>
         </Pressable>
@@ -260,7 +260,7 @@ export default function ProfileScreen() {
           { useNativeDriver: false, listener: () => { if (Platform.OS !== 'web') setFocusedTile(undefined); } },
         )}
       >
-        <Pressable accessibilityRole="button" onPress={() => router.push('/wardrobe-items')} style={styles.emptyAction}><Text style={styles.emptyActionText}>Add or manage wardrobe items</Text></Pressable>
+        {section === 'wardrobe' && inventory.length > 0 ? <Pressable accessibilityRole="button" onPress={() => router.push('/wardrobe-items')} style={styles.emptyAction}><Text style={styles.emptyActionText}>Add or manage wardrobe items</Text></Pressable> : null}
         {storageError ? (
           <View accessibilityRole="alert" style={styles.notice}>
             <Text style={styles.noticeText}>Your saved profile content could not be loaded completely.</Text>
@@ -311,8 +311,9 @@ export default function ProfileScreen() {
           ) : (
             <EmptyGallery
               title="Build your wardrobe"
-              description="Add individual clothing and accessories using Add or manage wardrobe items above, or tag them in an outfit."
-              action="Add your first outfit"
+              description="Start with a flat-lay photo of one piece of clothing or an accessory."
+              action="Add your first item"
+              destination="/wardrobe-items"
               examples={["Clothing", "Shoes", "Accessories"]}
             />
           )
@@ -329,48 +330,50 @@ export default function ProfileScreen() {
       </Animated.ScrollView>
 
       <Animated.View pointerEvents="box-none" style={[styles.hero, { height: headerHeight }]}> 
-        <Animated.View pointerEvents="none" style={[styles.portrait, { height: portraitHeight, opacity: portraitOpacity }, wideProfile && { left: undefined, right: heroInset, top: 16, width: portraitWidth, borderRadius: 20 }]}> 
-          {sidePhoto ? <Image source={{ uri: sidePhoto }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityRole="image" accessibilityLabel="Your side-profile portrait" onError={() => setSidePhotoFailed(true)} /> : account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
-            <Image
-              source={{ uri: profilePhoto }}
-              resizeMode={wideProfile ? "contain" : "cover"}
-              style={StyleSheet.absoluteFill}
-              accessibilityRole="image"
-              accessibilityLabel="Your profile photo"
-            />
-          ) : (
-            <View style={styles.photoFallback} accessibilityRole="image" accessibilityLabel="No profile photo yet">
-              <Text style={[styles.fallbackLetter, { fontFamily: SERIF }]}>W</Text>
-              <Text style={styles.fallbackText}>Add a portrait in Settings</Text>
-            </View>
-          )}
-          {!account.profilePortrait || portraitFailed ? <LinearGradient
-            colors={['rgba(251,246,235,0)', 'rgba(251,246,235,0.14)', 'rgba(251,246,235,0.58)', PAPER]}
-            locations={[0, 0.28, 0.68, 1]}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            dither
-            style={styles.portraitGradient}
-          /> : null}
-        </Animated.View>
+        <View pointerEvents="none" style={wideProfile ? [styles.wideHeaderRow, { height: expandedHeader, paddingHorizontal: heroInset }] : StyleSheet.absoluteFill}>
+          <Animated.View pointerEvents="none" testID="profile-portrait" style={[wideProfile ? styles.widePortrait : styles.portrait, { height: portraitHeight, opacity: portraitOpacity }, wideProfile && { width: portraitWidth }]}>
+            {sidePhoto ? <Image source={{ uri: sidePhoto }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityRole="image" accessibilityLabel="Your side-profile portrait" onError={() => setSidePhotoFailed(true)} /> : account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
+              <Image
+                source={{ uri: profilePhoto }}
+                resizeMode={wideProfile ? "contain" : "cover"}
+                style={StyleSheet.absoluteFill}
+                accessibilityRole="image"
+                accessibilityLabel="Your profile photo"
+              />
+            ) : (
+              <View style={styles.photoFallback} accessibilityRole="image" accessibilityLabel="No profile photo yet">
+                <Text style={[styles.fallbackLetter, { fontFamily: SERIF }]}>W</Text>
+                <Text style={styles.fallbackText}>Add a portrait in Settings</Text>
+              </View>
+            )}
+            {!wideProfile && (!account.profilePortrait || portraitFailed) ? <LinearGradient
+              colors={['rgba(251,246,235,0)', 'rgba(251,246,235,0.14)', 'rgba(251,246,235,0.58)', PAPER]}
+              locations={[0, 0.28, 0.68, 1]}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 1 }}
+              dither
+              style={styles.portraitGradient}
+            /> : null}
+          </Animated.View>
 
-        <Animated.View style={[styles.expandedIdentity, { opacity: expandedOpacity }, wideProfile && { left: heroInset, right: heroInset + portraitWidth + 32, top: 32, bottom: 32, justifyContent: 'center' }]}>
-          <Text numberOfLines={wideProfile ? 3 : 1} style={[styles.displayName, { fontFamily: SERIF }]}>
-            {displayName.toUpperCase()}
-          </Text>
-          <Text style={styles.bio}>Worcester, Massachusetts · {role}</Text>
-          <View style={styles.stats}>
-            <View style={styles.stat}>
-              <Text style={styles.statNumber}>{closetOutfits.length}</Text>
-              <Text style={styles.statLabel}>Outfit Count</Text>
+          <Animated.View testID="profile-identity" style={[wideProfile ? styles.wideIdentity : styles.expandedIdentity, { opacity: expandedOpacity }]}>
+            <Text numberOfLines={wideProfile ? 3 : 1} style={[styles.displayName, { fontFamily: SERIF }]}>
+              {displayName.toUpperCase()}
+            </Text>
+            <Text style={styles.bio}>Worcester, Massachusetts · {role}</Text>
+            <View style={styles.stats}>
+              <View style={styles.stat}>
+                <Text style={styles.statNumber}>{closetOutfits.length}</Text>
+                <Text style={styles.statLabel}>Outfit Count</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.stat}>
+                <Text style={styles.statNumber}>{wardrobeCount}</Text>
+                <Text style={styles.statLabel}>Wardrobe Count</Text>
+              </View>
             </View>
-            <View style={styles.statDivider} />
-            <View style={styles.stat}>
-              <Text style={styles.statNumber}>{wardrobeCount}</Text>
-              <Text style={styles.statLabel}>Wardrobe Count</Text>
-            </View>
-          </View>
-        </Animated.View>
+          </Animated.View>
+        </View>
 
         <Animated.View
           pointerEvents="none"
@@ -419,6 +422,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: PAPER,
   },
+  wideHeaderRow: { width: '100%', flexDirection: 'row-reverse', alignItems: 'center', gap: 32 },
+  wideIdentity: { flex: 1, minWidth: 0 },
+  widePortrait: { flexShrink: 0, overflow: 'hidden', borderRadius: 20, backgroundColor: PAPER_DEEP },
   portrait: {
     position: 'absolute',
     left: 0,

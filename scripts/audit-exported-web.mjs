@@ -6,6 +6,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { checkProfileLayout } from './check-profile-layout.mjs';
 import { chromium } from 'playwright';
 const require = createRequire(import.meta.url);
 const root = resolve('apps/mobile/dist');
@@ -48,6 +49,7 @@ try {
   console.log(`Rendered Wearence axe: ${report.violations.length} violations, ${report.passes} passing rules`);
   for(const v of report.violations)console.error(`FAIL ${v.id} [${v.impact}] ${v.nodes.map(n=>n.target.join(' ')).join(', ')}`);
   assert.equal(report.violations.length,0,'Wearence public web-root accessibility findings');
+  await checkProfileLayout(browser, origin);
 } finally {
   if(browser)await browser.close();
   await new Promise(ok=>server.close(()=>ok()));
