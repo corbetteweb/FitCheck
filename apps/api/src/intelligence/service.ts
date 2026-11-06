@@ -29,17 +29,29 @@ type Delivery = {
   createdAt: string;
 };
 
-const ALLOWED_PROPERTY_KEYS = new Set([
-  'step', 'stepCount', 'durationMs', 'visibility', 'photoCount', 'garmentCount',
-  'entryPoint', 'reason', 'feedback', 'offline', 'editing',
-]);
+// Must remain compatible with Atinuda's reviewed per-event ingestion contract.
+export const ALLOWED_EVENT_PROPERTIES: Record<WearenceIntelligenceEvent['eventName'], readonly string[]> = {
+  'flow.created': [],
+  'flow.step.started': ['stepCount'],
+  'flow.step.completed': ['stepCount', 'durationMs'],
+  'flow.step.blocked': ['reason'],
+  'flow.resumed': [],
+  'flow.completed': ['durationMs', 'stepCount'],
+  'flow.abandoned': ['reason'],
+  'outcome.observed': [],
+  'recommendation.accepted': ['feedback'],
+  'recommendation.rejected': ['feedback'],
+  'friction.observed': ['reason'],
+  'feature.used': [],
+};
 
-function cleanProperties(value: unknown): WearenceIntelligenceEvent['properties'] {
+function cleanProperties(eventName: WearenceIntelligenceEvent['eventName'], value: unknown): WearenceIntelligenceEvent['properties'] {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const clean: WearenceIntelligenceEvent['properties'] = {};
+  const allowed = new Set(ALLOWED_EVENT_PROPERTIES[eventName]);
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    if (!ALLOWED_PROPERTY_KEYS.has(key)) continue;
-    if (item === null || ['string', 'number', 'boolean'].includes(typeof item)) clean[key] = item as string | number | boolean | null;
+    if (!allowed.has(key)) continue;
+    if (typeof item === 'string' || typeof item === 'boolean' || (typeof item === 'number' && Number.isFinite(item))) clean[key] = item;
   }
   return clean;
 }
@@ -75,7 +87,7 @@ export function createWearenceEvent(input: {
     ...(input.correlationId ? { correlationId: input.correlationId.slice(0, 191) } : {}),
     ...(input.causationId ? { causationId: input.causationId.slice(0, 191) } : {}),
     consentContext: { analytics: 'opted-in' },
-    properties: cleanProperties(input.properties),
+    properties: cleanProperties(input.eventName, input.properties),
   };
 }
 
