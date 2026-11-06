@@ -11,7 +11,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "export:web": "expo export --platform web",
+    "export:web": "expo export --platform web && node ../../scripts/optimize-web-images.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test",
     "doctor": "expo-doctor",
     "build:android:preview": "npx eas-cli@latest build --platform android --profile preview",
