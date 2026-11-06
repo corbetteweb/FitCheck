@@ -9,7 +9,7 @@
  */
 import type { AgeBand } from '@fitcheck/safety';
 
-import { type OutfitState, type PublishedFitCheck, type Visibility, withoutOutfit } from './outfits.ts';
+import { photoUrisInUse, type OutfitState, type PublishedFitCheck, type Visibility, withoutOutfit } from './outfits.ts';
 import { isSharable } from './screening.ts';
 
 export type { Visibility };
@@ -121,6 +121,10 @@ export function withoutCloset<T extends ClosetState>(state: T, id: string): { st
     const result = withoutOutfit(next, fit.id);
     next = result.state;
     for (const uri of result.unusedPhotos) unused.add(uri);
+  }
+  const kept = new Set(photoUrisInUse(next));
+  for (const item of state.wardrobeItems ?? []) {
+    if (item.closetId === id && !kept.has(item.photo.uri)) unused.add(item.photo.uri);
   }
   return { state: next, unusedPhotos: [...unused] };
 }
