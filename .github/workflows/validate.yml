@@ -88,6 +88,8 @@ jobs:
         run: npm run --workspace @fitcheck/mobile export:web
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Verify browser photo persistence across restart
+        run: node scripts/test-browser-photo-storage.mjs
       - name: Check rendered public web page for automated WCAG issues
         run: node scripts/audit-exported-web.mjs
       - name: Retain sanitized accessibility findings
