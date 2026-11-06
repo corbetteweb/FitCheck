@@ -29,7 +29,7 @@ const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Geor
 
 export default function FitDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { closetOutfits, isHydrated, recordLookView, getPublishedFitCheck, editPublished, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
+  const { inventory, closetOutfits, isHydrated, recordLookView, getPublishedFitCheck, editPublished, deletePublished, setOutfitVisibility, closets, storageError, retryStorage } = useFitCheck();
   const fit = id ? getPublishedFitCheck(id) : undefined;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [highlighted, setHighlighted] = useState<string>();
@@ -131,6 +131,7 @@ export default function FitDetailScreen() {
             const related = outfitsUsingItem(closetOutfits, garment.id).filter(outfit => outfit.id !== fit.id);
             return <View key={garment.id} className="gap-2">
               <Text style={{ fontWeight: '600', color: INK }}>{garmentName(garment)}</Text>
+              {inventory.some(item => item.id === garment.id && item.closetId === fit.closetId) ? <Pressable accessibilityRole="button" className="min-h-11 justify-center" onPress={() => router.push({ pathname: '/wardrobe-items', params: { itemId: garment.id } })}><Text style={{ color: MAUVE, textDecorationLine: 'underline' }}>View wardrobe item</Text></Pressable> : null}
               {related.length ? related.map(outfit => <Pressable key={outfit.id} accessibilityRole="button" className="min-h-11 justify-center" onPress={() => router.push({ pathname: '/fit/[id]', params: { id: outfit.id } })}>
                 <Text style={{ color: MAUVE, textDecorationLine: 'underline' }}>{outfit.title || 'Outfit from ' + new Date(outfit.publishedAt).toLocaleDateString()}</Text>
               </Pressable>) : <Text style={{ color: INK }}>This item appears in this outfit only.</Text>}
@@ -175,7 +176,7 @@ export default function FitDetailScreen() {
         {confirmingDelete ? (
           <View accessibilityRole="alert" className="gap-3 rounded-card border border-danger bg-surface p-4">
             <Text className="font-semibold text-foreground">Delete this outfit?</Text>
-            <Text className="text-sm leading-5 text-foreground">It is removed from your portfolio, and its photos are deleted from this device. This cannot be undone.</Text>
+            <Text className="text-sm leading-5 text-foreground">It is removed from your portfolio. Wardrobe items and photos still in use are kept. This cannot be undone.</Text>
             <View className="flex-row flex-wrap gap-3">
               <Pressable
                 accessibilityRole="button"
@@ -287,7 +288,7 @@ function GarmentEditorial({ garment, index, images, selected, onShow }: { garmen
             <Pressable accessibilityRole="button" accessibilityLabel={'Details and care for ' + garmentName(garment)} accessibilityState={{ expanded }} className="min-h-11 justify-center" onPress={() => setExpanded(!expanded)}><Text style={{ color: MAUVE, fontWeight: '600', fontSize: 12 }}>{expanded ? 'Hide details −' : 'Details & care +'}</Text></Pressable>
           </View>
         </View>
-        {photo ? <View style={{ width: '43%', borderTopLeftRadius: 8, borderBottomLeftRadius: 8, overflow: 'hidden', backgroundColor: PAPER }}><OutfitPhoto uri={photo.uri} compactFallback resizeMode="cover" className="aspect-[4/5] w-full" accessibilityRole="image" accessibilityLabel={'Outfit photo tagged with ' + garmentName(garment)} /></View> : null}
+        {photo ? <View style={{ width: '43%', borderTopLeftRadius: 8, borderBottomLeftRadius: 8, overflow: 'hidden', backgroundColor: PAPER }}><OutfitPhoto uri={photo.uri} compactFallback resizeMode={garment.flatLayImageId ? 'contain' : 'cover'} className="aspect-[4/5] w-full" accessibilityRole="image" accessibilityLabel={'Outfit photo tagged with ' + garmentName(garment)} /></View> : null}
       </View>
       {expanded ? <View className="mx-4 gap-2 rounded-lg p-4" style={{ backgroundColor: PAPER }}>
         <Text style={{ color: INK, fontSize: 13 }}>Category: {garment.category}</Text>
