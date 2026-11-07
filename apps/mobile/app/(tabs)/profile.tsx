@@ -330,9 +330,9 @@ export default function ProfileScreen() {
       </Animated.ScrollView>
 
       <Animated.View pointerEvents="box-none" style={[styles.hero, { height: headerHeight }]}> 
-        <View pointerEvents="none" style={wideProfile ? [styles.wideHeaderRow, { height: expandedHeader, paddingHorizontal: heroInset }] : StyleSheet.absoluteFill}>
-          <Animated.View pointerEvents="none" testID="profile-portrait" style={[wideProfile ? styles.widePortrait : styles.portrait, { height: portraitHeight, opacity: portraitOpacity }, wideProfile && { width: portraitWidth }]}>
-            {sidePhoto ? <Image source={{ uri: sidePhoto }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityRole="image" accessibilityLabel="Your side-profile portrait" onError={() => setSidePhotoFailed(true)} /> : account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
+        <View pointerEvents="none" style={wideProfile ? [styles.wideHeaderRow, { height: expandedHeader, paddingLeft: heroInset }] : StyleSheet.absoluteFill}>
+          <Animated.View pointerEvents="none" testID="profile-portrait" style={[wideProfile ? styles.widePortrait : styles.portrait, { height: portraitHeight, opacity: portraitOpacity }, wideProfile && { width: portraitWidth, height: expandedHeader }]}>
+            {sidePhoto ? <Image source={{ uri: sidePhoto }} resizeMode="cover" style={StyleSheet.absoluteFill} accessibilityRole="image" accessibilityLabel="Your side-profile portrait" onError={() => setSidePhotoFailed(true)} /> : account.profilePortrait && !portraitFailed ? <ProfilePortrait uri={account.profilePortrait.uri} frame={account.profilePortrait} onError={() => setPortraitFailed(true)} /> : profilePhoto ? (
               <Image
                 source={{ uri: profilePhoto }}
                 resizeMode={wideProfile ? "contain" : "cover"}
@@ -356,6 +356,14 @@ export default function ProfileScreen() {
             /> : null}
           </Animated.View>
 
+          {wideProfile ? <LinearGradient
+            testID="profile-header-gradient"
+            pointerEvents="none"
+            colors={['rgba(141,117,103,0.22)', 'rgba(141,117,103,0.06)', 'rgba(251,246,235,0)', PAPER]}
+            locations={[0, 0.4, 0.72, 1]}
+            dither
+            style={StyleSheet.absoluteFill}
+          /> : null}
           <Animated.View testID="profile-identity" style={[wideProfile ? styles.wideIdentity : styles.expandedIdentity, { opacity: expandedOpacity }]}>
             <Text numberOfLines={wideProfile ? 3 : 1} style={[styles.displayName, { fontFamily: SERIF }]}>
               {displayName.toUpperCase()}
@@ -424,7 +432,7 @@ const styles = StyleSheet.create({
   },
   wideHeaderRow: { width: '100%', flexDirection: 'row-reverse', alignItems: 'center', gap: 32 },
   wideIdentity: { flex: 1, minWidth: 0 },
-  widePortrait: { flexShrink: 0, overflow: 'hidden', borderRadius: 20, backgroundColor: PAPER_DEEP },
+  widePortrait: { flexShrink: 0, overflow: 'hidden', backgroundColor: PAPER_DEEP },
   portrait: {
     position: 'absolute',
     left: 0,
