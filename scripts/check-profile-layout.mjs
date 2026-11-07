@@ -5,6 +5,7 @@ export async function checkProfileLayout(browser, origin) {
   const context = await browser.newContext();
   try {
     await context.addInitScript(() => {
+      if (localStorage.getItem('@fitcheck/account')) return;
       const makePhoto = color => {
         const canvas = document.createElement('canvas');
         canvas.width = 300;
@@ -42,6 +43,31 @@ export async function checkProfileLayout(browser, origin) {
       await page.screenshot({ path: 'profile-layout-reports/profile-' + width + '.png' });
       console.log('Verified profile columns and photo selection at ' + width + ' x ' + height);
     }
+    await page.evaluate(() => {
+      const key = '@fitcheck/account';
+      const account = JSON.parse(localStorage.getItem(key));
+      account.profilePortrait = { uri: account.profilePhotoUri, zoom: 1, x: 0, y: 0 };
+      localStorage.setItem(key, JSON.stringify(account));
+    });
+    await page.goto(origin + '/profile-settings');
+    await page.getByRole('button', { name: 'Edit profile portrait' }).click();
+    await page.getByRole('button', { name: 'Touch up background' }).click();
+    const canvas = page.getByLabel('Erase leftover portrait background');
+    const centerAlpha = () => canvas.evaluate(el => el.getContext('2d').getImageData(el.width / 2, el.height / 2, 1, 1).data[3]);
+    await page.waitForFunction(() => document.querySelector('canvas[aria-label="Erase leftover portrait background"]')?.height === 400);
+    assert.equal(await centerAlpha(), 255);
+    await canvas.click();
+    assert.equal(await centerAlpha(), 0);
+    await page.getByRole('button', { name: 'Undo stroke' }).click();
+    assert.equal(await centerAlpha(), 255);
+    await canvas.click();
+    await page.getByRole('button', { name: 'Apply touch-up' }).click();
+    await page.getByRole('button', { name: 'Save portrait' }).click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Edit profile portrait' }).click();
+    await page.getByRole('button', { name: 'Touch up background' }).click();
+    await page.waitForFunction(() => document.querySelector('canvas[aria-label="Erase leftover portrait background"]')?.height === 400);
+    assert.equal(await centerAlpha(), 0);
   } finally {
     await context.close();
   }
