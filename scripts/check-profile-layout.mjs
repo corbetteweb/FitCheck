@@ -35,6 +35,14 @@ export async function checkProfileLayout(browser, origin) {
       const [left, right] = await Promise.all([identity.boundingBox(), portrait.boundingBox()]);
       assert.ok(left && right);
       if (width >= 768) {
+        const gradient = await page.getByTestId('profile-header-gradient').boundingBox();
+        assert.ok(gradient && gradient.width >= width - 1, 'Gradient must span the full profile header');
+        assert.equal(await portrait.evaluate(el => parseFloat(getComputedStyle(el).borderTopRightRadius)), 0);
+        const cover = await portrait.evaluate(el => [el, ...el.querySelectorAll('*')].some(node => {
+          const css = getComputedStyle(node);
+          return css.backgroundSize === 'cover' || (node.tagName === 'IMG' && css.objectFit === 'cover');
+        }));
+        assert.ok(cover, 'The side portrait must fill its frame');
         assert.ok(left.x + left.width + 24 <= right.x, 'Identity overlaps tablet portrait at ' + width);
         assert.ok(right.x + right.width <= width && right.x >= width / 2, 'Portrait outside its right column');
         assert.ok(left.y < right.y + right.height && left.y + left.height > right.y, 'Header columns stack vertically');
